@@ -46,7 +46,8 @@
 .place-actions>button.share{flex:0 0 48px;padding:0}
 
 /* ---- admin brand ---------------------------------------------------------------------------- */
-.admin-logo>div{letter-spacing:-.8px}
+.admin-root .admin-logo>div{font-size:24px;letter-spacing:-.8px}
+@media(max-width:700px){.admin-root .admin-logo>div{font-size:19px}}
 .admin-logo small{white-space:nowrap}
 
 /* ---- Profile (the Sheet is portaled out of .atlas, so everything hangs off .profile-sheet) ---- */
