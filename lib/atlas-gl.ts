@@ -41,6 +41,8 @@ export type MapPoint = { id: string; lat: number; lon: number; name: string; cat
 export type RouteLines = {
   variants: number[][][]; active: number; remaining: number[][] | null; running: boolean
   connector?: number[][] | null
+  /** Dotted links from А to where the route starts and from where it ends to Б; used instead of connector when set. */
+  connectors?: number[][][] | null
   accuracy?: { centre: [number, number]; radius: number } | null
 }
 export type AdminBuilding = { id: string; name?: string; height?: number; levels?: number; roof?: RoofShape; geometry: { coordinates: number[][][] } }
@@ -946,7 +948,9 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       { id: 'route-accuracy', type: 'fill', source: 'routes', filter: ['==', ['get', 'role'], 'accuracy'], paint: { 'fill-color': '#2785e8', 'fill-opacity': 0.08 } },
       {
         id: 'route-connector', type: 'line', source: 'routes', filter: ['==', ['get', 'role'], 'connector'],
-        paint: { 'line-color': '#7c8b81', 'line-width': 3, 'line-dasharray': [4, 7] },
+        // Green dots in the route's colour, so the route visibly reaches А and Б.
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#12ad50', 'line-width': 4, 'line-dasharray': [0.1, 1.8] },
       },
       {
         id: 'route-alt', type: 'line', source: 'routes', filter: ['==', ['get', 'role'], 'alternative'],
@@ -1636,7 +1640,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       lanePieces(laneIndex, path, keep).map(piece => lineFeature(offsetLine(piece.coordinates, piece.shift), properties))
     const features: RouteFeature[] = drawn.flatMap((path, index) =>
       laned(path, { role: index === routes.active ? 'active' : 'alternative', index }))
-    if (routes.connector) features.push(lineFeature(routes.connector, { role: 'connector' }))
+    for (const line of routes.connectors ?? (routes.connector ? [routes.connector] : [])) features.push(lineFeature(line, { role: 'connector' }))
     if (routes.remaining) features.push(...laned(routes.remaining, { role: 'remaining' }))
     if (routes.accuracy && routes.accuracy.radius > 0) features.push({
       type: 'Feature' as const, properties: { role: 'accuracy' },

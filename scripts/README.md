@@ -16,7 +16,21 @@ Rebuild data:
 
 Geometry tiers: 7 (country), 10 (regions), 13 (local geometry, overzoomed to 19). Only tiers 10 and 13 carry the asphalt style, so admin asphalt is hidden below zoom 10 to match. `check-mvt.mjs` decodes an encoded tile and `check-shaydon.mjs` verifies the shipped Shaydon dataset. `extract-shaydon-osm-buildings.py <pbf> public/shaydon-osm-buildings.json` ships Shaydon's OSM buildings with their ids, so floors set in the admin panel attach to them. Building footprints are kept unsimplified before quantization. Geometry is clipped to tile bounds with a small stroke buffer. Canvas applies the visual style locally. Geographic coverage is limited to the source extract.
 
-Routing uses a local directed road graph and A* in a Web Worker. It respects basic one-way tags and excludes roads marked private or forbidden to motor vehicles. It does not interpret turn restrictions, conditional access, live closures, or traffic. Routes are explicitly labeled approximate.
+Routing runs in a Web Worker (`public/route-worker.js`). The costs and rules are in `public/route-rules.js`, which the worker loads with `importScripts` from next to itself. The graph comes from `scripts/build-route-graph.py` (`python scripts/build-route-graph.py ../tajikistan.osm.pbf public`; run it alone, about 2 minutes and under 1 GB RAM). Each edge's flags carry:
+- access: 1 one-way car, 2 no car, 4 no foot, 8 no bike, 16 one-way bike
+- road class << 5: 0 unknown, 1 motorway, 2 trunk, 3 primary, 4 secondary, 5 tertiary, 6 unclassified, 7 residential, 8 living street, 9 service, 10 driveway/parking aisle, 11 footway/pedestrian, 12 cycleway, 13 path, 14 steps, 15 track/bridleway
+- 512 unpaved, 1024 link, 2048 named or numbered, 4096 crossing
+
+`road-graph.json` has `"modes": 2`. Older graphs (modes 1) still route, with every class treated as 0.
+
+How routes are chosen:
+- Walking and cycling weigh each metre by road class and surface. Driving uses typical speeds per class (link and unpaved roads slower). Turns at junctions cost extra, and left turns cost more for cars. U-turns are allowed only at dead ends.
+- Start and end snap to the nearest point on a usable road, not the nearest vertex. Paths, steps, tracks and crossings are used only when no ordinary road is close. The planner draws green dotted connectors from А to the route start and from the route end to Б, and fits the preview to А, the route and Б.
+- Alternatives are offered only for longer trips (walk 2 km, bike and car 3 km). They are kept only if they are at most 25-30% dearer and 35% longer, share at most 60% with routes already shown, run far enough away from them somewhere, contain no local loop, and do not add many turns. The first card is «Оптимальный»; the others show how many minutes longer they are. A reroute passes the GPS heading so the worker prefers the carriageway the traveller is on.
+- Routes are sorted by cost. Time estimates have no traffic data, and turn restrictions are not interpreted.
+- `node scripts/check-routing.mjs` tests all of this on synthetic graphs; add `--real` (with `node --max-old-space-size=2000`) for the national graph.
+
+Step 5 of "Rebuild data" (split-graph.py) applies only to the legacy monolithic graph from build-atlas.py; build-route-graph.py already writes split files.
 
 Place pictograms: `lib/poi-icons.mjs` maps OSM tags (amenity, shop, tourism, healthcare, historic, leisure, religion) and admin business categories to a lucide icon name and a rank from 0 to 4. The rank decides which discs show at zoom 12-14 and which one wins a collision. `node scripts/build-poi-glyphs.mjs` turns those icons from the installed lucide-react into plain SVG path data in `lib/poi-glyphs.mjs`, keeping lucide's ISC notice and Feather's MIT notice. The module is committed and has no runtime dependency on lucide. `--check` fails when the file is stale. `lib/poi-draw.ts` draws each `poi:<icon>` image on a canvas at the screen's pixel density when MapLibre asks for it (styleimagemissing), so no sprite or glyph server is needed offline. `node --experimental-strip-types scripts/check-poi-icons.mjs` verifies the whole set.
 

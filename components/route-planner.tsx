@@ -85,15 +85,19 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
    active:started?0:active,
    remaining:started?toLngLat(route.path):null,
    running:started,
-   connector:destination&&distance(tail,[destination.lat,destination.lon])>15?toLngLat([tail,[destination.lat,destination.lon]]):null,
+   // Dotted links from А to where the route joins the road and from where it leaves the road to Б.
+   connectors:[
+    origin&&!started&&distance([origin.lat,origin.lon],route.path[0])>3?toLngLat([[origin.lat,origin.lon],route.path[0]]):null,
+    destination&&distance(tail,[destination.lat,destination.lon])>3?toLngLat([tail,[destination.lat,destination.lon]]):null,
+   ].filter((line):line is number[][]=>line!==null),
    accuracy:null,
   };
   lines.current=next;atlas.setRoutes(next);
   // Right padding clears the zoom controls, so point Б never hides under them.
   if(!started){const height=atlas.map.getCanvas().clientHeight||500;
-   atlas.fit(toLngLat(route.path),{top:65,bottom:Math.min(height*.48,340),left:45,right:90},17)}
+   atlas.fit(toLngLat([...(origin?[[origin.lat,origin.lon] as LatLng]:[]),...route.path,...(destination?[[destination.lat,destination.lon] as LatLng]:[])]),{top:65,bottom:Math.min(height*.48,340),left:45,right:90},17)}
   return()=>{atlasRef.current?.setRoutes(null);lines.current=null};
- },[routes,active,open,ready,atlasRef,started,route,destination]);
+ },[routes,active,open,ready,atlasRef,started,route,origin,destination]);
  // Arrow keys and WASD drive the demo on a computer.
  useEffect(()=>{if(nav!=='demo')return;
   const keys:Record<string,Drive>={ArrowUp:'forward',KeyW:'forward',ArrowDown:'back',KeyS:'back',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
@@ -122,7 +126,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   created.onmessage=({data})=>{if(alive.current&&typeof data?.progress==='number')setGraphProgress(data.progress)};
   worker.current=created;return created;
  }
- function calculate(start:RoutePoint,end:RoutePoint,recalculating=false){
+ function calculate(start:RoutePoint,end:RoutePoint,recalculating=false,heading:number|null=null){
   const id=++request.current;setBusy(true);setError('');setStatus(recalculating?'Вы отклонились от маршрута. Перестраиваем…':'Строим маршруты по местным дорогам…');setCacheStatus('');
   const routing=routeWorker();
   routing.onmessage=({data})=>{
@@ -136,7 +140,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   };
   routing.onerror=()=>{if(id!==request.current)return;setBusy(false);setError('Не удалось рассчитать маршрут. Попробуйте ещё раз.');setStatus('')};
   const how=current.current.mode;
-  routing.postMessage({id,start:[start.lat,start.lon],end:[end.lat,end.lon],maxRoutes:recalculating?1:3,network:MODE_NETWORK[how],speed:MODE_SPEEDS[how]});
+  routing.postMessage({id,start:[start.lat,start.lon],end:[end.lat,end.lon],maxRoutes:recalculating?1:3,network:MODE_NETWORK[how],speed:MODE_SPEEDS[how],...(heading!==null&&Number.isFinite(heading)?{heading}:{})});
  }
  async function cacheRoute(r:Route){
   const epoch=++cacheEpoch.current;const valid=()=>alive.current&&epoch===cacheEpoch.current;
@@ -163,7 +167,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  function showRouteOverview(){
   const atlas=atlasRef.current;if(!route||!atlas)return;
   atlas.map.jumpTo({pitch:0,bearing:0});
-  atlas.fit(toLngLat(route.path),{top:170,bottom:230,left:40,right:90},17);
+  atlas.fit(toLngLat([...(origin?[[origin.lat,origin.lon] as LatLng]:[]),...route.path,...(destination?[[destination.lat,destination.lon] as LatLng]:[])]),{top:170,bottom:230,left:40,right:90},17);
  }
  function overview(){setFollowing(false);showRouteOverview()}
  /** A driver's camera: tilted steeply to see far down the road, turned to the direction of travel, the arrow low on screen. */
@@ -192,7 +196,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   const limit=simulated?25:Math.max(60,fresh.accuracy*1.5);
   if(s.offRouteMeters>limit){
    offRouteCount.current++;setStatus('Вы вне маршрута');
-   if(offRouteCount.current>=(simulated?4:2)&&!c.busy&&Date.now()-lastReroute.current>(simulated?6000:20000)){lastReroute.current=Date.now();if(c.voiceOn)say('Маршрут перестраивается');calculate(fromCoordinates(point,'Текущее местоположение'),c.destination,true)}
+   if(offRouteCount.current>=(simulated?4:2)&&!c.busy&&Date.now()-lastReroute.current>(simulated?6000:20000)){lastReroute.current=Date.now();if(c.voiceOn)say('Маршрут перестраивается');calculate(fromCoordinates(point,'Текущее местоположение'),c.destination,true,fresh.heading)}
   }else{if(offRouteCount.current)setStatus(simulated?'Снова на маршруте':'GPS активен');offRouteCount.current=0;setError('')}
  }
  /** Without GPS the drive becomes a demo you steer yourself. */
@@ -319,6 +323,6 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   {(busy||(loadingRoads&&!routes.length))&&<div className="route-progress" role="status"><span className="mini-spinner"/><span>{loadingRoads?`Загружаем дороги · ${roadsPercent}%`:'Строим маршрут…'}</span>{loadingRoads&&<i><b style={{width:`${roadsPercent}%`}}/></i>}</div>}
   {error&&<div className="planner-error" role="alert">{error}{error.includes('GPS')&&<a href={siteUrl('/gps-help.html')} target="_blank" rel="noreferrer">Как включить GPS ↗</a>}{origin&&!busy&&<button onClick={()=>setError('')}>Повторить</button>}</div>}
   {status&&!busy&&!routes.length&&<p className="planner-status" role="status">{status}</p>}
-  {!!routes.length&&!editing&&!picking&&<><div className="route-variants" role="group" aria-label="Варианты маршрута">{routes.map((r,i)=><button key={i} className={'route-option '+(active===i?'selected':'')} aria-pressed={active===i} onClick={()=>chooseRoute(i)}><span className="variant-name">{i===0?'Самый короткий':`Вариант ${i+1}`}</span><strong>{minutes(r.seconds)} <small>мин</small></strong><span>{metersText(r.meters)}</span></button>)}</div><div className="preview-actions"><button onClick={()=>setStepsOpen(!stepsOpen)}><Navigation size={19}/>Шаги</button><button className="start-navigation" disabled={busy} onClick={startNavigation}><Navigation size={20}/>В путь</button></div><details className="route-details"><summary>О маршруте</summary><p className="estimate-note">Время приблизительное, без пробок и ограничений поворотов.</p>{mode==='bus'&&<p className="estimate-note">Номера автобусов и расписание пока недоступны: время оценено по дорогам при средней скорости автобуса.</p>}{mode==='taxi'&&<p className="estimate-note">Стоимость поездки не рассчитывается.</p>}{MODE_NETWORK[mode]!=='car'&&<p className="estimate-note">Маршрут проложен по тротуарам, дорожкам и улицам, где это разрешено.</p>}{(snapGaps.start>30||snapGaps.end>30)&&<p className="estimate-note">{snapGaps.start>30?`От А до дороги: ${metersText(snapGaps.start)}. `:""}{snapGaps.end>30?`От дороги до Б: ${metersText(snapGaps.end)}. Подъезд не найден.`:""}</p>}{cacheStatus&&<p className="cache-status">{cacheStatus}</p>}</details>{stepsOpen&&<ol className="turn-list">{maneuvers.map((m,i)=><li key={i}><span>{m.instruction}</span><small>{metersText(m.metersFromStart)}</small></li>)}</ol>}</>}
+  {!!routes.length&&!editing&&!picking&&<><div className="route-variants" role="group" aria-label="Варианты маршрута">{routes.map((r,i)=><button key={i} className={'route-option '+(active===i?'selected':'')} aria-pressed={active===i} onClick={()=>chooseRoute(i)}><span className="variant-name">{i===0?'Оптимальный':`Вариант ${i+1}${minutes(r.seconds)>minutes(routes[0].seconds)?` · +${minutes(r.seconds)-minutes(routes[0].seconds)} мин`:''}`}</span><strong>{minutes(r.seconds)} <small>мин</small></strong><span>{metersText(r.meters)}</span></button>)}</div><div className="preview-actions"><button onClick={()=>setStepsOpen(!stepsOpen)}><Navigation size={19}/>Шаги</button><button className="start-navigation" disabled={busy} onClick={startNavigation}><Navigation size={20}/>В путь</button></div><details className="route-details"><summary>О маршруте</summary><p className="estimate-note">Время приблизительное, без пробок и ограничений поворотов.</p>{mode==='bus'&&<p className="estimate-note">Номера автобусов и расписание пока недоступны: время оценено по дорогам при средней скорости автобуса.</p>}{mode==='taxi'&&<p className="estimate-note">Стоимость поездки не рассчитывается.</p>}{MODE_NETWORK[mode]!=='car'&&<p className="estimate-note">Маршрут проложен по тротуарам, дорожкам и улицам, где это разрешено.</p>}{(snapGaps.start>30||snapGaps.end>30)&&<p className="estimate-note">{snapGaps.start>30?`От А до дороги: ${metersText(snapGaps.start)}. `:""}{snapGaps.end>30?`От дороги до Б: ${metersText(snapGaps.end)}. Подъезд не найден.`:""}</p>}{cacheStatus&&<p className="cache-status">{cacheStatus}</p>}</details>{stepsOpen&&<ol className="turn-list">{maneuvers.map((m,i)=><li key={i}><span>{m.instruction}</span><small>{metersText(m.metersFromStart)}</small></li>)}</ol>}</>}
  </section>;
 }
