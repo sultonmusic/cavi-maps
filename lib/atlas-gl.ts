@@ -18,6 +18,7 @@ import { landmarkPlace, landmarkTileFilter } from './landmarks.mjs'
 import { bindSolid, composeMatrix, solidProgram, unbindSolid, type SolidProgram } from './gl-kit'
 import { LEAVES, SUN, block, blob, facet, rectangleAround, unit, type Rectangle, type Vec3 } from './mesh-kit.mjs'
 import { houseTone, liftedHeight, outlineTone } from './facades.mjs'
+import { boxesMeet, overlapArea, ringArea, ringBox } from './house-overlap.mjs'
 import { BUILDING_COLOUR, BUILDING_LIGHT, detailLayer } from './detail-layer'
 import { carriagewayMetres, directionLines, laneAt, laneLines, lanePieces, laneSegments, offsetLine, ribbon, roadPieces, streetAt, streetCrossings, zebra, type LaneSpot } from './lanes.mjs'
 import { PLAIN_CASING, PLAIN_SURFACE, asphaltLineWidth, asphaltRoadFilter, plainRoadFilter, plainRoadWidth } from './road-style'
@@ -1474,10 +1475,34 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     properties: { key: string; height: number; house: number; street: string; label: string; tone: number }
   }
 
+  /** Pairs of a Shaydon footprint and an OpenStreetMap building that stand on each other: they
+      share half the smaller one's area. Worked out once per data set. */
+  let doubledFor: [unknown, unknown] | null = null, doubled: [string, string][] = []
+  function doubledHouses() {
+    if (doubledFor?.[0] === houseShapes && doubledFor[1] === osmHouses) return doubled
+    doubledFor = [houseShapes, osmHouses]
+    doubled = []
+    if (!osmHouses.length) return doubled
+    const cos = Math.cos((houseData?.origin[1] ?? 40.66) * Math.PI / 180)
+    const flat = (ring: number[][]) => ring.slice(0, -1).flatMap(([lon, lat]) => [lon * cos * 111_320, lat * 111_320])
+    const shapes = houseShapes.map(shape => { const ring = flat(shape.ring); return { key: `ms:${shape.index}`, ring, box: ringBox(ring), area: ringArea(ring) } })
+    for (const building of osmHouses) {
+      const ring = flat(building.ring), box = ringBox(ring), area = ringArea(ring)
+      for (const shape of shapes) {
+        if (boxesMeet(box, shape.box) && overlapArea(ring, shape.ring) >= 0.5 * Math.min(area, shape.area)) doubled.push([shape.key, `osm:${building.id}`])
+      }
+    }
+    return doubled
+  }
+
   /** Microsoft footprints and Shaydon's OSM buildings share one 3D layer. Each carries
       the key its floors are stored under, so the admin panel can find it again. */
   function pushHouses() {
-    const features: HouseFeature[] = houseShapes.map(shape => {
+    // Of two outlines of one house, the OpenStreetMap one is drawn (it has the name and the floors
+    // a mapper gave), unless only the Shaydon footprint has floors from the admin. The number
+    // label of the Shaydon footprint stays.
+    const hidden = new Set(doubledHouses().map(([ms, osm]) => heightInfo[ms] && !heightInfo[osm] ? osm : ms))
+    const features: HouseFeature[] = houseShapes.filter(shape => !hidden.has(`ms:${shape.index}`)).map(shape => {
       const key = `ms:${shape.index}`, streetIndex = houseData?.street?.[shape.index] ?? -1
       return {
         type: 'Feature', geometry: { type: 'Polygon', coordinates: [shape.ring] },
@@ -1490,6 +1515,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     })
     for (const building of osmHouses) {
       const key = `osm:${building.id}`
+      if (hidden.has(key)) continue
       features.push({
         type: 'Feature', geometry: { type: 'Polygon', coordinates: [building.ring] },
         properties: { key, height: wallHeight(heightInfo[key] ?? building), house: 0, street: '', label: building.name ?? '', tone: houseTone(key) },

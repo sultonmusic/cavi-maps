@@ -51,7 +51,19 @@ Where no source states a height, it is guessed from the footprint's tightest rec
 
 Every guess is flagged, so it is never shown as a surveyed height: houses:// features carry `stated` only for heights a source gave. index.json gets format AHB2, counts.estimated and counts.styles.
 
-**After re-running scripts/build-country-houses.py, run this script again**, then `node scripts/check-country-houses.mjs`, and bump the service-worker cache.
+**After re-running scripts/build-country-houses.py, run scripts/fix-country-overlaps.mjs and then this script again**, then `node scripts/check-country-houses.mjs`, and bump the service-worker cache.
+
+### Houses standing on each other
+build-country-houses.py drops a Microsoft footprint only when one middle lies inside the other outline, so footprints a few metres off their OpenStreetMap twin, or straddling a wall, stayed: about one house in six crossed another. `node --max-old-space-size=4096 scripts/fix-country-overlaps.mjs [folder] [--dry]` settles them with the exact shared area (lib/house-overlap.mjs):
+- a stated height goes first, then the record written earlier (OpenStreetMap before Microsoft);
+- a crossing under 2 % (0.5 m² at least) is a shared wall and stays;
+- a house sharing half its area with a better one is a copy, and one sharing 40 % with several better ones together is a merged blob: both are dropped;
+- otherwise the house is cut back along one wall line of the better house, if that loses at most a tenth of what stands outside it; failing that, a quarter shared drops it;
+- a stated tower 3 m above the house it stands in stays whole; a house cut to under half goes.
+
+Cut houses move to the file of their new middle; records after a dropped one move up, so `cty:` keys and the shed's record number in check-landmarks.mjs change (33101 became 32036). index.json counts.overlaps keeps the totals, and check-country-houses.mjs subtracts the dropped ones and checks central Dushanbe holds no copies.
+
+Shaydon: `node scripts/fix-shaydon-duplicates.mjs` removes appended footprints (counted in `additions`) that share half an area with an earlier one; earlier houses keep their `ms:<index>`. add-shaydon-buildings.py now uses the shared area too, and check-shaydon.mjs fails on any two footprints sharing half the smaller one.
 
 ### Facade and detail check
 `node scripts/check-facades.mjs` tests lib/facades.mjs, lib/mesh-kit.mjs and lib/greenery.mjs:
@@ -70,7 +82,7 @@ Up close (from z15.9, in full by z16.5), lib/detail-layer.ts (custom layer 'city
 - entrance doors with canopies;
 - grey roofs behind white parapets, stair housings and AC boxes;
 - soft contact shadows;
-- decorative street and park trees (STREET_TREES in lib/greenery.mjs), never in water.
+- decorative street and park trees (STREET_TREES in lib/greenery.mjs, now off: only mapped trees show), never in water.
 
 Walls take one of eight light tones under a map-anchored light (BUILDING_LIGHT), so their shading no longer turns with the screen, and the extrusions are opaque from z15. Roofs turn grey as the map tilts (8-30°). The roof pattern and the park trees are fixed in Web Mercator, so they do not jump when the mesh is rebuilt. A country house's tone and its small height lift (at most 0.28 m, against roof flicker where footprints overlap) come from lib/facades.mjs outlineTone/liftedHeight, both in the houses:// tiles and in the detail mesh.
 
@@ -84,13 +96,13 @@ On phones with 2 GB of memory or less, the radius shrinks to 320 m. The Profile 
 - it stays at or under 110,000 vertices, and day and night share one layout
 - every vertex stays inside the paved apron and the layer's culling extent
 - its verge trees stay at least 20 m, and the apron edge at least 6 m, from every street line in public/atlas-data
-- exactly house #33101 of public/atlas-houses/2830-1571.bin is hidden, both directly and through the houses:// tile filter at zoom 13-16
+- exactly house #32036 of public/atlas-houses/2830-1571.bin is hidden, both directly and through the houses:// tile filter at zoom 13-16
 - it answers taps and search («центральный стадион»)
 - the facade switches to night at 19:30-05:30 Dushanbe time
 
 In the app, the tap finds the stadium along the line of sight among the buildings (landmarks.solids() in the pick catalogue) and, below the houses' zoom, by its on-screen silhouette after house-number labels; either opens its place. page.tsx adds landmarkPlaces() to the places from places.json unless places.json already has the id.
 
-If scripts/build-country-houses.py is re-run from a new extract, look up the shed's new record index and update 33101. To add a landmark, append a LANDMARKS entry with its own build(night) generator, reusing meshWriter, roundedRing and box.
+If scripts/build-country-houses.py or fix-country-overlaps.mjs is re-run, look up the shed's new record index and update 32036. To add a landmark, append a LANDMARKS entry with its own build(night) generator, reusing meshWriter, roundedRing and box.
 
 ### Brand and app icons
 - The platform name and byline (Cavi Maps, by Capline Group) live in `lib/brand.mjs`: `APP_NAME`, `APP_BYLINE`, `APP_TITLE`, `APP_ADMIN_TITLE`, `APP_SPOKEN` ('Кави Мапс', used by the voice), `APP_COLOR` and `APP_VERSION`. The mark is `components/cavi-mark.tsx`: `<CaviMark size={28}/>` draws the green tile, and `variant="glyph"` draws only the white C and dot in `currentColor`. The map label, the desktop eyebrow, the About sheet (with `Cavi Maps {APP_VERSION}`) and the admin logo/login use them.

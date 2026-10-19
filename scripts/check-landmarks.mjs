@@ -92,9 +92,10 @@ assert.equal(outline.length, 41); assert.deepEqual(outline[0], outline.at(-1))
 // Houses: the one Microsoft footprint straddling the east facade goes; its neighbours stay.
 const bytes = readFileSync(new URL('../public/atlas-houses/2830-1571.bin', import.meta.url))
 const index = indexHouses(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
-// Every house of the file, read through the module so AHB1 and AHB2 files both work. #33101 is its
-// position in the file as scripts/build-country-houses.py wrote it (estimate-country-heights.mjs keeps
-// the order); if the houses are ever rebuilt from a new extract, look the shed up again and update it.
+// Every house of the file, read through the module so AHB1 and AHB2 files both work. #32036 is its
+// position in the file after scripts/fix-country-overlaps.mjs dropped the copies before it
+// (estimate-country-heights.mjs keeps the order); if the houses are ever rebuilt or settled again,
+// look the shed up again and update it.
 const hidden = []
 for (const house of housesNear(index, 2830, 1571, 0, 0, Infinity)) {
   const ring = []
@@ -102,7 +103,7 @@ for (const house of housesNear(index, 2830, 1571, 0, 0, Infinity)) {
   if (landmarkCovers(ring)) hidden.push(house.index)
 }
 assert.equal(hidden.length, 1, `hidden houses ${hidden}`)
-assert.deepEqual(hidden, [33101], 'only the shed on the east facade is hidden')
+assert.deepEqual(hidden, [32036],'only the shed on the east facade is hidden')
 // The same through the tile path the map uses, at every house zoom.
 for (const z of [13, 14, 15, 16]) {
   const n = 2 ** z, tx = Math.floor(mercX(68.77445) * n), ty = Math.floor(mercY(38.586596) * n)

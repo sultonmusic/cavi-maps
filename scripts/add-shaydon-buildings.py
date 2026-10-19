@@ -1,8 +1,10 @@
 """Add Shaydon houses from a newer release of Microsoft's Global ML Building Footprints (ODbL) to
 public/shaydon-buildings.json, without disturbing the houses already there.
 
-A footprint counts as already mapped when its middle lies inside a shipped footprint, or a shipped
-footprint's middle lies inside it. New footprints are simplified and filtered exactly as
+A footprint counts as already mapped when it shares a fifth of its own area, or of a shipped
+footprint's, with a shipped footprint. (Testing only whether one middle lies inside the other
+outline let the 2026-02-03 release add 133 exact copies of concave houses, whose middle lies
+outside them; scripts/fix-shaydon-duplicates.mjs removed those.) New footprints are simplified and filtered exactly as
 extract-shaydon-buildings.py does, and a footprint whose middle sits on a carriageway is dropped as
 a false detection, with the same clearances scripts/check-shaydon.mjs holds the map to. The rest are
 appended: every existing house keeps its index, so the floors and roofs the admin stored under
@@ -28,6 +30,7 @@ STREETS = HERE.parent / 'public' / 'streets.json'
 CELL = 0.0005
 CARRIAGEWAY = {'secondary': 7, 'tertiary': 6, 'primary': 8, 'trunk': 9}
 CARRIAGEWAY_DEFAULT = 3.5
+SHARE = 0.2
 
 
 def carriageways():
@@ -69,16 +72,44 @@ def centre(ring):
     return sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)
 
 
-def inside(point, ring):
-    x, y = point
-    hit, j = False, len(ring) - 1
-    for i in range(len(ring)):
-        xi, yi = ring[i]
-        xj, yj = ring[j]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-            hit = not hit
-        j = i
-    return hit
+def ring_area(ring):
+    return abs(sum(ax * by - bx * ay for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]))) / 2
+
+
+def area_in_triangle(subject, triangle):
+    """The area of `subject` inside a counter-clockwise triangle (Sutherland-Hodgman)."""
+    poly = subject
+    for k in range(3):
+        (px, py), (qx, qy) = triangle[k], triangle[(k + 1) % 3]
+        dx, dy, source, poly = qx - px, qy - py, poly, []
+        for i, (x0, y0) in enumerate(source):
+            x1, y1 = source[(i + 1) % len(source)]
+            s0, s1 = dx * (y0 - py) - dy * (x0 - px), dx * (y1 - py) - dy * (x1 - px)
+            if s0 >= 0:
+                poly.append((x0, y0))
+            if (s0 >= 0) != (s1 >= 0):
+                t = s0 / (s0 - s1)
+                poly.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t))
+        if len(poly) < 3:
+            return 0.0
+    return ring_area(poly)
+
+
+def overlap_area(a, b):
+    """The exact area two simple outlines share, as lib/house-overlap.mjs overlapArea measures it."""
+    total, (x0, y0) = 0.0, b[0]
+    for (x1, y1), (x2, y2) in zip(b[1:], b[2:]):
+        turn = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0)
+        if turn > 0:
+            total += area_in_triangle(a, [(x0, y0), (x1, y1), (x2, y2)])
+        elif turn < 0:
+            total -= area_in_triangle(a, [(x0, y0), (x2, y2), (x1, y1)])
+    return max(0.0, total)
+
+
+def already_mapped(ring, others):
+    area = ring_area(ring)
+    return any(overlap_area(other, ring) >= SHARE * min(area, ring_area(other)) for other in others)
 
 
 def main(shards):
@@ -122,7 +153,7 @@ def main(shards):
                     continue
                 gx, gy = math.floor(middle[0] / CELL), math.floor(middle[1] / CELL)
                 near = {i for dx in (-1, 0, 1) for dy in (-1, 0, 1) for i in grid.get((gx + dx, gy + dy), [])}
-                if any(inside(middle, existing[i]) or inside(centre(existing[i]), ring) for i in near):
+                if already_mapped(ring, [existing[i] for i in near]) or already_mapped(ring, added):
                     same += 1
                     continue
                 simple = shaydon.simplify(ring, tolerance)

@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { duplicates, footprints } from './fix-shaydon-duplicates.mjs';
+import { boxesMeet, overlapArea, ringArea, ringBox } from '../lib/house-overlap.mjs';
 
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = async name => JSON.parse(await fs.readFile(path.join(project, 'public', name), 'utf8'));
@@ -69,6 +71,20 @@ assert.match(houses.source, /Microsoft/);
 assert(houses.buildings.length > 5000, 'the Shaydon footprint set looks truncated');
 assert.equal(houses.heights.every(height => height === 0), true,
   'no surveyed heights exist, so none may be published');
+assert.deepEqual(duplicates(houses), [], 'no appended footprint stands on a house already there (scripts/fix-shaydon-duplicates.mjs)');
+{
+  // No two footprints are one house drawn twice: none shares half the smaller one's area.
+  const rings = footprints(houses), boxes = rings.map(ringBox), areas = rings.map(ringArea);
+  const order = rings.map((_, i) => i).sort((a, b) => boxes[a][0] - boxes[b][0]);
+  for (let p = 0; p < order.length; p++) {
+    const i = order[p];
+    for (let q = p + 1; q < order.length && boxes[order[q]][0] < boxes[i][2]; q++) {
+      const j = order[q];
+      if (!boxesMeet(boxes[i], boxes[j])) continue;
+      assert(overlapArea(rings[i], rings[j]) < 0.5 * Math.min(areas[i], areas[j]), `ms:${i} and ms:${j} stand on each other`);
+    }
+  }
+}
 
 const [originLon, originLat] = houses.origin;
 const centres = houses.buildings.map(flat => {

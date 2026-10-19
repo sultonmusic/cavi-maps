@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { HOUSE_UNIT, houseFlags, houseGroupOf, housesInTile, housesNear, indexHouses } from '../lib/country-houses.mjs';
+import { boxesMeet, overlapArea, ringArea, ringBox } from '../lib/house-overlap.mjs';
 
 // The decoder on a file written by hand: a 20 × 10 unit house, 13 m tall.
 const sample = new DataView(new ArrayBuffer(8 + 10 + 3 * 4));
@@ -79,7 +80,7 @@ for (const name of meta.groups) {
     assert.ok([7, 8, 16].includes(file.view.getUint8(file.starts[i] + 1)), 'an estimate is one of the stated guesses');
   }
 }
-assert.equal(total, meta.counts.osm + meta.counts.microsoft, 'the files hold every house counted');
+assert.equal(total, meta.counts.osm + meta.counts.microsoft - (meta.counts.overlaps?.dropped ?? 0), 'the files hold every house counted, less the copies fix-country-overlaps.mjs dropped');
 if (meta.format === 'AHB2') {
   assert.equal(estimated, meta.counts.estimated, 'every guessed height is flagged and counted');
   assert.equal(styled, total, 'every house has a facade style');
@@ -113,6 +114,26 @@ assert.ok(tall > 100, 'stated floors and heights are kept');
 let statedTall = 0;
 for (let i = 0; i < dushanbe.count; i++) if (dushanbe.view.getUint8(dushanbe.starts[i] + 1) > 4 && !houseFlags(dushanbe, i).estimated) statedTall++;
 assert.ok(statedTall > 100, 'stated floors and heights survive the estimates');
+// No house of central Dushanbe is a copy of another: none shares half of the larger one's area
+// (scripts/fix-country-overlaps.mjs). Corners are taken from the file's corner, so products stay exact.
+let copies = 0, crossings = 0;
+if (meta.counts.overlaps) {
+  const all = housesNear(dushanbe, gx, gy, 0, 0, Infinity).map(({ points }) => {
+    const ring = points.map((v, k) => v - (k % 2 ? gy : gx) * 65536);
+    return { ring, box: ringBox(ring), area: ringArea(ring) };
+  }).sort((a, b) => a.box[0] - b.box[0]);
+  for (let p = 0; p < all.length; p++) {
+    for (let q = p + 1; q < all.length && all[q].box[0] < all[p].box[2]; q++) {
+      const a = all[p], b = all[q];
+      if (!boxesMeet(a.box, b.box)) continue;
+      const shared = overlapArea(a.ring, b.ring);
+      if (shared >= 0.5 * Math.max(a.area, b.area)) copies++;
+      if (shared >= 0.25 * Math.min(a.area, b.area)) crossings++;
+    }
+  }
+  assert.equal(copies, 0, 'no house of central Dushanbe is drawn twice');
+  assert.ok(crossings < dushanbe.count * 0.02, `few houses still cross a quarter of another (${crossings})`);
+}
 let coarse = 0;
 for (let x = gx * 2; x < gx * 2 + 2; x++) for (let y = gy * 2; y < gy * 2 + 2; y++) coarse += housesInTile(dushanbe, gx, gy, 13, x, y).length;
 assert.ok(coarse <= dushanbe.count && coarse > dushanbe.count * 0.99, 'far out only specks collapse');
@@ -132,4 +153,4 @@ for (let fx = westFile; fx <= eastFile; fx++) for (let fy = northFile; fy <= sou
 }
 assert.ok(aroundShaydon > 0, 'villages around Shaydon still get houses');
 
-console.log(`PASS: ${meta.groups.length} ${meta.format} house files read back whole with ${total} houses (${meta.counts.osm} OpenStreetMap, ${meta.counts.microsoft} Microsoft; ${estimated} estimated heights, flagged); central Dushanbe cuts into zoom-16 tiles once each (${dushanbe.count}, ${tall} taller than 4 m) with vector-tile winding; Shaydon is left to its own footprints.`);
+console.log(`PASS: ${meta.groups.length} ${meta.format} house files read back whole with ${total} houses (${meta.counts.osm} OpenStreetMap, ${meta.counts.microsoft} Microsoft; ${estimated} estimated heights, flagged); central Dushanbe cuts into zoom-16 tiles once each (${dushanbe.count}, ${tall} taller than 4 m) with vector-tile winding, ${copies} copies and ${crossings} houses crossing a quarter of another; Shaydon is left to its own footprints.`);
