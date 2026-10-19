@@ -53,6 +53,9 @@ Every guess is flagged, so it is never shown as a surveyed height: houses:// fea
 
 **After re-running scripts/build-country-houses.py, run scripts/fix-country-overlaps.mjs and then this script again**, then `node scripts/check-country-houses.mjs`, and bump the service-worker cache.
 
+### Road number shields and project numbers
+The page loads public/road-routes.json through lib/use-road-routes.ts and hands the roads to the map (atlas.setRoadRoutes), which draws their shields with lib/road-labels.ts after the other labels; a tapped shield opens the road's card. `node scripts/number-main-roads.mjs` (after build-road-routes.py) gives every trunk, primary and secondary road of at least 1 km without an OpenStreetMap number a Cavi Maps project number, CM-1, CM-2, … in public/road-project-refs.json: class first, then length. A road keeps its number across runs and a number is never reused. These are not official: the shield is white with a dashed teal edge (route class 'project'), the card says «проектный номер Cavi Maps — не официальный», an official number always wins, and a number the admin types replaces it. The unnamed strokes it numbers are copied into the file, so the public map does not load road-routes-extra.json for them.
+
 ### Houses standing on the asphalt
 `node --max-old-space-size=4096 scripts/move-houses-off-roads.mjs [--dry]` moves every country and Shaydon house that stands on a street of public/atlas-roads straight back from it, unturned, until its nearest wall is the half carriageway (lib/lanes.mjs) plus a 0.3 m kerb from the centre line. At most 5 m; a house that would need more, or would then cover a neighbour by over 2 %, stays. Run it after fix-country-overlaps.mjs, then fit-asphalt-to-houses.mjs again. Shaydon houses keep their index.
 

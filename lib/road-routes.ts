@@ -6,18 +6,21 @@
 import { createStreetIndex, type Road } from './street-index'
 import type { MapPlace } from './map-places'
 
-export type RouteClass = 'rb' | 'rj' | 'intl' | 'local' | 'foreign' | 'none'
+/** 'project': a Cavi Maps project number (CM-12) on a main road OpenStreetMap gives none; not official. */
+export type RouteClass = 'rb' | 'rj' | 'intl' | 'local' | 'foreign' | 'project' | 'none'
 export type RouteHw = 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary' | 'other'
 
 /** The file format; see the docstring of scripts/build-road-routes.py. */
 export type RoadRoutesFile = {
   version: 1
-  kind: 'labelled' | 'extra'
+  kind: 'labelled' | 'extra' | 'project'
   source: string
   license: string
   scale: number
   names: string[]
   routes: { id: string; ref: string | null; refs?: string[]; name: string | null; hw: string; km: number; ways: number[][] }[]
+  /** kind 'project' (public/road-project-refs.json, scripts/number-main-roads.mjs): route id -> CM number. */
+  refs?: Record<string, string>
 }
 
 export type RouteWay = { id: string; name: string | null; oneway: boolean; link: boolean; line: [number, number][] }
@@ -36,6 +39,8 @@ export type RoadRoute = {
   extra: boolean
   /** The admin changed its number or name. */
   edited: boolean
+  /** `ref` is a Cavi Maps project number, not an official one. */
+  project: boolean
   /** Number and name as OpenStreetMap has them, before admin edits. */
   source: { ref: string | null; name: string | null }
 }
@@ -44,7 +49,7 @@ export type RouteEdit = { roadId: string; name?: string; ref?: string }
 export type RouteChain = { line: [number, number][]; cum: number[]; length: number }
 
 const HWS: readonly RouteHw[] = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'other']
-const CLASS_RANK: Record<RouteClass, number> = { rb: 0, rj: 1, local: 2, intl: 3, foreign: 4, none: 5 }
+const CLASS_RANK: Record<RouteClass, number> = { rb: 0, rj: 1, local: 2, intl: 3, foreign: 4, project: 5, none: 6 }
 const RAD = Math.PI / 180
 const EARTH = 6_371_008.8
 
@@ -65,6 +70,7 @@ function latinKey(text: string): string {
 export function refClass(ref: string | null): RouteClass {
   const key = refKey(ref ?? '')
   if (!key) return 'none'
+  if (/^CM\d/.test(key)) return 'project'
   if (/^RB\d/.test(key)) return 'rb'
   if (/^(RJ|RDJ|RCH|RZH|RDZH)\d/.test(key)) return 'rj'
   if (/^R\d/.test(key)) return 'local'
@@ -152,6 +158,7 @@ export function decodeRoadRoutes(file: RoadRoutesFile): RoadRoute[] {
   const scale = Number(file.scale) || 100000
   const names = Array.isArray(file.names) ? file.names : []
   const extra = file.kind === 'extra'
+  const project = file.kind === 'project'
   const routes: RoadRoute[] = []
   for (const record of file.routes) {
     if (!record || typeof record.id !== 'string' || !Array.isArray(record.ways)) continue
@@ -180,10 +187,21 @@ export function decodeRoadRoutes(file: RoadRoutesFile): RoadRoute[] {
     routes.push({
       id: record.id, ref, refs: Array.isArray(record.refs) ? record.refs.filter(value => typeof value === 'string') : [], name,
       hw: (HWS as readonly string[]).includes(record.hw) ? record.hw as RouteHw : 'other', km: Number(record.km) || 0,
-      bbox: [west, south, east, north], ways, cls: refClass(ref), extra, edited: false, source: { ref, name },
+      bbox: [west, south, east, north], ways, cls: refClass(ref), extra, edited: false, project: false, source: { ref, name },
     })
   }
-  return routes
+  // The project file's own strokes carry their numbers straight away.
+  return project ? withProjectRefs(routes, file.refs ?? {}) : routes
+}
+
+/** Routes with Cavi Maps project numbers from public/road-project-refs.json: a road without a
+    number of its own takes its CM number, marked `project`. An official number always wins. */
+export function withProjectRefs(routes: RoadRoute[], refs: Record<string, string>): RoadRoute[] {
+  return routes.map(route => {
+    const ref = refs[route.id]
+    if (route.ref || typeof ref !== 'string' || !ref) return route
+    return { ...route, ref, cls: refClass(ref), project: true }
+  })
 }
 
 /**
@@ -200,7 +218,9 @@ export function applyRouteEdits(routes: RoadRoute[], edits: Record<string, Route
   return routes.map(route => {
     const edit = edits?.['route/' + route.id]
     if (!edit && !route.ways.some(way => wayEdits.has(way.id))) return route
-    const ref = edit && typeof edit.ref === 'string' ? edit.ref.trim() || null : route.source.ref
+    // A number the admin typed replaces a project number; without one the project number stays.
+    const typed = !!edit && typeof edit.ref === 'string'
+    const ref = typed ? edit.ref!.trim() || null : route.project ? route.ref : route.source.ref
     const name = edit && typeof edit.name === 'string' ? edit.name.trim() || null : route.source.name
     const renamed = !!edit && typeof edit.name === 'string'
     const ways = route.ways.map(way => {
@@ -209,7 +229,7 @@ export function applyRouteEdits(routes: RoadRoute[], edits: Record<string, Route
       return effective === way.name ? way : { ...way, name: effective }
     })
     const key = ref ? refKey(ref) : ''
-    return { ...route, ref, name, ways, cls: refClass(ref), refs: route.refs.filter(other => refKey(other) !== key), edited: !!edit }
+    return { ...route, ref, name, ways, cls: refClass(ref), refs: route.refs.filter(other => refKey(other) !== key), edited: !!edit, project: route.project && !typed }
   })
 }
 
@@ -302,6 +322,8 @@ export function routePlace(route: RoadRoute, text?: string, at?: { lat: number; 
     'addr:city': `Таджикистан · ${route.km.toLocaleString('ru-RU')} км`,
   }
   if (route.ref) tags.ref = route.ref
+  // The card says a CM number is the project's own, not an official road number.
+  if (route.project) tags['atlas:ref-status'] = 'project'
   if (street) tags['atlas:route-name'] = street
   return { id: street ? `route:${route.id}|${street}` : 'route:' + route.id, lat: point.lat, lon: point.lon, tags }
 }

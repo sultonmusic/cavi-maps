@@ -41,6 +41,8 @@ export const SHIELD_STYLE: Record<Exclude<RouteClass, 'none'>, { fill: string; b
   rj: { fill: '#ffffff', border: '#2b2b2b', edge: '#2b2b2b', text: '#1f1f1f' },
   local: { fill: '#ffffff', border: '#8c8c8c', edge: '#8c8c8c', text: '#3a3a3a' },
   foreign: { fill: '#eeeeea', border: '#a3a3a3', edge: '#a3a3a3', text: '#5a5a5a' },
+  // A Cavi Maps project number: white with a dashed teal edge, so it never passes for an official one.
+  project: { fill: '#ffffff', border: '#0e8a6e', edge: '#0e8a6e', text: '#0b6b56' },
 }
 const NAME_FILL = '#4a463d', HALO = '#ffffffeb', HALO_WIDTH = 3.5
 const RAD = Math.PI / 180
@@ -51,7 +53,7 @@ export function metersPerPixel(zoom: number, lat: number): number {
 }
 
 function visibleZoom(hw: RouteHw) { return hw === 'motorway' || hw === 'trunk' || hw === 'primary' ? 7 : hw === 'secondary' || hw === 'tertiary' ? 10 : 13 }
-const CLASS_MIN: Record<RouteClass, number> = { rb: 7, intl: 7.5, rj: 9, local: 10, foreign: 11, none: 99 }
+const CLASS_MIN: Record<RouteClass, number> = { rb: 7, intl: 7.5, rj: 9, local: 10, foreign: 11, project: 11, none: 99 }
 export function shieldMinZoom(route: RoadRoute): number {
   if (!route.ref || route.cls === 'none') return 99
   return Math.max(CLASS_MIN[route.cls], visibleZoom(route.hw))
@@ -221,6 +223,13 @@ function paintShield(ctx: CanvasRenderingContext2D, text: string, cls: Exclude<R
       ctx.restore()
       textTop = y + 2.2 + band; textHeight = h - 2.2 - band
     }
+  } else if (cls === 'project') {
+    ctx.fillStyle = style.fill
+    roundRect(ctx, x, y, w, h, radius); ctx.fill()
+    ctx.save()
+    ctx.strokeStyle = style.border; ctx.lineWidth = 1.2; ctx.setLineDash([2.5, 1.8])
+    roundRect(ctx, x + 0.6, y + 0.6, w - 1.2, h - 1.2, radius - 0.5); ctx.stroke()
+    ctx.restore()
   } else {
     ctx.fillStyle = style.border
     roundRect(ctx, x, y, w, h, radius); ctx.fill()

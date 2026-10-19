@@ -26,6 +26,8 @@ import { keepRight, type Mode } from './travel.mjs'
 import { POI_COLOURS, POI_IMAGE_PREFIX, POI_MINZOOM, POI_RANK_FILTER, poiIconSizeExpression, poiLabelOffset } from './poi-icons.mjs'
 import { addPoiImage, poiIconBoxes, poiPlacement } from './poi-draw'
 import { countryKey, liftOffset, pickBuilding, standsBefore, type BuildingCatalogue, type BuildingRecord, type BuildingSolid } from './building-pick'
+import { createRoadLabels } from './road-labels'
+import type { RoadRoute } from './road-routes'
 
 type Bundle = Record<string, RawFeature[]>
 type RawFeature = [string, number, number[][][], { style?: string; way?: number; offsets?: number[] }?]
@@ -1203,6 +1205,9 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   node.appendChild(text)
 
   let labels: AtlasLabel[] = []
+  // Road number shields (R-303, РБ04, and the project numbers CM-12) along whole roads.
+  const roadLabels = createRoadLabels()
+  function setRoadRoutes(routes: RoadRoute[]) { roadLabels.setRoutes(routes); map.triggerRepaint() }
   let houseLabels: AtlasLabel[] = []
   let placeLabels: AtlasLabel[] = []
   let boxes: { box: number[]; label: AtlasLabel }[] = []
@@ -1271,6 +1276,10 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
         : label.kind === 'place' ? POI_COLOURS.label : '#4e6254'
       ctx.fillText(caption, point.x, point.y)
     }
+    // Shields go in the room the names left, and answer a tap as kind 'route' with the route id.
+    const shieldBoxes: { box: number[]; label: AtlasLabel }[] = []
+    roadLabels.drawShields({ ctx, map, zoom, width: size.width, height: size.height, floor, west, east, south, north, occupied, boxes: shieldBoxes })
+    boxes.push(...shieldBoxes)
   }
   map.on('render', drawLabels)
   // Discs settle after the last frame of a move: name exactly the ones that stayed.
@@ -1895,7 +1904,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     map, ready, labelAt, pick, houseAt, houseRing, fit, reveal, marker, destroy, setDrivingView,
     /** Screen pixels from a ground point to the same point `metres` up, to stand a pin on a roof. */
     liftOffset: (lon: number, lat: number, metres: number) => liftOffset(map, lon, lat, metres),
-    setLabels, setPoints, setPointFocus, setSelection, setRoutes, setLiveRoads, setBuildings, setOsmBuildings, setBuildingInfo, setAdminBuildings, setCityObjects,
+    setLabels, setRoadRoutes, setPoints, setPointFocus, setSelection, setRoutes, setLiveRoads, setBuildings, setOsmBuildings, setBuildingInfo, setAdminBuildings, setCityObjects,
     setEditorShapes, vertex, setLocationArrow, setTravelMode,
     setBuildingDetail: detail.setEnabled, buildingDetailStats: detail.stats,
   }

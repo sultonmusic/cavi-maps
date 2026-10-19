@@ -37,7 +37,27 @@ function loadHelper(relative) {
 
 const R = loadHelper('lib/road-routes.ts')
 const L = loadHelper('lib/road-labels.ts')
-const { refKey, refClass, searchVariants, decodeRoadRoutes, applyRouteEdits, isLabelled, routeTitle, findRoutes, routePlace, routeShape, createRouteIndex } = R
+const { refKey, refClass, searchVariants, decodeRoadRoutes, applyRouteEdits, isLabelled, routeTitle, findRoutes, routePlace, routeShape, createRouteIndex, withProjectRefs } = R
+
+// Cavi Maps project numbers: only on roads without a number, marked, never taken for official.
+{
+  const way = [1, -1, 0, 7000000, 4000000, 10, 10]
+  const [plain, numbered] = decodeRoadRoutes({ version: 1, kind: 'labelled', scale: 100000, names: [], routes: [
+    { id: 'name:1', ref: null, name: 'Тракт', hw: 'secondary', km: 2, ways: [way] },
+    { id: 'ref:R-1', ref: 'R-1', name: null, hw: 'secondary', km: 2, ways: [way] }] })
+  assert.equal(refClass('CM-12'), 'project')
+  const [given, official] = withProjectRefs([plain, numbered], { 'name:1': 'CM-7', 'ref:R-1': 'CM-8' })
+  assert.deepEqual([given.ref, given.cls, given.project, official.ref, official.project], ['CM-7', 'project', true, 'R-1', false], 'an official number wins')
+  assert.equal(routePlace(given).tags['atlas:ref-status'], 'project', 'the card says the number is the project\'s')
+  assert.equal(routePlace(official).tags['atlas:ref-status'], undefined)
+  const [renamed] = applyRouteEdits([given], { 'route/name:1': { roadId: 'route/name:1', name: 'Новый тракт' } })
+  assert.deepEqual([renamed.ref, renamed.project], ['CM-7', true], 'a new name keeps the project number')
+  const [typed] = applyRouteEdits([given], { 'route/name:1': { roadId: 'route/name:1', ref: 'РҶ099' } })
+  assert.deepEqual([typed.ref, typed.project], ['РҶ099', false], 'a number the admin types replaces it')
+  assert.equal(findRoutes([given], 'cm 7')[0]?.id, 'name:1', 'a project number can be searched')
+  const [own] = decodeRoadRoutes({ version: 1, kind: 'project', scale: 100000, names: [], refs: { 'way:5': 'CM-3' }, routes: [{ id: 'way:5', ref: null, name: null, hw: 'primary', km: 3, ways: [way] }] })
+  assert.deepEqual([own.ref, own.project, own.extra], ['CM-3', true, false], 'a project file stroke carries its number and is drawn')
+}
 const { buildChains, anchorsAlong, thinAnchors, layoutAlong, metersPerPixel, shieldMinZoom, nameMinZoom, createRoadLabels } = L
 const near = (actual, expected, tolerance, message) => assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} vs ${expected}`)
 
@@ -378,6 +398,16 @@ if (!existsSync(dataFile)) {
     assert.ok(statSync(extraFile).size <= 1_500_000, 'road-routes-extra.json at most 1.5 MB')
     const extraData = JSON.parse(readFileSync(extraFile, 'utf8'))
     assert.equal(extraData.kind, 'extra'); assert.ok(extraData.routes.every(route => route.id.startsWith('way:') && !route.ref))
+  }
+  const projectFile = resolve(root, 'public/road-project-refs.json')
+  if (existsSync(projectFile)) {
+    const project = JSON.parse(readFileSync(projectFile, 'utf8')), refs = Object.values(project.refs)
+    assert.equal(project.kind, 'project'); assert.match(project.note, /Not official/)
+    assert.equal(new Set(refs).size, refs.length, 'every project number is used once')
+    assert.ok(refs.every(ref => /^CM-\d+$/.test(ref) && refClass(ref) === 'project'))
+    assert.ok(Object.keys(project.refs).every(id => !realById.get(id)?.ref), 'no road with an official number gets a project one')
+    assert.ok(project.routes.every(route => project.refs[route.id] && !route.ref && ['motorway', 'trunk', 'primary', 'secondary'].includes(route.hw)))
+    assert.ok(refs.length >= 100, `main roads numbered: ${refs.length}`)
   }
   console.log(`PASS: real data — ${real.length} roads ${JSON.stringify(classes)}, ${data.routes.reduce((n, r) => n + r.ways.length, 0)} ways, ${statSync(dataFile).size} bytes; label setup ${Math.round(setupMs)} ms, a frame ${drawMs.toFixed(1)} ms`)
 }

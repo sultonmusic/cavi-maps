@@ -1,5 +1,5 @@
 /* Cavi Maps offline cache: app shell, map data and saved routes. No analytics, external requests, or background GPS. */
-const CACHE_NAME = 'atlas-20261019-cavi7';
+const CACHE_NAME = 'atlas-20261019-cavi8';
 const inFlight = new Map();
 // The site root: '/' on Firebase, '/cavi-maps/' on GitHub Pages. Paths below are written from that root.
 const ROOT = new URL('./', self.location.href).pathname;
@@ -10,7 +10,7 @@ const localUrl = value => {
   if (url.origin !== self.location.origin || !['http:', 'https:'].includes(url.protocol)) throw Error('Only local files');
   return url.href;
 };
-const isMapData = pathname => pathname.startsWith('/atlas-data/') || pathname.startsWith('/atlas-houses/') || pathname.startsWith('/atlas-roads/') || pathname.startsWith('/atlas-things/') || pathname.startsWith('/atlas-walks/') || /^\/graph-(?:nodes|edges)-\d+\.json$/.test(pathname) || ['/road-graph.json', '/places.json', '/streets.json', '/districts.json', '/road-routes.json', '/road-routes-extra.json'].includes(pathname);
+const isMapData = pathname => pathname.startsWith('/atlas-data/') || pathname.startsWith('/atlas-houses/') || pathname.startsWith('/atlas-roads/') || pathname.startsWith('/atlas-things/') || pathname.startsWith('/atlas-walks/') || /^\/graph-(?:nodes|edges)-\d+\.json$/.test(pathname) || ['/road-graph.json', '/places.json', '/streets.json', '/districts.json', '/road-routes.json', '/road-routes-extra.json', '/road-project-refs.json'].includes(pathname);
 
 async function remember(url, { force = false } = {}) {
   url = localUrl(url);

@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { siteUrl } from './site-url'
 import type { MapPlace } from './map-places'
 import {
-  applyRouteEdits, createRouteIndex, decodeRoadRoutes, findRoutes, isLabelled, routePlace, routeShape,
+  applyRouteEdits, createRouteIndex, decodeRoadRoutes, findRoutes, isLabelled, routePlace, routeShape, withProjectRefs,
   type RoadRoute, type RoadRoutesFile, type RouteEdit,
 } from './road-routes'
 
@@ -45,17 +45,28 @@ function load(path: string): Promise<RoadRoute[]> {
   return promise
 }
 
+let projectFile: Promise<{ refs: Record<string, string>; routes: RoadRoute[] }> | null = null
+/** public/road-project-refs.json (scripts/number-main-roads.mjs); empty when it is missing. */
+function loadProject() {
+  return projectFile ??= fetch(siteUrl('/road-project-refs.json'))
+    .then(response => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json() as Promise<RoadRoutesFile> })
+    .then(file => ({ refs: file.refs ?? {}, routes: decodeRoadRoutes(file) }))
+    .catch(() => { projectFile = null; return { refs: {}, routes: [] } })
+}
+
 type Signed = [roadId: string, ref: string | null, name: string | null]
 
 export function useRoadRoutes(edits: Record<string, RouteEdit>, options: { admin?: boolean } = {}): RoadRoutesApi {
   const admin = !!options.admin
   const [labelled, setLabelled] = useState<RoadRoute[] | null>(null)
   const [extra, setExtra] = useState<RoadRoute[] | null>(null)
+  const [project, setProject] = useState<{ refs: Record<string, string>; routes: RoadRoute[] }>({ refs: {}, routes: [] })
   const wantsExtra = admin || Object.keys(edits ?? {}).some(key => key.startsWith('route/way:'))
 
   useEffect(() => {
     let cancelled = false
     void load('/road-routes.json').then(routes => { if (!cancelled) setLabelled(routes) })
+    void loadProject().then(value => { if (!cancelled) setProject(value) })
     return () => { cancelled = true }
   }, [])
   useEffect(() => {
@@ -65,7 +76,13 @@ export function useRoadRoutes(edits: Record<string, RouteEdit>, options: { admin
     return () => { cancelled = true }
   }, [wantsExtra])
 
-  const baseList = useMemo(() => [...(labelled ?? []), ...(wantsExtra ? extra ?? [] : [])], [labelled, extra, wantsExtra])
+  // Project numbers (CM-12) go on the roads without a number; the unnamed strokes they number come
+  // in their own file, unless the whole extra file is loaded anyway.
+  const baseList = useMemo(() => {
+    const own = withProjectRefs([...(labelled ?? []), ...(wantsExtra ? extra ?? [] : [])], project.refs)
+    const ids = new Set(own.map(route => route.id))
+    return [...own, ...project.routes.filter(route => !ids.has(route.id))]
+  }, [labelled, extra, wantsExtra, project])
   const base = useMemo(() => new Map(baseList.map(route => [route.id, route])), [baseList])
   const wayIds = useMemo(() => new Set(baseList.flatMap(route => route.ways.map(way => way.id))), [baseList])
 
