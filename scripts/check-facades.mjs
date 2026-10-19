@@ -25,7 +25,8 @@ for (let i = 0; i < 10_000; i++) {
 assert.equal(houseTone('ms:17'), houseTone('ms:17'), 'a tone is the same every time');
 for (const count of buckets) assert.ok(count >= 900 && count <= 1600, `tones spread evenly (${buckets})`);
 assert.equal(HOUSE_TONES.length, 8);
-assert.deepEqual(toneColour(2).map(c => Math.round(c * 255)), [0xf3, 0xf1, 0xec]);
+assert.deepEqual(toneColour(2).map(c => Math.round(c * 255)), [0xd9, 0xd9, 0xd7]);
+assert.equal(new Set(HOUSE_TONES).size, 1, 'every house is the same grey');
 // The light: the south-west wall is the bright one, the north-east one gets the ambient part only, and roofs are brightest.
 assert.ok(wallShade(-0.7071, -0.7071) > 0.95 && Math.abs(wallShade(0.7071, 0.7071) - 0.75) < 1e-9 && ROOF_SHADE > wallShade(-0.7071, -0.7071));
 assert.ok(lightShade(0, 0, 1) === ROOF_SHADE && SUN[0] < 0 && SUN[1] < 0, 'meshes and extrusions are lit from the same side');
@@ -81,7 +82,11 @@ const gabled = buildFacades([{ id: 'a', ring: rect(20, 10), height: 16, roof: 'g
 assert.equal(range(gabled, 'roof').count, 0, 'a pitched roof gets no flat roof');
 assert.equal(gabled.solids.length / 7, 30, 'nor a parapet or rooftop boxes');
 const shed = buildFacades([{ id: 'c', ring: rect(10, 8), height: 4 }]);
-assert.deepEqual([range(shed, 'house').count, range(shed, 'door').count, shed.solids.length], [24, 0, 0], 'a one-storey house: one row of windows');
+assert.deepEqual([range(shed, 'house').count, range(shed, 'door').count, shed.solids.length], [0, 0, 0], 'a one-storey house: plain walls, no windows');
+const cottage = buildFacades([{ id: 'c2', ring: rect(12, 9), height: 7 }]);
+assert.equal(range(cottage, 'house').count + range(cottage, 'block').count, 0, 'a two-storey house: no windows either');
+const three = buildFacades([{ id: 'c3', ring: rect(20, 10), height: 10 }]);
+assert.ok(range(three, 'block').count > 0, 'from three floors the window grid returns');
 const shop = buildFacades([{ id: 'c', ring: rect(10, 8), height: 4, storefront: true }]);
 assert.deepEqual([range(shop, 'shop').count, range(shop, 'house').count, range(shop, 'door').count], [24, 0, 6], 'a shop front and its door');
 assert.equal(buildFacades([{ id: 'd', ring: rect(20, 10), height: 16, style: 'none' }]).houses, 0, "style 'none' is left bare");
@@ -122,7 +127,7 @@ assert.deepEqual(shops.map(h => !!h.storefront), [true, true, false], 'a point i
 assert.deepEqual([outlineTone(8), outlineTone(15), outlineTone(2 ** 32 - 1)], [0, 7, 7]);
 assert.ok(Math.abs(liftedHeight(4, 7) - 4.28) < 1e-9 && TONE_LIFT * 7 < 0.5 && storeys(liftedHeight(16, 7)) === storeys(16));
 const toned = (tone) => buildFacades([{ id: 'same', ring: rect(20, 10), height: 16, tone }]).solids;
-assert.notDeepEqual(toned(0), toned(5), 'the tone colours the parapet and rooftop boxes');
+assert.deepEqual(toned(0), toned(5), 'one grey: the tone number no longer changes a colour');
 
 // A footprint stored twice is dressed once, as its taller copy.
 const single = buildFacades([{ id: 'one', ring: rect(20, 10), height: 16 }]);

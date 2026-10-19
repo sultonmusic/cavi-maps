@@ -157,7 +157,7 @@ function snap(ring, ox, oy) {
 }
 
 /** The houses that stay, written back by the file their middle lies in. */
-function writeFolder(folder, houses, { alive, cut }, meta, counts) {
+export function writeFolder(folder, houses, { alive, cut }, meta, counts) {
   const { total, coords, starts, height, flags, file, record, files } = houses;
   const head = files[0]?.head ?? 11, magic = head === 11 ? MAGIC_AHB2 : MAGIC_AHB1;
   const groups = new Map();

@@ -20,6 +20,7 @@ export const TEXTURE_NAMES: readonly TextureName[];
 export const STYLES: readonly FacadeStyle[];
 export const BAY: Readonly<Record<FacadeStyle, number>>;
 export const HOUSE_TONES: readonly string[];
+export const PLAIN_FLOORS: number;
 export const WALL_OFFSET: number;
 export const DOOR_OFFSET: number;
 export const TRIM: number;

@@ -53,6 +53,14 @@ Every guess is flagged, so it is never shown as a surveyed height: houses:// fea
 
 **After re-running scripts/build-country-houses.py, run scripts/fix-country-overlaps.mjs and then this script again**, then `node scripts/check-country-houses.mjs`, and bump the service-worker cache.
 
+### Houses standing on the asphalt
+`node --max-old-space-size=4096 scripts/move-houses-off-roads.mjs [--dry]` moves every country and Shaydon house that stands on a street of public/atlas-roads straight back from it, unturned, until its nearest wall is the half carriageway (lib/lanes.mjs) plus a 0.3 m kerb from the centre line. At most 5 m; a house that would need more, or would then cover a neighbour by over 2 %, stays. Run it after fix-country-overlaps.mjs, then fit-asphalt-to-houses.mjs again. Shaydon houses keep their index.
+
+### Selections
+A tapped house lights up whole: 'selection-3d' extrudes the selection 15 cm outside the walls and 15 cm above the roof (page.tsx passes `atlas:drawn-height`). A tapped two-way street lights up only the carriageway on the tapped side (setSelection's `extra.at`); one picked from search, on its centre line, lights up both.
+
+All house walls and roofs share one grey (HOUSE_TONES holds it eight times, so a country house still rises by its tone number against roof fighting).
+
 ### Houses standing on each other
 build-country-houses.py drops a Microsoft footprint only when one middle lies inside the other outline, so footprints a few metres off their OpenStreetMap twin, or straddling a wall, stayed: about one house in six crossed another. `node --max-old-space-size=4096 scripts/fix-country-overlaps.mjs [folder] [--dry]` settles them with the exact shared area (lib/house-overlap.mjs):
 - a stated height goes first, then the record written earlier (OpenStreetMap before Microsoft);
@@ -77,7 +85,7 @@ It then builds one real neighbourhood, central Khujand, from public/atlas-houses
 
 ### How building detail works
 Up close (from z15.9, in full by z16.5), lib/detail-layer.ts (custom layer 'city-detail', drawn under the selection) dresses the extruded houses within about 450 m of the view centre:
-- window grids per 3 m floor;
+- window grids per 3 m floor, from three floors up (PLAIN_FLOORS: one- and two-storey homes keep plain walls; a shop front still shows);
 - shop fronts where a shop, café, pharmacy or bank stands;
 - entrance doors with canopies;
 - grey roofs behind white parapets, stair housings and AC boxes;

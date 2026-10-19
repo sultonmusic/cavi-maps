@@ -40,7 +40,9 @@ function housePlace(hit:HouseHit):Place{
   tags:{name:title,'name:ru':title,'atlas:type':'house',...(city?{'addr:city':city}:{}),
    ...(hit.street?{'atlas:street':hit.street}:{}),...(hit.number?{'atlas:house':String(hit.number)}:{}),
    ...(hit.key?{'atlas:building':hit.key}:{}),...(hit.levels?{'building:levels':String(hit.levels)}:{}),
-   ...(approx?{'atlas:levels-approx':String(approx)}:{}),...(hit.stated&&hit.height?{'atlas:height':String(Math.round(hit.height))}:{})}};
+   ...(approx?{'atlas:levels-approx':String(approx)}:{}),...(hit.stated&&hit.height?{'atlas:height':String(Math.round(hit.height))}:{}),
+   // The height the walls are drawn at, stated or not, so the selection can light up the whole house.
+   ...(hit.height?{'atlas:drawn-height':String(hit.height)}:{})}};
 }
 type Tab='search'|'route'|'nav'|'profile';
 type Sheet='peek'|'half'|'full';
@@ -157,7 +159,11 @@ useEffect(()=>{const instance=atlas.current;if(!instance)return;
  if(selected?.tags['atlas:type']==='street'){const road=streetIndex.byId.get(selected.tags['atlas:road-id']);if(road)shape={type:'LineString',coordinates:road.coordinates}}
  else if(selected?.tags['atlas:type']==='district'){const area=districts.find(item=>item.id===selected.tags['atlas:district-id']);if(area)shape=area.geometry as SelectionGeometry}
  else if(selected?.tags['atlas:type']==='house'){shape=houseShape.current}
- instance.setSelection(shape,selected?.tags['atlas:type']==='street'?selected.tags['atlas:road-id']:undefined)},[selected,ready,streetIndex,districts]);
+ const street=selected?.tags['atlas:type']==='street';
+ // A street lights up on the side that was tapped; a house lights up whole, as tall as it is drawn.
+ const extra=street&&selected?{at:[selected.lon,selected.lat] as [number,number]}
+  :selected?.tags['atlas:type']==='house'?{height:Number(selected.tags['atlas:drawn-height'])||0}:undefined;
+ instance.setSelection(shape,street?selected.tags['atlas:road-id']:undefined,extra)},[selected,ready,streetIndex,districts]);
 useEffect(()=>{if(window.isSecureContext&&'serviceWorker' in navigator)navigator.serviceWorker.register(siteUrl('/sw.js')).catch(()=>{})},[]);
 // Every numbered footprint, searchable by street and number.
 const houseIndex=useMemo(()=>{

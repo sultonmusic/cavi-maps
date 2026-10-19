@@ -104,7 +104,8 @@ def overlap_area(a, b):
             total += area_in_triangle(a, [(x0, y0), (x1, y1), (x2, y2)])
         elif turn < 0:
             total -= area_in_triangle(a, [(x0, y0), (x2, y2), (x1, y1)])
-    return max(0.0, total)
+    # A clockwise `b` turns every sign over.
+    return abs(total)
 
 
 def already_mapped(ring, others):

@@ -122,14 +122,62 @@ const SELECTED_LANE_METRES = LANE_METRES * 0.8
 const SELECTED_LANE_WIDTH = ['interpolate', ['exponential', 2], ['zoom'], 13, 1.5, 16, Math.max(3, SELECTED_LANE_METRES * 2 ** 16 / 61170), 18, SELECTED_LANE_METRES * 2 ** 18 / 61170, 22, SELECTED_LANE_METRES * 2 ** 22 / 61170]
 /** One line per lane of a street, each in its travel direction: a one-way street's lanes side by
     side across it, a two-way street's lanes on the right of each direction. */
-function selectedLanes(road: { coordinates: number[][]; asphalt: number; oneway?: boolean }) {
+/** Extra detail for a selection: where a street was tapped, and how tall a selected house stands. */
+export type SelectionExtra = { at?: [number, number]; height?: number }
+
+/** Whether lon/lat `at` lies to the right of `line` (as it runs), judged on its nearest segment;
+    null when it lies on the centre line (a street picked from search rather than tapped). */
+function rightOf(line: number[][], at: [number, number]): boolean | null {
+  const cos = Math.cos(at[1] * Math.PI / 180)
+  let best = Infinity, side = 0
+  for (let i = 1; i < line.length; i++) {
+    const ax = (line[i - 1][0] - at[0]) * cos, ay = line[i - 1][1] - at[1]
+    const dx = (line[i][0] - line[i - 1][0]) * cos, dy = line[i][1] - line[i - 1][1], length = dx * dx + dy * dy
+    if (!length) continue
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length)), px = ax + dx * t, py = ay + dy * t, gap = px * px + py * py
+    // The tap is at the origin; seen from the segment, it lies right when the cross product is negative.
+    if (gap < best) { best = gap; side = dx * -ay - dy * -ax }
+  }
+  // Half a metre from the centre line, in degrees of latitude.
+  if (Math.sqrt(best) * 111_320 < 0.5) return null
+  return side < 0
+}
+
+/** A street's lanes as lines to scale. On a two-way street tapped at `at`, only the carriageway on
+    that side: tapping the lanes going one way does not light up the lanes coming back. */
+function selectedLanes(road: { coordinates: number[][]; asphalt: number; oneway?: boolean }, at?: [number, number]) {
   const oneway = !!road.oneway, total = totalLanes(road.asphalt, oneway)
   if (total < 1 || road.coordinates.length < 2) return []
   const lane = (line: number[][], offset: number, index: number) =>
     ({ type: 'Feature' as const, properties: { lane: index }, geometry: { type: 'LineString' as const, coordinates: offsetLine(line, offset) } })
   if (oneway) return Array.from({ length: total }, (_, i) => lane(road.coordinates, (i + 0.5 - total / 2) * LANE_METRES, i + 1))
   const back = [...road.coordinates].reverse(), each = total / 2
-  return Array.from({ length: each }, (_, i) => [lane(road.coordinates, (i + 0.5) * LANE_METRES, i + 1), lane(back, (i + 0.5) * LANE_METRES, each + i + 1)]).flat()
+  const forward = Array.from({ length: each }, (_, i) => lane(road.coordinates, (i + 0.5) * LANE_METRES, i + 1))
+  const backward = Array.from({ length: each }, (_, i) => lane(back, (i + 0.5) * LANE_METRES, each + i + 1))
+  const side = at ? rightOf(road.coordinates, at) : null
+  return side === null ? [...forward, ...backward] : side ? forward : backward
+}
+
+/** A lon/lat ring moved `metres` outward, its corners mitred (at most twice the distance). */
+function outsetRing(ring: number[][], metres: number) {
+  const points = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.slice(0, -1) : ring
+  const n = points.length
+  if (n < 3) return ring
+  const lat0 = points[0][1], east = 111_320 * Math.cos(lat0 * Math.PI / 180), north = 111_320
+  const xy = points.map(([lon, lat]) => [(lon - points[0][0]) * east, (lat - lat0) * north])
+  let twice = 0
+  for (let i = 0; i < n; i++) { const a = xy[i], b = xy[(i + 1) % n]; twice += a[0] * b[1] - b[0] * a[1] }
+  const out = twice > 0 ? 1 : -1
+  const normal = (a: number[], b: number[]) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [out * dy / l, -out * dx / l] }
+  const moved = xy.map((p, i) => {
+    const before = normal(xy[(i - 1 + n) % n], p), after = normal(p, xy[(i + 1) % n])
+    let mx = before[0] + after[0], my = before[1] + after[1]
+    const dot = mx * before[0] + my * before[1]
+    if (dot > 1e-9) { const scale = Math.min(1 / dot, 2 / (Math.hypot(mx, my) || 1)); mx *= scale; my *= scale } else { mx = after[0]; my = after[1] }
+    return [points[0][0] + (p[0] + mx * metres) / east, lat0 + (p[1] + my * metres) / north]
+  })
+  moved.push(moved[0])
+  return moved
 }
 
 /* The protocol is global to MapLibre, so its cache and tile index live at module
@@ -970,7 +1018,13 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
         id: 'admin-3d', type: 'fill-extrusion', source: 'admin', minzoom: HOUSE_MINZOOM,
         paint: { 'fill-extrusion-color': BUILDING_COLOUR as never, 'fill-extrusion-vertical-gradient': false, 'fill-extrusion-height': ['get', 'height'] as never, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': HOUSE_OPACITY as never },
       },
-      { id: 'selection-fill', type: 'fill', source: 'selection', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#3798db', 'fill-opacity': 0.1 } },
+      { id: 'selection-fill', type: 'fill', source: 'selection', filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['!', ['has', 'height']]], paint: { 'fill-color': '#3798db', 'fill-opacity': 0.1 } },
+      {
+        // A selected house lights up whole, walls and roof, as in 2GIS: a blue shell a little
+        // larger than the house, so it never fights the house's own faces in the depth buffer.
+        id: 'selection-3d', type: 'fill-extrusion', source: 'selection', minzoom: HOUSE_MINZOOM, filter: ['has', 'height'],
+        paint: { 'fill-extrusion-color': '#2f8ee6', 'fill-extrusion-height': ['get', 'height'] as never, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.55, 'fill-extrusion-vertical-gradient': false },
+      },
       {
         id: 'selection-line', type: 'line', source: 'selection', filter: ['!', ['has', 'lane']],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -1351,7 +1405,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       osmRoads.set(`way/${way}`, { id: `way/${way}`, asphalt: lanes, oneway: oneway === 1, coordinates, narrow: file.narrow?.[way] })
     }
     showRoads()
-    if (selection.roadId) setSelection(selection.geometry, selection.roadId)
+    if (selection.roadId) setSelection(selection.geometry, selection.roadId, selection.extra)
   }
 
   async function loadNearbyThings() {
@@ -1694,14 +1748,20 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     setPoints(lastPoints)
   }
 
-  let selection: { geometry: SelectionGeometry | null; roadId?: string } = { geometry: null }
-  /** The selected shape; a street (`roadId`) whose lanes are known is drawn as its separate lanes. */
-  function setSelection(geometry: SelectionGeometry | null, roadId?: string) {
-    selection = { geometry, roadId }
+  let selection: { geometry: SelectionGeometry | null; roadId?: string; extra?: SelectionExtra } = { geometry: null }
+  /** The selected shape. A street (`roadId`) whose lanes are known is drawn lane by lane, and only
+      on the carriageway of the side that was tapped (`extra.at`); a house with `extra.height`
+      lights up whole in 3D. */
+  function setSelection(geometry: SelectionGeometry | null, roadId?: string, extra?: SelectionExtra) {
+    selection = { geometry, roadId, extra }
     const road = roadId ? adminRoads.find(item => item.id === roadId) ?? osmRoads.get(roadId) : undefined
-    const lanes = geometry?.type === 'LineString' && road ? selectedLanes(road) : []
+    const lanes = geometry?.type === 'LineString' && road ? selectedLanes(road, extra?.at) : []
+    const height = geometry?.type === 'Polygon' && extra?.height && extra.height > 0 ? extra.height + 0.15 : 0
+    // The 3D shell stands 15 cm outside the walls, so it never shares a face with the house.
+    const shown = height && geometry?.type === 'Polygon'
+      ? { ...geometry, coordinates: [outsetRing(geometry.coordinates[0], 0.15), ...geometry.coordinates.slice(1)] } : geometry
     push('selection', lanes.length ? { type: 'FeatureCollection', features: lanes }
-      : geometry ? { type: 'Feature', properties: {}, geometry } : EMPTY)
+      : shown ? { type: 'Feature', properties: height ? { height } : {}, geometry: shown } : EMPTY)
   }
 
   function setRoutes(routes: RouteLines | null) {
