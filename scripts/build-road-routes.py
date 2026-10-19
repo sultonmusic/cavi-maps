@@ -11,7 +11,7 @@ Ways are merged into roads ("routes"):
                   almost straight (under 40 degrees), so the admin can give them a number.
 
 Numbers are written one way: РБ + 2 digits (roads of republican significance, Latin RB accepted),
-РҶ + 3 digits (the frequent РЧ typo and Latin RJ/RCH become РҶ), M41, AH7, E123, R-303 (local)
+РҶ + 3 digits (the frequent РЧ typo and Latin RJ/RCH become РҶ), M41, AH7, E123 and E006 (E digits as written), R-303 (local)
 and foreign codes such as the Kyrgyz ЭМ-16 as they are. Anything else (words, "Old M41") is
 dropped. The primary number of a way is the first of РБ, РҶ, R-, M/AH/E, foreign.
 
@@ -38,7 +38,6 @@ a reset button.
     python scripts/build-road-routes.py ..\\tajikistan.osm.pbf public
 """
 import argparse
-import bisect
 import collections
 import datetime
 import json
@@ -74,7 +73,7 @@ RULES = (
     (re.compile(r'(?:R|Р|P)(?:J|DJ|DZH|CH|ZH|Ҷ|Ч|Ж|ДЖ)-?0*(\d{1,3})', re.I), lambda m: 'РҶ%03d' % int(m.group(1)), 'rj'),
     (re.compile(r'[MМ]-?(\d{1,3})', re.I), lambda m: 'M%d' % int(m.group(1)), 'intl'),
     (re.compile(r'(?:AH|АН|AН|АH)-?(\d{1,3})', re.I), lambda m: 'AH%d' % int(m.group(1)), 'intl'),
-    (re.compile(r'[EЕ]-?(\d{2,3})', re.I), lambda m: 'E%d' % int(m.group(1)), 'intl'),
+    (re.compile(r'[EЕ]-?(\d{2,3})', re.I), lambda m: 'E' + m.group(1), 'intl'),  # E 006 stays E006 (E6 is another road)
     (re.compile(r'[RРP]-?(\d{1,4})', re.I), lambda m: 'R-%d' % int(m.group(1)), 'local'),
 )
 FOREIGN = re.compile(r'[0-9A-Za-zА-Яа-яЁёҶҷҒғҚқҲҳӢӣӮӯ][0-9A-Za-zА-Яа-яЁёҶҷҒғҚқҲҳӢӣӮӯ-]{0,10}[0-9A-Za-zА-Яа-яЁёҶҷҒғҚқҲҳӢӣӮӯ]')
@@ -82,7 +81,7 @@ LOWER_PAIR = re.compile(r'[a-zа-яёҷғқҳӣӯ]{2}')
 REF_TOKEN = r'(?:RB|РБ|РҶ|РЧ|M|М|AH|E|R|Р)\s*-?\s*\d+'
 LEADING_REFS = re.compile(r'^\s*(?:\(?\s*' + REF_TOKEN + r'\s*\)?\s*[-–—,]?\s*)+', re.I)
 BRACKET_REFS = re.compile(r'\s*\(\s*' + REF_TOKEN + r'\s*\)', re.I)
-TRANSLIT = {'Р': 'R', 'Б': 'B', 'Ҷ': 'J', 'Ч': 'CH', 'Ж': 'ZH', 'М': 'M', 'А': 'A', 'Е': 'E', 'Э': 'E',
+TRANSLIT = {'Р': 'R', 'Б': 'B', 'Ҷ': 'J', 'Ч': 'CH', 'Ж': 'ZH', 'М': 'M', 'А': 'A', 'Е': 'E', 'Ё': 'E', 'Э': 'E',
             'Н': 'N', 'К': 'K', 'В': 'V', 'Т': 'T', 'О': 'O', 'С': 'S', 'Х': 'H', 'Д': 'D'}
 
 
@@ -112,13 +111,23 @@ def split_refs(value):
 
 
 def ref_class(ref):
-    found = canonical(ref)
-    return found[1] if found else 'foreign'
+    """Class of a canonical ref, by the same rule as refClass in lib/road-routes.ts, so the builder's
+    primary-ref choice and summary agree with the shields ('РҶ060a' is rj, 'E006' intl)."""
+    key = ref_key(ref)
+    if re.match(r'RB\d', key):
+        return 'rb'
+    if re.match(r'(?:RJ|RDJ|RCH|RZH|RDZH)\d', key):
+        return 'rj'
+    if re.match(r'R\d', key):
+        return 'local'
+    if re.match(r'(?:M|AH|E)\d', key):
+        return 'intl'
+    return 'foreign'
 
 
 def ref_key(text):
     """Same rule as refKey in lib/road-routes.ts: 'РБ-04' -> 'RB4', 'Р-303' -> 'R303'."""
-    text = re.sub(r'[\s\-_.·]', '', (text or '').upper())
+    text = re.sub(r'[\s\-_.·–—]', '', (text or '').upper())
     text = ''.join(TRANSLIT.get(char, char) for char in text)
     return re.sub(r'\d+', lambda m: str(int(m.group(0))), text)
 
@@ -162,11 +171,11 @@ def truthy(value):
 
 
 class Way:
-    __slots__ = ('id', 'hw', 'link', 'refs', 'name', 'flags', 'reverse', 'nodes', 'points', 'meters', 'heads')
+    __slots__ = ('id', 'hw', 'link', 'refs', 'name', 'flags', 'reverse', 'nodes', 'coords', 'points', 'meters', 'heads')
 
-    def __init__(self, way_id, hw, link, refs, name, flags, reverse, nodes):
+    def __init__(self, way_id, hw, link, refs, name, flags, reverse, nodes, coords):
         self.id, self.hw, self.link, self.refs, self.name = way_id, hw, link, refs, name
-        self.flags, self.reverse, self.nodes = flags, reverse, nodes
+        self.flags, self.reverse, self.nodes, self.coords = flags, reverse, nodes, coords
         self.points, self.meters, self.heads = None, 0.0, None
 
 
@@ -191,8 +200,16 @@ def read_relations(pbf):
 
 
 def read_ways(pbf, rel_refs):
+    """Highway ways with their node ids and coordinates, in one pass: pyosmium's node location cache
+    (about 16 bytes per node of the extract, some 150 MB for Tajikistan) fills in the coordinates.
+    A separate node pass with osmium.filter.IdFilter over the needed node ids is not used: its dense
+    id set allocates about 1.6 GB for node ids up to 1.3e10."""
     ways = []
-    for way in osmium.FileProcessor(str(pbf), entities=osmium.osm.WAY).with_filter(osmium.filter.KeyFilter('highway')):
+    processor = (osmium.FileProcessor(str(pbf), entities=osmium.osm.NODE | osmium.osm.WAY)
+                 .with_locations('flex_mem')
+                 .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY))
+                 .with_filter(osmium.filter.KeyFilter('highway')))
+    for way in processor:
         tags = way.tags
         hw = tags.get('highway')
         if hw in SKIP or tags.get('area') == 'yes' or len(way.nodes) < 2:
@@ -212,22 +229,18 @@ def read_ways(pbf, rel_refs):
         flags = (1 if is_oneway else 0) | (2 if link else 0)
         flags |= 4 if tags.get('tunnel') not in (None, 'no') else 0
         flags |= 8 if tags.get('bridge') not in (None, 'no') else 0
-        ways.append(Way(way.id, hw[:-5] if link else hw, link, refs, name, flags, reverse,
-                        array('q', (node.ref for node in way.nodes))))
+        nodes, coords = array('q'), array('i')
+        for node in way.nodes:
+            nodes.append(node.ref)
+            if coords is not None:
+                location = node.location
+                if location.valid():
+                    coords.append(location.x)
+                    coords.append(location.y)
+                else:
+                    coords = None  # a node missing from the extract: the way is dropped in shape()
+        ways.append(Way(way.id, hw[:-5] if link else hw, link, refs, name, flags, reverse, nodes, coords))
     return ways
-
-
-def read_nodes(pbf, ways):
-    """Sorted node ids and their coordinates (1e-7 degree integers) in parallel arrays, which keeps
-    memory small compared with a dict of a million nodes."""
-    ids = array('q', sorted({node for way in ways for node in way.nodes}))
-    lon, lat = array('i', bytes(4 * len(ids))), array('i', bytes(4 * len(ids)))
-    seen = bytearray(len(ids))
-    for node in osmium.FileProcessor(str(pbf), entities=osmium.osm.NODE).with_filter(osmium.filter.IdFilter(ids)):
-        index = bisect.bisect_left(ids, node.id)
-        if index < len(ids) and ids[index] == node.id and node.location.valid():
-            lon[index], lat[index], seen[index] = node.location.x, node.location.y, 1
-    return ids, lon, lat, seen
 
 
 def heading(local, reverse_end):
@@ -245,21 +258,16 @@ def heading(local, reverse_end):
     return dx / size, dy / size
 
 
-def shape(ways, node_ids, node_lon, node_lat, seen):
+def shape(ways):
     """Full-resolution length, simplified quantized points and end headings for every way;
     returns the ways whose nodes are all present (never join across missing geometry)."""
     kept, missing = [], 0
     for way in ways:
-        coords = []
-        for node in way.nodes:
-            index = bisect.bisect_left(node_ids, node)
-            if index >= len(node_ids) or node_ids[index] != node or not seen[index]:
-                coords = None
-                break
-            coords.append((node_lon[index] / 1e7, node_lat[index] / 1e7))
-        if coords is None:
+        raw, way.coords = way.coords, None
+        if raw is None:
             missing += 1
             continue
+        coords = [(raw[i] / 1e7, raw[i + 1] / 1e7) for i in range(0, len(raw), 2)]
         if way.reverse:
             coords.reverse()
         way.meters = sum(haversine(*coords[i], *coords[i + 1]) for i in range(len(coords) - 1))
@@ -452,11 +460,8 @@ def build(pbf, out_dir, date):
     print(f'Relations: {relations} numbered route=road; {len(rel_refs)} member ways', flush=True)
     ways = read_ways(pbf, rel_refs)
     del rel_refs
-    print(f'Ways: {len(ways)} kept', flush=True)
-    node_ids, node_lon, node_lat, seen = read_nodes(pbf, ways)
-    print(f'Nodes: {sum(seen)} of {len(node_ids)} found', flush=True)
-    ways, missing = shape(ways, node_ids, node_lon, node_lat, seen)
-    del node_ids, node_lon, node_lat, seen
+    print(f'Ways: {len(ways)} kept, {sum(len(way.nodes) for way in ways)} node refs', flush=True)
+    ways, missing = shape(ways)
 
     by_ref = collections.defaultdict(list)
     named = collections.defaultdict(list)

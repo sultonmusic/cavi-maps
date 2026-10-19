@@ -4,7 +4,7 @@
  *   node scripts/check-lanes.mjs
  */
 import assert from 'node:assert/strict';
-import { LANE_METRES, carriagewayMetres, isLanes, isOneway, laneAt, laneLines, lanePieces, laneSegments, laneShift, offsetLine, ribbon, streetAt, streetCrossings, totalLanes, trimLine, zebra } from '../lib/lanes.mjs';
+import { LANE_METRES, carriagewayMetres, directionLines, isLanes, isOneway, laneAt, laneLines, lanePieces, laneSegments, laneShift, offsetLine, ribbon, roadPieces, streetAt, streetCrossings, totalLanes, trimLine, zebra } from '../lib/lanes.mjs';
 import { validateRoad } from '../server/model.mjs';
 
 for (const value of [0, 1, 6]) assert.ok(isLanes(value));
@@ -48,6 +48,29 @@ assert.deepEqual(laneLines({ coordinates: north, asphalt: 3, oneway: true }).map
 assert.deepEqual(laneLines({ coordinates: north, asphalt: 0, oneway: false }), []);
 const [leftmost, , , rightmost] = laneLines({ coordinates: north, asphalt: 2, oneway: false });
 assert.ok(Math.abs(apart(leftmost.coordinates[0], rightmost.coordinates[0]) - 2 * LANE_METRES) < 0.02, 'the outer lane lines are two lanes apart');
+// Traffic arrows: one line down every lane, the right-hand lanes running forward.
+const both = directionLines({ coordinates: north, asphalt: 2, oneway: false });
+assert.equal(both.length, 4, 'two lanes each way: four arrow lines');
+const [inner, outer, back1, back2] = both;
+for (const lane of [inner, outer]) assert.ok(lane[0][0] > north[0][0] && lane.at(-1)[1] > lane[0][1], 'northbound lanes ride east of the centre line, heading north');
+for (const lane of [back1, back2]) assert.ok(lane[0][0] < north[0][0] && lane.at(-1)[1] < lane[0][1], 'southbound lanes ride west of it, heading south');
+assert.ok(Math.abs(apart([north[0][0], inner[0][1]], inner[0]) - LANE_METRES / 2) < 0.02, 'the inner lane is half a lane off the centre');
+assert.ok(Math.abs(apart([north[0][0], outer[0][1]], outer[0]) - LANE_METRES * 1.5) < 0.02, 'the outer lane a lane and a half');
+assert.equal(directionLines({ coordinates: north, asphalt: 4, oneway: false }).length, 8, 'four lanes each way: eight arrow lines');
+const one = directionLines({ coordinates: north, asphalt: 2, oneway: true });
+assert.equal(one.length, 2, 'a one-way street of two lanes has two arrow lines');
+assert.ok(one.every(lane => lane.at(-1)[1] > lane[0][1]), 'both the way it runs');
+assert.ok(Math.abs(apart(one[0][0], one[1][0]) - LANE_METRES) < 0.02, 'a lane apart');
+const single = directionLines({ coordinates: north, asphalt: 1, oneway: true });
+assert.ok(single.length === 1 && Math.abs(single[0][0][0] - north[0][0]) < 1e-9, 'a one-lane one-way street: down its middle');
+assert.equal(directionLines({ coordinates: crossed, asphalt: 1, oneway: true }, point => point[1] === 40.2705 ? 3.4 : 0).length, 2, 'arrows stay out of junctions');
+assert.deepEqual(directionLines({ coordinates: [[69.64, 40.27], [69.64, 40.27015]], asphalt: 1, oneway: true }), [], 'a 16.7 m stub gets no arrows');
+// Beside houses a street narrows: 111 m with two lanes each way, 3 m across its half from 40 m to 60 m.
+assert.equal(roadPieces({ coordinates: north, asphalt: 2, oneway: false }).length, 1, 'a street without narrowings is one piece');
+const narrowed = roadPieces({ coordinates: north, asphalt: 2, oneway: false, narrow: [[400, 600, 30]] });
+assert.deepEqual(narrowed.map(piece => [+piece.half.toFixed(2), piece.asphalt]), [[6.8, 2], [3, 0], [6.8, 2]], 'the narrow stretch keeps one shared lane');
+assert.ok(Math.abs(apart(narrowed[1].coordinates[0], narrowed[1].coordinates.at(-1)) - 20) < 0.05, 'from 40 m to 60 m');
+assert.deepEqual(roadPieces({ coordinates: north, asphalt: 3, oneway: false, narrow: [[0, 300, 70]] }).map(piece => [+piece.half.toFixed(2), piece.asphalt]), [[7, 2], [10.2, 3]], 'two lanes each way fit in 7 m');
 
 // A northbound two-way street with two lanes each way, a one-way carriageway 85 m east, and a shared-lane lane across.
 const street = { coordinates: [[69.64, 40.27], [69.64, 40.275]], asphalt: 2, oneway: false };

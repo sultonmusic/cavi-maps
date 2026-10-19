@@ -43,7 +43,7 @@ const near = (actual, expected, tolerance, message) => assert.ok(Math.abs(actual
 
 // --- refs -------------------------------------------------------------------------------------
 for (const [ref, cls] of [['RB04', 'rb'], ['РБ04', 'rb'], ['Р-303', 'local'], ['R-303', 'local'], ['М41', 'intl'], ['M41', 'intl'], ['AH7', 'intl'], ['E123', 'intl'],
-  ['РҶ026', 'rj'], ['РЧ026', 'rj'], ['ЭМ-16', 'foreign'], ['D046', 'foreign'], ['', 'none'], [null, 'none']]) assert.equal(refClass(ref), cls, `refClass(${ref})`)
+  ['РҶ026', 'rj'], ['РЧ026', 'rj'], ['РҶ060a', 'rj'], ['E006', 'intl'], ['ЭМ-16', 'foreign'], ['D046', 'foreign'], ['', 'none'], [null, 'none']]) assert.equal(refClass(ref), cls, `refClass(${ref})`)
 assert.equal(refKey('РБ-04'), refKey('rb 4'))
 assert.equal(refKey('РБ-04'), 'RB4')
 assert.equal(refKey('Р-303'), 'R303')
@@ -271,7 +271,7 @@ if (process.argv.includes('--builder')) {
       26: [68.700, 38.600], 27: [68.705, 38.600], 30: [69.000, 39.000], 31: [69.004, 39.000], 32: [69.010, 39.000], 33: [69.012, 39.001],
       50: [68.780, 38.570], 51: [68.782, 38.570], 52: [68.784, 38.570], 53: [68.785, 38.5705], 54: [68.787, 38.5705], 55: [69.600, 40.280], 56: [69.602, 40.280],
       60: [69.100, 39.100], 61: [69.102, 39.1001], 62: [69.104, 39.100], 63: [69.106, 39.1001], 64: [69.104, 39.103], 65: [69.108, 39.100],
-      66: [69.200, 39.200], 67: [69.203, 39.200], 68: [69.300, 39.300],
+      66: [69.200, 39.200], 67: [69.203, 39.200], 68: [69.300, 39.300], 70: [69.400, 39.400], 71: [69.402, 39.400],
     }
     const ways = [
       [101, 'secondary', [1, 2, 3], { ref: 'R-303', 'name:tg': 'Роҳи шимолӣ' }], [102, 'secondary', [3, 4], { ref: 'R303', 'name:tg': 'Роҳи шимолӣ' }],
@@ -281,6 +281,7 @@ if (process.argv.includes('--builder')) {
       [304, 'trunk', [24, 25], { name: 'РБ04' }], [305, 'trunk', [26, 27], { name: 'РБ01 (М34) Душанбе - Худжанд' }],
       [401, 'tertiary', [30, 31], { ref: 'РБ09;;РҶ053' }], [402, 'residential', [31, 32], { ref: 'Шагал', name: 'улица Шагал' }],
       [403, 'residential', [32, 33], { ref: 'D046' }], [404, 'footway', [30, 33], { ref: 'R-1' }], [405, 'residential', [33, 30], { ref: 'Old M41' }],
+      [406, 'tertiary', [70, 71], { ref: 'E 006' }],
       [501, 'secondary', [50, 51], { 'name:ru': 'проспект Рудаки' }], [502, 'secondary', [51, 52], { name: 'Проспект  Рудаки' }],
       [503, 'secondary', [53, 54], { 'name:ru': 'проспект Рудаки' }], [504, 'secondary', [55, 56], { 'name:ru': 'проспект Рудаки' }],
       [601, 'primary', [60, 61, 62], {}], [602, 'primary', [62, 63], {}], [603, 'primary', [62, 64], {}], [604, 'tertiary', [63, 65], {}],
@@ -300,7 +301,7 @@ if (process.argv.includes('--builder')) {
     assert.equal(built.kind, 'labelled'); assert.equal(extra.kind, 'extra'); assert.equal(built.source, 'OpenStreetMap contributors, Geofabrik extract of 12.09.2026')
     const got = new Map(built.routes.map(route => [route.id, route]))
     const wayIds = id => got.get(id)?.ways.map(way => way[0])
-    assert.deepEqual([...got.keys()], ['ref:РБ01', 'ref:РБ04', 'ref:РБ09', 'ref:РҶ026', 'ref:R-303', 'ref:D046', 'name:501', 'name:504'], 'routes, national roads first')
+    assert.deepEqual([...got.keys()], ['ref:РБ01', 'ref:РБ04', 'ref:РБ09', 'ref:РҶ026', 'ref:R-303', 'ref:E006', 'ref:D046', 'name:501', 'name:504'], 'routes, national roads first')
     assert.deepEqual(wayIds('ref:R-303'), [101, 102, 103], 'R-303, R303 and Р-303 are one road')
     assert.equal(got.get('ref:R-303').hw, 'secondary'); assert.equal(got.get('ref:R-303').name, 'Роҳи шимолӣ')
     assert.equal(got.get('ref:R-303').ways[2][2] & 2, 2, 'link flag')

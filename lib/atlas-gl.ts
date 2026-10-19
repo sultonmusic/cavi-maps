@@ -19,7 +19,8 @@ import { bindSolid, composeMatrix, solidProgram, unbindSolid, type SolidProgram 
 import { LEAVES, SUN, block, blob, facet, rectangleAround, unit, type Rectangle, type Vec3 } from './mesh-kit.mjs'
 import { houseTone, liftedHeight, outlineTone } from './facades.mjs'
 import { BUILDING_COLOUR, BUILDING_LIGHT, detailLayer } from './detail-layer'
-import { ASPHALT_STOPS, carriagewayMetres, laneAt, laneLines, lanePieces, laneSegments, offsetLine, ribbon, streetAt, streetCrossings, zebra, type LaneSpot } from './lanes.mjs'
+import { carriagewayMetres, directionLines, laneAt, laneLines, lanePieces, laneSegments, offsetLine, ribbon, roadPieces, streetAt, streetCrossings, zebra, type LaneSpot } from './lanes.mjs'
+import { PLAIN_CASING, PLAIN_SURFACE, asphaltLineWidth, asphaltRoadFilter, plainRoadFilter, plainRoadWidth } from './road-style'
 import { keepRight, type Mode } from './travel.mjs'
 import { POI_COLOURS, POI_IMAGE_PREFIX, POI_MINZOOM, POI_RANK_FILTER, poiIconSizeExpression, poiLabelOffset } from './poi-icons.mjs'
 import { addPoiImage, poiIconBoxes, poiPlacement } from './poi-draw'
@@ -29,7 +30,7 @@ type Bundle = Record<string, RawFeature[]>
 type RawFeature = [string, number, number[][][], { style?: string; way?: number; offsets?: number[] }?]
 
 /** An admin street: `asphalt` is 0 for one shared lane or 1–6 lanes each way (on a one-way carriageway, its one way). */
-export type LiveRoad = { coordinates: number[][]; asphalt: number; oneway?: boolean; id: string }
+export type LiveRoad = { coordinates: number[][]; asphalt: number; oneway?: boolean; id: string; narrow?: number[][] }
 export type BuildingData = {
   origin: [number, number]; scale: number; buildings: number[][]
   streets?: string[]; street?: number[]; number?: number[]
@@ -101,38 +102,19 @@ function heightStated(info?: HeightInfo | null) {
 const HOUSE_MINZOOM = 13
 const HOUSE_OPACITY = ['interpolate', ['linear'], ['zoom'], 14, 0, 15, 1]
 const PAVING = 'atlas-paving'
+const LANE_ARROW = 'atlas-lane-arrow'
 
 const EMPTY = { type: 'FeatureCollection' as const, features: [] }
 const tierFor = (z: number) => (z < 10 ? 7 : z < 13 ? 10 : 13)
 const unproject = (nx: number, ny: number): [number, number] =>
   [nx * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * ny))) * 180 / Math.PI]
 
-/* Streets without asphalt stay slimmer than any to-scale asphalt from zoom 16, so a street drawn
-   both ways never shows its plain line along the asphalt's edges. */
-const ROAD_STOPS: [number, number][] = [[10, 0.5], [13, 1], [16, 1], [19, 2.2]]
-const KIND_WIDTH = ['match', ['get', 'kind'], 'road-main', 6, 'road-secondary', 5, 3]
-
-/** MapLibre only accepts `zoom` as the input of a top-level interpolate. */
-const asphaltWidth = (casing = false): unknown =>
-  ['interpolate', ['exponential', 2], ['zoom'],
-    ...ASPHALT_STOPS.flatMap(([zoom, width]) => {
-      // The kerb line shrinks with the road, so a country view stays legible.
-      const edge = casing ? Math.min(2.2, Math.max(0.5, width * 0.3)) : 0
-      return [zoom, edge + width]
-    })]
 /* Zoomed out, asphalt is a line wider than life; closer in it hands over to outlines drawn to
    scale. Both depend on the camera's zoom alone, so tiles of different detail in a tilted view
    agree on how wide a street is. */
 const FADE_OUT = ['step', ['zoom'], 1, 16, 0]
 const FADE_IN = ['step', ['zoom'], 0, 16, 1]
 const MARK_WIDTH = ['interpolate', ['linear'], ['zoom'], 16, 0.6, 19, 1.8]
-
-const roadWidth = (casing = 0): unknown =>
-  ['interpolate', ['exponential', 1.26], ['zoom'],
-    ...ROAD_STOPS.flatMap(([zoom, scale]) => {
-      const scaled: unknown = ['*', scale, KIND_WIDTH]
-      return [zoom, casing ? ['+', casing, scaled] : scaled]
-    })]
 
 /* The protocol is global to MapLibre, so its cache and tile index live at module
    scope and every map instance shares them. */
@@ -227,10 +209,9 @@ function build(features: RawFeature[], offsetX: number, offsetY: number, factor:
       Math.round((y - offsetY * size) * factor),
     ]))
     const properties: Record<string, string | number> = { kind }
-    if (style?.style === 'asphalt') {
-      properties.asphalt = 1
-      if (style.way !== undefined) properties.way = style.way
-    }
+    if (style?.style === 'asphalt') properties.asphalt = 1
+    // Every road line keeps its way, so a street the admin restyles hides its tile line either way.
+    if (style?.way !== undefined) properties.way = style.way
     const shape: MvtFeature = { type: polygon ? 3 : 2, rings: moved, properties }
     if (kind === 'building') buildings.push(shape)
     else if (polygon) areas.push(shape)
@@ -745,6 +726,33 @@ function pavingImage() {
   return ctx.getImageData(0, 0, size, size)
 }
 
+/** A road-marking arrow pointing right, the way a line-placed icon runs along its line: a shaft
+    and a head in the lane-line white, with a faint dark rim so it still reads on pale asphalt. */
+function laneArrowImage() {
+  const width = 44, height = 24, canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  const mid = height / 2
+  ctx.beginPath()
+  ctx.moveTo(3, mid - 3)
+  ctx.lineTo(26, mid - 3)
+  ctx.lineTo(26, mid - 9)
+  ctx.lineTo(41, mid)
+  ctx.lineTo(26, mid + 9)
+  ctx.lineTo(26, mid + 3)
+  ctx.lineTo(3, mid + 3)
+  ctx.closePath()
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 2
+  ctx.strokeStyle = 'rgba(80, 84, 90, 0.35)'
+  ctx.stroke()
+  ctx.fillStyle = MARKING
+  ctx.fill()
+  return ctx.getImageData(0, 0, width, height)
+}
+
 /** Hand-built meshes for what fill-extrusion cannot draw: pitched roofs, flagpoles and park details. */
 function meshLayer(map: GLMap) {
   let solid: SolidProgram | null = null, buffer: WebGLBuffer | null = null
@@ -848,42 +856,38 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
         id: 'walk-paving', type: 'fill', source: 'walks', minzoom: 13, filter: ['==', ['get', 'kind'], 'tiles'],
         paint: { 'fill-pattern': PAVING, 'fill-opacity': FADE_IN as never },
       },
+      // Plain streets: white with a warm grey edge, never yellow (lib/road-style.ts).
       {
-        id: 'road-casing', type: 'line', source: 'atlas', 'source-layer': 'lines',
-        filter: ['all', ['in', ['get', 'kind'], ['literal', ['road-local', 'road-secondary', 'road-main']]], ['!', ['has', 'asphalt']]],
+        id: 'road-casing', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: plainRoadFilter() as never,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ['match', ['get', 'kind'], 'road-main', '#d8bb85', '#d9d3c8'] as never, 'line-width': roadWidth(1.5) as never },
+        paint: { 'line-color': PLAIN_CASING as never, 'line-width': plainRoadWidth(true) as never },
       },
       {
-        id: 'road-surface', type: 'line', source: 'atlas', 'source-layer': 'lines',
-        filter: ['all', ['in', ['get', 'kind'], ['literal', ['road-local', 'road-secondary', 'road-main']]], ['!', ['has', 'asphalt']]],
+        id: 'road-surface', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: plainRoadFilter() as never,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': ['match', ['get', 'kind'], 'road-main', '#ffe1a1', 'road-secondary', '#fffaf0', '#ffffff'] as never,
-          'line-width': roadWidth() as never,
-        },
+        paint: { 'line-color': PLAIN_SURFACE, 'line-width': plainRoadWidth() as never },
       },
       // Source asphalt and admin asphalt share these layers, so a junction between
       // them is one continuous surface rather than two overlaid ribbons.
       {
-        id: 'asphalt-casing', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: ['has', 'asphalt'],
+        id: 'asphalt-casing', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: asphaltRoadFilter() as never,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ASPHALT_CASING, 'line-width': asphaltWidth(true) as never, 'line-opacity': FADE_OUT as never },
+        paint: { 'line-color': ASPHALT_CASING, 'line-width': asphaltLineWidth(true) as never, 'line-opacity': FADE_OUT as never },
       },
       {
-        id: 'asphalt-casing-live', type: 'line', source: 'live', minzoom: 10,
+        id: 'asphalt-casing-live', type: 'line', source: 'live',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ASPHALT_CASING, 'line-width': asphaltWidth(true) as never, 'line-opacity': FADE_OUT as never },
+        paint: { 'line-color': ASPHALT_CASING, 'line-width': asphaltLineWidth(true) as never, 'line-opacity': FADE_OUT as never },
       },
       {
-        id: 'asphalt-surface', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: ['has', 'asphalt'],
+        id: 'asphalt-surface', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: asphaltRoadFilter() as never,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ASPHALT_SURFACE, 'line-width': asphaltWidth() as never, 'line-opacity': FADE_OUT as never },
+        paint: { 'line-color': ASPHALT_SURFACE, 'line-width': asphaltLineWidth() as never, 'line-opacity': FADE_OUT as never },
       },
       {
-        id: 'asphalt-surface-live', type: 'line', source: 'live', minzoom: 10,
+        id: 'asphalt-surface-live', type: 'line', source: 'live',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ASPHALT_SURFACE, 'line-width': asphaltWidth() as never, 'line-opacity': FADE_OUT as never },
+        paint: { 'line-color': ASPHALT_SURFACE, 'line-width': asphaltLineWidth() as never, 'line-opacity': FADE_OUT as never },
       },
       // Up close, asphalt to scale: kerbs under surfaces, so junctions read as one pavement, and
       // lane lines on top.
@@ -902,6 +906,17 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       {
         id: 'asphalt-centre', type: 'line', source: 'asphalt', minzoom: 13, filter: ['==', ['get', 'kind'], 'centre'],
         paint: { 'line-color': MARKING, 'line-width': MARK_WIDTH as never, 'line-opacity': FADE_IN as never },
+      },
+      {
+        // Which way the traffic goes: arrows painted down each direction's lanes, lying on the road.
+        id: 'asphalt-arrows', type: 'symbol', source: 'asphalt', minzoom: 16, filter: ['==', ['get', 'kind'], 'arrow'],
+        layout: {
+          'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 16, 110, 19, 220] as never,
+          'icon-image': LANE_ARROW, 'icon-size': ['interpolate', ['linear'], ['zoom'], 16, 0.75, 18, 1.15, 20, 1.7] as never,
+          'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-keep-upright': false,
+          'icon-allow-overlap': true, 'icon-ignore-placement': true,
+        },
+        paint: { 'icon-opacity': 0.9 },
       },
       {
         id: 'asphalt-zebra', type: 'fill', source: 'crossings', minzoom: 13,
@@ -1031,9 +1046,9 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   // The paving pattern and the place discs are drawn here rather than shipped in a sprite the offline map would need.
   map.on('styleimagemissing', event => {
     if (addPoiImage(map, event.id)) return
-    if (event.id !== PAVING || map.hasImage(PAVING)) return
-    const image = pavingImage()
-    if (image) map.addImage(PAVING, image, { pixelRatio: 2 })
+    if (map.hasImage(event.id)) return
+    const image = event.id === PAVING ? pavingImage() : event.id === LANE_ARROW ? laneArrowImage() : null
+    if (image) map.addImage(event.id, image, { pixelRatio: 2 })
   })
 
   // Houses are fully faded out below zoom 14, so the country's house files wait until then.
@@ -1255,13 +1270,23 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     })
     const kerbs: unknown[] = [], surfaces: unknown[] = [], marks: unknown[] = []
     roads.forEach((road, index) => {
-      const half = halves[index], line = road.coordinates
+      const line = road.coordinates, first = key(line[0]), last = key(line[line.length - 1])
       const crossing = (point: number[]) => (through.get(key(point)) ?? []).reduce((widest, other) => other === index ? widest : Math.max(widest, halves[other]), 0)
-      const cap = (point: number[]) => { const other = crossing(point); return other ? Math.min(half, other) : half }
-      const caps = [cap(line[0]), cap(line[line.length - 1])]
-      for (const polygon of ribbon(line, half * 2 + 0.6, [caps[0] + 0.3, caps[1] + 0.3])) kerbs.push(areaFeature(polygon, 'kerb'))
-      for (const polygon of ribbon(line, half * 2, caps)) surfaces.push(areaFeature(polygon, 'surface'))
-      for (const mark of laneLines(road, crossing)) marks.push(lineFeature(mark.coordinates, { kind: mark.kind }))
+      // Beside houses a street narrows; where its pieces meet, their ends are flat.
+      for (const piece of roadPieces(road)) {
+        const { half, coordinates } = piece
+        const cap = (point: number[]) => {
+          const at = key(point)
+          if (at !== first && at !== last) return 0
+          const other = crossing(point)
+          return other ? Math.min(half, other) : half
+        }
+        const caps = [cap(coordinates[0]), cap(coordinates[coordinates.length - 1])]
+        for (const polygon of ribbon(coordinates, half * 2 + 0.6, [caps[0] && caps[0] + 0.3, caps[1] && caps[1] + 0.3])) kerbs.push(areaFeature(polygon, 'kerb'))
+        for (const polygon of ribbon(coordinates, half * 2, caps)) surfaces.push(areaFeature(polygon, 'surface'))
+        for (const mark of laneLines(piece, crossing)) marks.push(lineFeature(mark.coordinates, { kind: mark.kind }))
+        for (const arrowLine of directionLines(piece, crossing)) marks.push(lineFeature(arrowLine, { kind: 'arrow' }))
+      }
     })
     push('asphalt', { type: 'FeatureCollection', features: kerbs.concat(surfaces, marks) })
     laneIndex = laneSegments(roads)
@@ -1294,13 +1319,14 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   }
 
   async function loadNearbyRoads() {
-    const files = await nearbyFiles<{ roads: number[][] }>('atlas-roads', roadFiles)
+    const files = await nearbyFiles<{ roads: number[][]; narrow?: Record<string, number[][]> }>('atlas-roads', roadFiles)
     if (!files.length) return
     for (const file of files) for (const [way, lanes, oneway, ...steps] of file.roads) {
       const coordinates: number[][] = []
       let x = 0, y = 0
       for (let i = 0; i + 1 < steps.length; i += 2) { x += steps[i]; y += steps[i + 1]; coordinates.push([x / 1e6, y / 1e6]) }
-      osmRoads.set(`way/${way}`, { id: `way/${way}`, asphalt: lanes, oneway: oneway === 1, coordinates })
+      // Stretches beside houses are drawn narrower (scripts/fit-asphalt-to-houses.mjs).
+      osmRoads.set(`way/${way}`, { id: `way/${way}`, asphalt: lanes, oneway: oneway === 1, coordinates, narrow: file.narrow?.[way] })
     }
     showRoads()
   }
@@ -1368,9 +1394,8 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     adminRoads = roads
     showRoads()
     const suppressed = roads.map(road => Number(road.id.replace(/^\D+/, ''))).filter(Number.isFinite)
-    for (const layer of ['asphalt-casing', 'asphalt-surface']) {
-      filter(layer, ['all', ['has', 'asphalt'], ['!', ['in', ['get', 'way'], ['literal', suppressed]]]])
-    }
+    for (const layer of ['road-casing', 'road-surface']) filter(layer, plainRoadFilter(suppressed))
+    for (const layer of ['asphalt-casing', 'asphalt-surface']) filter(layer, asphaltRoadFilter(suppressed))
   }
 
   function decode(data: BuildingData) {
