@@ -75,13 +75,34 @@ function houseGroup(gx, gy) {
   return cells;
 }
 
+/* Shaydon's own footprints (public/shaydon-buildings.json), which the country files leave out, in
+   the same 30 m cells. */
+const shaydonCells = new Map();
+{
+  const file = path.join(project, 'public', 'shaydon-buildings.json');
+  if (existsSync(file)) {
+    const data = JSON.parse(readFileSync(file, 'utf8')), [originLon, originLat] = data.origin;
+    for (const flat of data.buildings) {
+      const ring = [];
+      for (let i = 0, x = 0, y = 0; i < flat.length; i += 2) { x += flat[i]; y += flat[i + 1]; ring.push([worldX(originLon + x / data.scale), worldY(originLat + y / data.scale)]); }
+      const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+      const house = { ring, minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+      for (let cx = Math.floor(house.minX / CELL); cx <= Math.floor(house.maxX / CELL); cx++)
+        for (let cy = Math.floor(house.minY / CELL); cy <= Math.floor(house.maxY / CELL); cy++) {
+          const cell = `${cx}:${cy}`, list = shaydonCells.get(cell);
+          if (list) list.push(house); else shaydonCells.set(cell, [house]);
+        }
+    }
+  }
+}
+
 /** Houses whose box comes within `reach` world units of (x, y). */
 function housesAround(x, y, reach) {
   const found = new Set();
   for (let cx = Math.floor((x - reach) / CELL); cx <= Math.floor((x + reach) / CELL); cx++) {
     for (let cy = Math.floor((y - reach) / CELL); cy <= Math.floor((y + reach) / CELL); cy++) {
       const cells = houseGroup(Math.floor(cx * CELL / GROUP_UNITS), Math.floor(cy * CELL / GROUP_UNITS));
-      for (const house of cells?.get(`${cx}:${cy}`) ?? []) {
+      for (const house of [...(cells?.get(`${cx}:${cy}`) ?? []), ...(shaydonCells.get(`${cx}:${cy}`) ?? [])]) {
         if (house.maxX >= x - reach && house.minX <= x + reach && house.maxY >= y - reach && house.minY <= y + reach) found.add(house);
       }
     }
@@ -181,4 +202,22 @@ const decode = steps => {
   }
   console.log(`${streets} asphalt streets, ${(total / 1000).toFixed(0)} km; ${narrowed} narrowed beside houses along ${(metres / 1000).toFixed(1)} km; `
     + `${((Date.now() - started) / 1000).toFixed(1)} s${options['dry-run'] ? ' (dry run, nothing written)' : ''}.`);
+
+  // The admin's asphalt (public/admin-roads.json, scripts/bake-admin-roads.mjs) on the streets of
+  // public/streets.json, with its own lane count: each edit gets its `narrow` the same way.
+  const adminFile = path.join(project, 'public', 'admin-roads.json'), streetsFile = path.join(project, 'public', 'streets.json');
+  if (existsSync(adminFile) && existsSync(streetsFile)) {
+    const admin = JSON.parse(readFileSync(adminFile, 'utf8'));
+    const streetsById = new Map(JSON.parse(readFileSync(streetsFile, 'utf8')).roads.map(road => [road.id, road]));
+    let fitted = 0;
+    for (const edit of Object.values(admin.roads)) {
+      delete edit.narrow;
+      const line = streetsById.get(edit.roadId)?.coordinates, oneway = ['yes', '1', 'true', '-1'].includes(streetsById.get(edit.roadId)?.tags?.oneway);
+      if (!Number.isInteger(edit.asphalt) || !line || line.length < 2) continue;
+      const half = carriagewayMetres(edit.asphalt, oneway) / 2, ranges = narrowings(clearances(line, half + KERB + 1), half);
+      if (ranges.length) { edit.narrow = ranges; fitted++; }
+    }
+    if (!options['dry-run']) writeFileSync(adminFile, JSON.stringify(admin));
+    console.log(`Admin asphalt: ${fitted} of ${Object.keys(admin.roads).length} edited streets narrowed beside houses.`);
+  }
 }

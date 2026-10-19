@@ -116,6 +116,19 @@ const unproject = (nx: number, ny: number): [number, number] =>
    scale. Both depend on the camera's zoom alone, so tiles of different detail in a tilted view
    agree on how wide a street is. */
 const FADE_OUT = ['step', ['zoom'], 1, 16, 0]
+/** From this zoom the live road layers draw (and the tile layers leave them the ways they draw). */
+const LIVE_MINZOOM = 13
+
+/** A tile road layer as two: `<id>-far` with every line below LIVE_MINZOOM, and `<id>` from there,
+    whose filter setLiveRoads narrows to leave out the ways the live layers draw. */
+function roadPair(id: string, filter: unknown, colour: unknown, width: unknown, opacity: unknown) {
+  const common = {
+    type: 'line' as const, source: 'atlas', 'source-layer': 'lines', filter: filter as never,
+    layout: { 'line-cap': 'round' as const, 'line-join': 'round' as const },
+    paint: { 'line-color': colour as never, 'line-width': width as never, 'line-opacity': opacity as never },
+  }
+  return [{ ...common, id: `${id}-far`, maxzoom: LIVE_MINZOOM }, { ...common, id, minzoom: LIVE_MINZOOM }]
+}
 const FADE_IN = ['step', ['zoom'], 0, 16, 1]
 const MARK_WIDTH = ['interpolate', ['linear'], ['zoom'], 16, 0.6, 19, 1.8]
 /* A selected lane, drawn 80% of a lane wide so neighbouring lanes stay apart. Pixels per metre at
@@ -124,8 +137,9 @@ const SELECTED_LANE_METRES = LANE_METRES * 0.8
 const SELECTED_LANE_WIDTH = ['interpolate', ['exponential', 2], ['zoom'], 13, 1.5, 16, Math.max(3, SELECTED_LANE_METRES * 2 ** 16 / 61170), 18, SELECTED_LANE_METRES * 2 ** 18 / 61170, 22, SELECTED_LANE_METRES * 2 ** 22 / 61170]
 /** One line per lane of a street, each in its travel direction: a one-way street's lanes side by
     side across it, a two-way street's lanes on the right of each direction. */
-/** Extra detail for a selection: where a street was tapped, and how tall a selected house stands. */
-export type SelectionExtra = { at?: [number, number]; height?: number }
+/** Extra detail for a selection: where a street was tapped, how tall a selected house stands, and
+    for a whole road the ids of its ways, in the order of the MultiLineString's lines. */
+export type SelectionExtra = { at?: [number, number]; height?: number; ways?: string[] }
 
 /** Whether lon/lat `at` lies to the right of `line` (as it runs), judged on its nearest segment;
     null when it lies on the centre line (a street picked from search rather than tapped). */
@@ -909,8 +923,16 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
         paint: { 'line-color': '#c4b9a5', 'line-dasharray': [4, 4], 'line-width': 1.2, 'line-opacity': FADE_OUT as never },
       },
       {
+        // Tajikistan's border (OpenStreetMap's admin_level 2 relation, scripts/add-country-border.py):
+        // a soft violet band under a dashed line, both widening as the map comes closer.
+        id: 'borders-halo', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: ['==', ['get', 'kind'], 'border'],
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#c9a7d6', 'line-opacity': 0.45, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 3, 10, 6, 16, 12] as never },
+      },
+      {
         id: 'borders', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: ['==', ['get', 'kind'], 'border'],
-        paint: { 'line-color': '#a790a9', 'line-dasharray': [4, 4], 'line-width': 1.2 },
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#8a5a9c', 'line-dasharray': [3, 2], 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.2, 10, 1.8, 16, 2.6] as never },
       },
       // Walkways from OpenStreetMap, to scale: paving in the tile pattern, the rest plain or asphalt.
       // They lie under the streets, so where a path meets a street the street stays on top.
@@ -923,35 +945,23 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
         paint: { 'fill-pattern': PAVING, 'fill-opacity': FADE_IN as never },
       },
       // Plain streets: white with a warm grey edge, never yellow (lib/road-style.ts).
-      {
-        id: 'road-casing', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: plainRoadFilter() as never,
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': PLAIN_CASING as never, 'line-width': plainRoadWidth(true) as never },
-      },
-      {
-        id: 'road-surface', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: plainRoadFilter() as never,
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': PLAIN_SURFACE, 'line-width': plainRoadWidth() as never },
-      },
+      // Each tile road layer comes twice: far out (below LIVE_MINZOOM) every line of the tiles, so
+      // the overview is the standard one, and close in less the ways the live layers draw instead.
+      ...([['road-casing', plainRoadFilter(), PLAIN_CASING, plainRoadWidth(true), 1], ['road-surface', plainRoadFilter(), PLAIN_SURFACE, plainRoadWidth(), 1]] as const)
+        .flatMap(([id, filter, colour, width, opacity]) => roadPair(id, filter, colour, width, opacity)),
       // Source asphalt and admin asphalt share these layers, so a junction between
       // them is one continuous surface rather than two overlaid ribbons.
+      ...roadPair('asphalt-casing', asphaltRoadFilter(), ASPHALT_CASING, asphaltLineWidth(true), FADE_OUT),
       {
-        id: 'asphalt-casing', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: asphaltRoadFilter() as never,
+        // The live layers (OpenStreetMap asphalt loaded near the view, and the admin's streets) only
+        // close in: far out a street in a quarter would stay drawn after the map zoomed away from it.
+        id: 'asphalt-casing-live', type: 'line', source: 'live', minzoom: LIVE_MINZOOM,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': ASPHALT_CASING, 'line-width': asphaltLineWidth(true) as never, 'line-opacity': FADE_OUT as never },
       },
+      ...roadPair('asphalt-surface', asphaltRoadFilter(), ASPHALT_SURFACE, asphaltLineWidth(), FADE_OUT),
       {
-        id: 'asphalt-casing-live', type: 'line', source: 'live',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ASPHALT_CASING, 'line-width': asphaltLineWidth(true) as never, 'line-opacity': FADE_OUT as never },
-      },
-      {
-        id: 'asphalt-surface', type: 'line', source: 'atlas', 'source-layer': 'lines', filter: asphaltRoadFilter() as never,
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ASPHALT_SURFACE, 'line-width': asphaltLineWidth() as never, 'line-opacity': FADE_OUT as never },
-      },
-      {
-        id: 'asphalt-surface-live', type: 'line', source: 'live',
+        id: 'asphalt-surface-live', type: 'line', source: 'live', minzoom: LIVE_MINZOOM,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': ASPHALT_SURFACE, 'line-width': asphaltLineWidth() as never, 'line-opacity': FADE_OUT as never },
       },
@@ -1025,7 +1035,8 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
         // A selected house lights up whole, walls and roof, as in 2GIS: a blue shell a little
         // larger than the house, so it never fights the house's own faces in the depth buffer.
         id: 'selection-3d', type: 'fill-extrusion', source: 'selection', minzoom: HOUSE_MINZOOM, filter: ['has', 'height'],
-        paint: { 'fill-extrusion-color': '#2f8ee6', 'fill-extrusion-height': ['get', 'height'] as never, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.55, 'fill-extrusion-vertical-gradient': false },
+        // Opaque, so nothing behind the house shows through it.
+        paint: { 'fill-extrusion-color': '#5d9ff0', 'fill-extrusion-height': ['get', 'height'] as never, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': false },
       },
       {
         id: 'selection-line', type: 'line', source: 'selection', filter: ['!', ['has', 'lane']],
@@ -1414,7 +1425,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       osmRoads.set(`way/${way}`, { id: `way/${way}`, asphalt: lanes, oneway: oneway === 1, coordinates, narrow: file.narrow?.[way] })
     }
     showRoads()
-    if (selection.roadId) setSelection(selection.geometry, selection.roadId, selection.extra)
+    if (selection.roadId || selection.extra?.ways) setSelection(selection.geometry, selection.roadId, selection.extra)
   }
 
   async function loadNearbyThings() {
@@ -1763,8 +1774,19 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       lights up whole in 3D. */
   function setSelection(geometry: SelectionGeometry | null, roadId?: string, extra?: SelectionExtra) {
     selection = { geometry, roadId, extra }
-    const road = roadId ? adminRoads.find(item => item.id === roadId) ?? osmRoads.get(roadId) : undefined
-    const lanes = geometry?.type === 'LineString' && road ? selectedLanes(road, extra?.at) : []
+    const known = (id: string) => adminRoads.find(item => item.id === id) ?? osmRoads.get(id)
+    const road = roadId ? known(roadId) : undefined
+    let lanes: ReturnType<typeof selectedLanes> = geometry?.type === 'LineString' && road ? selectedLanes(road, extra?.at) : []
+    // A whole road (a tapped number shield): each way on its own asphalt, lane by lane, so the light
+    // follows the street as drawn rather than the road's simplified centre line; a way the map
+    // has no asphalt for keeps its line.
+    if (geometry?.type === 'MultiLineString' && extra?.ways?.length === geometry.coordinates.length) {
+      const pieces = geometry.coordinates.flatMap((line, i) => {
+        const way = known(extra.ways![i]), drawn = way ? selectedLanes(way) : []
+        return drawn.length ? drawn : [{ type: 'Feature' as const, properties: { lane: 0 }, geometry: { type: 'LineString' as const, coordinates: line } }]
+      })
+      if (pieces.some(piece => piece.properties.lane > 0)) lanes = pieces
+    }
     const height = geometry?.type === 'Polygon' && extra?.height && extra.height > 0 ? extra.height + 0.15 : 0
     // The 3D shell stands 15 cm outside the walls, so it never shares a face with the house.
     const shown = height && geometry?.type === 'Polygon'

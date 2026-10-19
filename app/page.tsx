@@ -8,7 +8,7 @@ import {createStreetIndex,type Road} from '@/lib/street-index';
 import {roadPlace,districtPlace,districtAt,type District} from '@/lib/map-places';
 import {useRoadRoutes} from '@/lib/use-road-routes';
 import RoutePlanner from '@/components/route-planner';
-import {useLiveMap} from '@/lib/live-store';
+import {useLiveMap,type RoadEdit} from '@/lib/live-store';
 import {createAtlasGL, composeLabels, baseLabels, type AtlasGL, type AtlasLabel, type BuildingData, type SelectionGeometry} from '@/lib/atlas-gl';
 import {isLanes,isOneway} from '@/lib/lanes.mjs';
 import {landmarkPlace,landmarkPlaces} from '@/lib/landmarks.mjs';
@@ -72,7 +72,11 @@ export default function Home(){
 const [places,setPlaces]=useState<Place[]>([]),[query,setQuery]=useState(''),[cat,setCat]=useState('all'),[selected,setSelected]=useState<Place|null>(null),[error,setError]=useState(''),[ready,setReady]=useState(false),[saved,setSaved]=useState<string[]>([]),[onlySaved,setOnlySaved]=useState(false),[limit,setLimit]=useState(60),[destination,setDestination]=useState<Place|null>(null),[plannerOpen,setPlannerOpen]=useState(false),[navigating,setNavigating]=useState(false);
 const live=useLiveMap();
 const [baseRoads,setRoads]=useState<Road[]>([]),[baseDistricts,setDistricts]=useState<District[]>([]),[buildingData,setBuildingData]=useState<BuildingData|null>(null),[shippedLabels,setShippedLabels]=useState<AtlasLabel[]>([]),[viewCity,setViewCity]=useState('Шайдон'),[centre,setCentre]=useState<[number,number]>([70.3597068,40.6601966]);
-const roads=useMemo(()=>baseRoads.map(road=>{const edit=live.state.roads[road.id];return edit?.name?{...road,name:edit.name,tags:{...road.tags,'atlas:edited':'yes'}}:road}),[baseRoads,live.state.roads]);
+// The admin's street edits as baked into the site (scripts/bake-admin-roads.mjs) show at once; the
+// live feed takes over once it is in, so edits made since the last build still appear.
+const [bakedRoads,setBakedRoads]=useState<Record<string,RoadEdit>>({});
+const roadEdits=useMemo(()=>live.ready?live.state.roads:{...bakedRoads,...live.state.roads},[live.ready,live.state.roads,bakedRoads]);
+const roads=useMemo(()=>baseRoads.map(road=>{const edit=roadEdits[road.id];return edit?.name?{...road,name:edit.name,tags:{...road.tags,'atlas:edited':'yes'}}:road}),[baseRoads,roadEdits]);
 const districts=useMemo(()=>baseDistricts.map(d=>live.state.districts[d.id]?.name?{...d,name:live.state.districts[d.id].name}:d),[baseDistricts,live.state.districts]);
 const businessPlaces=useMemo<Place[]>(()=>live.state.businesses.filter(b=>b.published).map(businessPlace),[live.state.businesses]);
 const visiblePlaces=useMemo<Place[]>(()=>[...places,...businessPlaces],[places,businessPlaces]);
@@ -80,7 +84,7 @@ const selectedBusiness=selected?.tags['atlas:business-id']?live.state.businesses
 
 const streetIndex=useMemo(()=>createStreetIndex(roads),[roads]);
 // Whole roads with their numbers (OpenStreetMap's, the admin's, or a Cavi Maps project number) for the shields.
-const roadRoutes=useRoadRoutes(live.state.roads);
+const roadRoutes=useRoadRoutes(roadEdits);
 const streetPlaces=useMemo(()=>roads.map(r=>roadPlace(r)).filter((p):p is Place=>!!p),[roads]);
 const areaPlaces=useMemo(()=>districts.map(d=>districtPlace(d)),[districts]);
 const allPlaces=useMemo(()=>[...visiblePlaces,...streetPlaces,...areaPlaces,...roadRoutes.places],[visiblePlaces,streetPlaces,areaPlaces,roadRoutes.places]);
@@ -88,6 +92,7 @@ const [aboutOpen,setAboutOpen]=useState(false),[sheet,setSheet]=useState<Sheet>(
 const atlas=useRef<AtlasGL|null>(null),node=useRef<HTMLDivElement>(null),sheetNode=useRef<HTMLElement>(null),drag=useRef<{y:number;height:number;from:number}|null>(null),destinationMarker=useRef<Marker|null>(null),locationMarker=useRef<Marker|null>(null),pointIndex=useRef(new Map<string,Place>()),houseShape=useRef<SelectionGeometry|null>(null),routePick=useRef<((p:Place)=>boolean)|null>(null),pointHandler=useRef<(p:Place,label?:LabelHit)=>void>(()=>{});
 useEffect(()=>{let cancelled=false;try{setSaved(JSON.parse(localStorage.getItem('atlas-saved')||'[]'))}catch{}fetch(siteUrl('/places.json')).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{if(!cancelled){let custom:Place[]=[];try{const value=JSON.parse(localStorage.getItem('atlas-custom-points')||'[]');if(Array.isArray(value))custom=value.filter(p=>(p?.id?.startsWith('point:')||p?.id?.startsWith('house:'))&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&p.tags)}catch{}{const known=new Set((data as Place[]).map(p=>p.id));setPlaces([...(data as Place[]),...landmarkPlaces().filter(p=>!known.has(p.id)),...custom])}}}).catch(()=>setError('Не удалось загрузить места. Обновите страницу.'));
 fetch(siteUrl('/streets.json')).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{if(!cancelled)setRoads(d.roads)}).catch(()=>{if(!cancelled)setError('Названия улиц не загрузились. Обновите страницу.')});
+fetch(siteUrl('/admin-roads.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d?.roads)setBakedRoads(d.roads)}).catch(()=>{});
 fetch(siteUrl('/districts.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d)setDistricts(d.districts)}).catch(()=>{});
 fetch(siteUrl('/shaydon-buildings.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d)setBuildingData(d)}).catch(()=>{});
 fetch(siteUrl('/shaydon-osm-buildings.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d)atlas.current?.setOsmBuildings(d.buildings)}).catch(()=>{});
@@ -110,9 +115,12 @@ useEffect(()=>{const parentOrigin=new URLSearchParams(location.search).get('pare
 useEffect(()=>{if(buildingData)atlas.current?.setBuildings(buildingData)},[buildingData]);
 // Profile switch «Подробные здания»: windows, roofs and street trees close in.
 useEffect(()=>onProfileChange(()=>atlas.current?.setBuildingDetail(readBuildingDetail())),[]);
-const roadNames=useMemo(()=>Object.fromEntries(Object.values(live.state.roads).filter(edit=>edit.name?.trim()).map(edit=>[edit.roadId,edit.name!.trim()])),[live.state.roads]);
+const roadNames=useMemo(()=>Object.fromEntries(Object.values(roadEdits).filter(edit=>edit.name?.trim()).map(edit=>[edit.roadId,edit.name!.trim()])),[roadEdits]);
 const districtNames=useMemo(()=>Object.fromEntries(Object.values(live.state.districts).filter(edit=>edit.name?.trim()).map(edit=>[edit.districtId,edit.name.trim()])),[live.state.districts]);
-const pavedRoads=useMemo(()=>Object.values(live.state.roads).filter(edit=>isLanes(edit.asphalt)).map(edit=>{const road=baseRoads.find(item=>item.id===edit.roadId);return {id:edit.roadId,asphalt:edit.asphalt as number,oneway:isOneway(road?.tags),coordinates:road?.coordinates??[]}}).filter(road=>road.coordinates.length>1),[live.state.roads,baseRoads]);
+const pavedRoads=useMemo(()=>Object.values(roadEdits).filter(edit=>isLanes(edit.asphalt)).map(edit=>{const road=baseRoads.find(item=>item.id===edit.roadId);
+ // Beside houses the street narrows as scripts/fit-asphalt-to-houses.mjs measured for the baked lane count.
+ const baked=bakedRoads[edit.roadId] as (RoadEdit&{narrow?:number[][]})|undefined,narrow=baked?.asphalt===edit.asphalt?baked?.narrow:undefined;
+ return {id:edit.roadId,asphalt:edit.asphalt as number,oneway:isOneway(road?.tags),coordinates:road?.coordinates??[],...(narrow?{narrow}:{})}}).filter(road=>road.coordinates.length>1),[roadEdits,baseRoads,bakedRoads]);
 useEffect(()=>{atlas.current?.setLabels(composeLabels(shippedLabels,{roads:baseRoads,districts:baseDistricts,roadNames,districtNames,buildings:live.state.buildings}))},[shippedLabels,baseRoads,baseDistricts,roadNames,districtNames,live.state.buildings]);
 useEffect(()=>{atlas.current?.setLiveRoads(pavedRoads)},[pavedRoads]);
 useEffect(()=>{if(ready)atlas.current?.setRoadRoutes(roadRoutes.routes)},[ready,roadRoutes.routes]);
@@ -166,10 +174,13 @@ useEffect(()=>{const instance=atlas.current;if(!instance)return;
  else if(selected?.tags['atlas:type']==='district'){const area=districts.find(item=>item.id===selected.tags['atlas:district-id']);if(area)shape=area.geometry as SelectionGeometry}
  else if(selected?.tags['atlas:type']==='house'){shape=houseShape.current}
  else if(selected?.tags['atlas:type']==='route'){shape=roadRoutes.shape(selected.tags['atlas:route-id'],selected.tags['atlas:route-name'])}
+ // A whole road lights up along its own asphalt: the map draws each of its ways it knows lane by lane.
+ const routeWays=selected?.tags['atlas:type']==='route'?roadRoutes.byId.get(selected.tags['atlas:route-id'])?.ways.filter(way=>!selected.tags['atlas:route-name']||way.name===selected.tags['atlas:route-name']).map(way=>way.id):undefined;
  const street=selected?.tags['atlas:type']==='street';
  // A street lights up on the side that was tapped; a house lights up whole, as tall as it is drawn.
  const extra=street&&selected?{at:[selected.lon,selected.lat] as [number,number]}
-  :selected?.tags['atlas:type']==='house'?{height:Number(selected.tags['atlas:drawn-height'])||0}:undefined;
+  :selected?.tags['atlas:type']==='house'?{height:Number(selected.tags['atlas:drawn-height'])||0}
+  :routeWays?.length?{ways:routeWays}:undefined;
  instance.setSelection(shape,street?selected.tags['atlas:road-id']:undefined,extra)},[selected,ready,streetIndex,districts,roadRoutes]);
 useEffect(()=>{if(window.isSecureContext&&'serviceWorker' in navigator)navigator.serviceWorker.register(siteUrl('/sw.js')).catch(()=>{})},[]);
 // Every numbered footprint, searchable by street and number.

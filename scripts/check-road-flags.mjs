@@ -242,8 +242,12 @@ if (!options['skip-source']) {
   for (const name of ['plainRoadFilter', 'asphaltRoadFilter', 'asphaltLineWidth', 'plainRoadWidth', 'PLAIN_CASING', 'PLAIN_SURFACE']) {
     if (!source.includes(name)) problem(`lib/atlas-gl.ts does not use ${name} from lib/road-style.ts`);
   }
-  // The tiles draw asphalt from zoom 0, so an admin street must not vanish below zoom 10.
-  if (/id: 'asphalt-(?:casing|surface)-live'[^\n]*minzoom/.test(source)) problem('lib/atlas-gl.ts still hides the live asphalt below a minzoom');
+  // The tiles draw asphalt from zoom 0, so an admin street must not vanish far out: the live
+  // layers may start at a minzoom only while the `-far` tile layers below it draw every tile line,
+  // the admin's ways included (roadPair), and setLiveRoads narrows only the close-in layers.
+  if (/id: 'asphalt-(?:casing|surface)-live'[^\n]*minzoom/.test(source)
+    && !(/id: `\$\{id\}-far`, maxzoom: LIVE_MINZOOM/.test(source) && /minzoom: LIVE_MINZOOM/.test(source) && /\.\.\.roadPair\('asphalt-surface'/.test(source)))
+    problem('lib/atlas-gl.ts hides the live asphalt below a minzoom without the far tile layers');
 }
 
 const summary = Object.entries(counts).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).map(([key, value]) => `${key} ${value}`).join(', ');

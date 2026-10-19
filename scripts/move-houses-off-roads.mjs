@@ -20,7 +20,7 @@
  *
  *   node --max-old-space-size=4096 scripts/move-houses-off-roads.mjs [--dry]
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { carriagewayMetres } from '../lib/lanes.mjs';
@@ -37,29 +37,47 @@ const worldY = lat => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) 
 const latOf = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / UNIT))) * 180 / Math.PI;
 const metresPerUnit = lat => 40_075_016.686 * Math.cos(lat * Math.PI / 180) / UNIT;
 
-/** Every asphalt street of public/atlas-roads as segments in world units, each with the distance
-    a wall must keep from its centre line, in metres, in a grid of ~120 m cells. */
+/** Every asphalt street of public/atlas-roads, and the admin's (public/admin-roads.json), as
+    segments in world units, each with the distance a wall must keep from its centre line, in
+    metres, in a grid of ~120 m cells. */
 function roadSegments() {
   const folder = join(ROOT, 'atlas-roads'), meta = JSON.parse(readFileSync(join(folder, 'index.json'), 'utf8'));
-  const segments = [], cells = new Map();
+  const segments = [], cells = new Map(), lines = [];
   for (const name of meta.groups) {
     for (const road of JSON.parse(readFileSync(join(folder, `${name}.json`), 'utf8')).roads) {
-      const [, lanes, oneway] = road, keep = carriagewayMetres(lanes, !!oneway) / 2 + KERB;
-      let x = 0, y = 0, last = null;
-      for (let i = 3; i + 1 < road.length; i += 2) {
-        x += road[i]; y += road[i + 1];
-        const point = [worldX(x / 1e6), worldY(y / 1e6)];
-        if (last && (last[0] !== point[0] || last[1] !== point[1])) {
-          const id = segments.length;
-          segments.push({ ax: last[0], ay: last[1], bx: point[0], by: point[1], keep });
-          for (let kx = Math.min(last[0], point[0]) >> CELL_BITS; kx <= Math.max(last[0], point[0]) >> CELL_BITS; kx++)
-            for (let ky = Math.min(last[1], point[1]) >> CELL_BITS; ky <= Math.max(last[1], point[1]) >> CELL_BITS; ky++) {
-              const key = kx * 2 ** 20 + ky, list = cells.get(key);
-              if (list) list.push(id); else cells.set(key, [id]);
-            }
-        }
-        last = point;
+      const [way, lanes, oneway] = road, line = [];
+      for (let i = 3, x = 0, y = 0; i + 1 < road.length; i += 2) { x += road[i]; y += road[i + 1]; line.push([x / 1e6, y / 1e6]); }
+      lines.push({ id: `way/${way}`, lanes, oneway: !!oneway, line });
+    }
+  }
+  // The admin's asphalt (public/admin-roads.json, scripts/bake-admin-roads.mjs) on the streets of
+  // public/streets.json; it replaces a way's OpenStreetMap asphalt.
+  const adminFile = join(ROOT, 'admin-roads.json');
+  if (existsSync(adminFile)) {
+    const edits = Object.values(JSON.parse(readFileSync(adminFile, 'utf8')).roads).filter(edit => Number.isInteger(edit.asphalt));
+    const streets = new Map(JSON.parse(readFileSync(join(ROOT, 'streets.json'), 'utf8')).roads.map(road => [road.id, road]));
+    const edited = new Set(edits.map(edit => edit.roadId));
+    lines.splice(0, lines.length, ...lines.filter(road => !edited.has(road.id)));
+    for (const edit of edits) {
+      const street = streets.get(edit.roadId);
+      if (street?.coordinates?.length > 1) lines.push({ id: edit.roadId, lanes: edit.asphalt, oneway: ['yes', '1', 'true', '-1'].includes(street.tags?.oneway), line: street.coordinates });
+    }
+  }
+  for (const { lanes, oneway, line } of lines) {
+    const keep = carriagewayMetres(lanes, oneway) / 2 + KERB;
+    let last = null;
+    for (const [lon, lat] of line) {
+      const point = [worldX(lon), worldY(lat)];
+      if (last && (last[0] !== point[0] || last[1] !== point[1])) {
+        const id = segments.length;
+        segments.push({ ax: last[0], ay: last[1], bx: point[0], by: point[1], keep });
+        for (let kx = Math.min(last[0], point[0]) >> CELL_BITS; kx <= Math.max(last[0], point[0]) >> CELL_BITS; kx++)
+          for (let ky = Math.min(last[1], point[1]) >> CELL_BITS; ky <= Math.max(last[1], point[1]) >> CELL_BITS; ky++) {
+            const key = kx * 2 ** 20 + ky, list = cells.get(key);
+            if (list) list.push(id); else cells.set(key, [id]);
+          }
       }
+      last = point;
     }
   }
   return { segments, cells };
