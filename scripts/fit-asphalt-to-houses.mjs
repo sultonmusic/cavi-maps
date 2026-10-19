@@ -1,4 +1,8 @@
-/* Keeps the to-scale asphalt off the houses. A street's width comes from its lane count
+/* NOW OFF BY DEFAULT: run without --narrow it clears every `narrow` and streets keep their full
+ * width; scripts/move-houses-off-roads.mjs moves the houses off the asphalt instead. The rest of
+ * this note describes --narrow.
+ *
+ * Keeps the to-scale asphalt off the houses. A street's width comes from its lane count
  * (lib/lanes.mjs), and OpenStreetMap's lanes, or the default for its class, often make a street
  * wider than the gap between the houses along it, so the asphalt ran under their walls.
  *
@@ -31,6 +35,9 @@ const { values: options } = parseArgs({
     roads: { type: 'string', default: path.join(project, 'public', 'atlas-roads') },
     houses: { type: 'string', default: path.join(project, 'public', 'atlas-houses') },
     'dry-run': { type: 'boolean', default: false },
+    // Narrowing broke streets into uneven pieces; the map keeps every street its full width and
+    // scripts/move-houses-off-roads.mjs moves the houses instead. --narrow brings it back.
+    narrow: { type: 'boolean', default: false },
   },
 });
 
@@ -190,7 +197,7 @@ const decode = steps => {
       if (line.length < 2) continue;
       const samples = clearances(line, half + KERB + 1);
       total += samples.length ? samples[samples.length - 1].along : 0;
-      const ranges = narrowings(samples, half);
+      const ranges = options.narrow ? narrowings(samples, half) : [];
       if (!ranges.length) continue;
       narrow[way] = ranges;
       narrowed++;
@@ -214,7 +221,7 @@ const decode = steps => {
       delete edit.narrow;
       const line = streetsById.get(edit.roadId)?.coordinates, oneway = ['yes', '1', 'true', '-1'].includes(streetsById.get(edit.roadId)?.tags?.oneway);
       if (!Number.isInteger(edit.asphalt) || !line || line.length < 2) continue;
-      const half = carriagewayMetres(edit.asphalt, oneway) / 2, ranges = narrowings(clearances(line, half + KERB + 1), half);
+      const half = carriagewayMetres(edit.asphalt, oneway) / 2, ranges = options.narrow ? narrowings(clearances(line, half + KERB + 1), half) : [];
       if (ranges.length) { edit.narrow = ranges; fitted++; }
     }
     if (!options['dry-run']) writeFileSync(adminFile, JSON.stringify(admin));

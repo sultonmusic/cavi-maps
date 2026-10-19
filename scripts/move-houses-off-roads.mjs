@@ -28,7 +28,7 @@ import { boxesMeet, overlapArea, ringArea, ringBox } from '../lib/house-overlap.
 import { readFolder, writeFolder } from './fix-country-overlaps.mjs';
 
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
-const KERB = 0.3, MAX_SHIFT = 5, PASSES = 3, TOUCH = 0.02;
+const KERB = 0.3, MAX_SHIFT = 12, PASSES = 3, TOUCH = 0.02, MAX_GROUP = 8;
 const UNIT = 2 ** 28, CELL_BITS = 10;
 const dry = process.argv.includes('--dry');
 
@@ -159,12 +159,14 @@ function moveOff(ring, near, m) {
     returns the moved rings by index. */
 function settle(rings, roads, log) {
   const moved = new Map(), others = ringGrid(rings, moved);
-  let refused = 0, tooFar = 0;
+  let refused = 0, tooFar = 0, pushed = 0;
   rings.forEach((original, index) => {
     const box = ringBox(original), lat = latOf((box[1] + box[3]) / 2), m = metresPerUnit(lat);
     const near = segmentsNear(roads, box, (MAX_SHIFT + 20) / m);
     if (!near.size) return;
-    let ring = original, shifted = false;
+    // A house an earlier group already moved starts from where it stands now.
+    const start = moved.get(index) ?? original;
+    let ring = start, shifted = false;
     for (let pass = 0; pass < PASSES; pass++) {
       const move = moveOff(ring, near, m);
       if (move === null) { if (!shifted && pass === 0 && [...near].some(s => gapTo(ring, s) < s.keep / m)) tooFar++; break; }
@@ -177,17 +179,36 @@ function settle(rings, roads, log) {
     if (!shifted) return;
     const total = Math.hypot(ring[0] - original[0], ring[1] - original[1]) * m;
     if (total > MAX_SHIFT + 0.5) { tooFar++; return; }
-    // Corners relative to the house, so the overlap sums stay exact.
-    const ox = box[0], oy = box[1], local = r => r.map((v, k) => v - (k % 2 ? oy : ox)), mine = local(ring), area = ringArea(mine), newBox = ringBox(ring);
-    for (const other of others(newBox, index)) {
-      if (!boxesMeet(newBox, ringBox(other))) continue;
-      const theirs = local(other), shared = overlapArea(theirs, mine);
-      if (shared > TOUCH * Math.min(area, ringArea(theirs)) && shared > overlapArea(theirs, local(original)) + 1e-6) { refused++; return; }
+    // The house moves with every neighbour it would now cover, all by the same step, the way a row
+    // of houses stands back from the street together; the group grows until nothing new is covered.
+    const dx = ring[0] - start[0], dy = ring[1] - start[1];
+    const group = new Map([[index, ring]]);
+    const ox = box[0], oy = box[1], local = r => r.map((v, k) => v - (k % 2 ? oy : ox));
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const [member, shape] of [...group]) {
+        const mine = local(shape), area = ringArea(mine), newBox = ringBox(shape);
+        for (const [other, theirsWorld] of others(newBox, member)) {
+          if (group.has(other) || !boxesMeet(newBox, ringBox(theirsWorld))) continue;
+          const theirs = local(theirsWorld), shared = overlapArea(theirs, mine);
+          if (shared <= TOUCH * Math.min(area, ringArea(theirs))) continue;
+          if (group.size >= MAX_GROUP) { refused++; return; }
+          group.set(other, theirsWorld.map((v, k) => v + (k % 2 ? dy : dx)));
+          changed = true;
+        }
+      }
     }
-    moved.set(index, ring);
+    // A neighbour pushed along must not end up on a street it was clear of.
+    for (const [member, shape] of group) {
+      if (member === index) continue;
+      const before = moved.get(member) ?? rings[member];
+      for (const s of segmentsNear(roads, ringBox(shape), 1 / m)) if (gapTo(shape, s) < s.keep / m && gapTo(before, s) >= s.keep / m) { refused++; return; }
+    }
+    for (const [member, shape] of group) moved.set(member, shape);
+    if (group.size > 1) pushed += group.size - 1;
     if (moved.size % 5000 === 0) log(`  ${moved.size} moved so far (${index + 1}/${rings.length})`);
   });
-  return { moved, refused, tooFar };
+  return { moved, refused, tooFar, pushed };
 }
 
 /** A grid over flat rings, so a moved house finds the houses it could now cover: where they stand
@@ -208,7 +229,7 @@ function ringGrid(rings, moved) {
     for (let kx = Math.floor(box[0]) >> CELL_BITS; kx <= Math.floor(box[2]) >> CELL_BITS; kx++)
       for (let ky = Math.floor(box[1]) >> CELL_BITS; ky <= Math.floor(box[3]) >> CELL_BITS; ky++)
         for (const index of cells.get(kx * 2 ** 20 + ky) ?? []) if (index !== self) found.add(index);
-    return [...found].map(index => moved.get(index) ?? rings[index]);
+    return [...found].map(index => [index, moved.get(index) ?? rings[index]]);
   };
 }
 
@@ -224,7 +245,7 @@ const country = settle(rings, roads, log);
 let metres = 0;
 for (const [id, ring] of country.moved) metres += Math.hypot(ring[0] - rings[id][0], ring[1] - rings[id][1]) * metresPerUnit(latOf(ring[1]));
 log(`Country: ${country.moved.size} houses moved off the asphalt (${(metres / Math.max(1, country.moved.size)).toFixed(1)} m on average), `
-  + `${country.refused} left where a move would cover a neighbour, ${country.tooFar} left that would need over ${MAX_SHIFT} m (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+  + `${country.pushed} neighbours moved along, ${country.refused} left where the group would grow over ${MAX_GROUP}, ${country.tooFar} left that would need over ${MAX_SHIFT} m (${((Date.now() - started) / 1000).toFixed(1)} s)`);
 
 // Shaydon's footprints, in the file's own lon/lat deltas.
 const shaydonFile = join(ROOT, 'shaydon-buildings.json'), shaydon = JSON.parse(readFileSync(shaydonFile, 'utf8'));
@@ -235,7 +256,7 @@ const shaydonRings = shaydon.buildings.map(flat => {
   return ring;
 });
 const local = settle(shaydonRings, roads, log);
-log(`Shaydon: ${local.moved.size} houses moved off the asphalt, ${local.refused} left beside a neighbour, ${local.tooFar} left that would need over ${MAX_SHIFT} m`);
+log(`Shaydon: ${local.moved.size} houses moved off the asphalt (${local.pushed} neighbours along), ${local.refused} left in a large group, ${local.tooFar} left that would need over ${MAX_SHIFT} m`);
 
 if (!dry) {
   if (country.moved.size) {
