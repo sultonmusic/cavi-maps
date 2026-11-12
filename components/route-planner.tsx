@@ -4,6 +4,8 @@ import {ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,Bookmark,Bus,Car,CarTaxiFr
 import {buildManeuvers,distance,navigationSnapshot,type LatLng} from '@/lib/navigation';
 import {MODES,MODE_LABELS,MODE_NETWORK,MODE_SPEEDS,arrivalPhrase,isMode,turnPrompt,type Mode} from '@/lib/travel.mjs';
 import {hush,say,speechAvailable} from '@/lib/voice';
+import {indexPlaces,searchPlaces} from '@/lib/place-search';
+import {rememberRoute} from '@/lib/profile-store';
 import type {AtlasGL,RouteLines} from '@/lib/atlas-gl';
 import type {Marker} from 'maplibre-gl';
 
@@ -120,7 +122,9 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
    if(typeof data?.progress==='number'){setGraphProgress(data.progress);return}
    if(data.id!==request.current)return;setBusy(false);
    if(data.error){setError(data.error);setStatus('');return}
-   const next:Route[]=data.routes;spoken.current=null;setGraphProgress(1);setSnapGaps({start:data.startGap||0,end:data.endGap||0});setRoutes(next);setActive(0);setStepsOpen(false);setStatus(recalculating?'Маршрут перестроен':next.length===1?'Найден один подходящий маршрут':`Найдено вариантов: ${next.length}`);progress.current=undefined;offRouteCount.current=0;
+   const next:Route[]=data.routes;spoken.current=null;setGraphProgress(1);setSnapGaps({start:data.startGap||0,end:data.endGap||0});setRoutes(next);setActive(0);
+   // The Profile's «Недавнее» lists the routes that were built (not the re-routes while driving).
+   if(!recalculating&&next[0])rememberRoute({to:end,fromName:pointName(start),mode:current.current.mode,meters:next[0].meters,seconds:next[0].seconds,at:Date.now()});setStepsOpen(false);setStatus(recalculating?'Маршрут перестроен':next.length===1?'Найден один подходящий маршрут':`Найдено вариантов: ${next.length}`);progress.current=undefined;offRouteCount.current=0;
    if(recalculating){setOrigin(start);setOriginText('Текущее местоположение')}
    void cacheRoute(next[0]);
   };
@@ -227,7 +231,10 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  function modeIcon(value:Mode,size:number){return value==='foot'?<Footprints size={size}/>:value==='bike'?<Bike size={size}/>:value==='scooter'?<Scooter size={size}/>:value==='bus'?<Bus size={size}/>:value==='taxi'?<CarTaxiFront size={size}/>:<Car size={size}/>}
  function close(){request.current++;stopNavigation();setRoutes([]);setOrigin(null);setOriginText('');setPicking(false);setEditing(false);onClose()}
  // Named places first, then houses by street and number.
- const choices=useMemo(()=>{const q=originText.toLocaleLowerCase('ru').trim();const named=places.filter(p=>(!savedOnly||saved.includes(p.id))&&(!q||`${pointName(p)} ${pointAddress(p)}`.toLocaleLowerCase('ru').includes(q)));const houses=savedOnly||q.length<2?[]:findHouses(originText,8);return [...named.slice(0,houses.length?5:8),...houses].slice(0,8)},[places,originText,savedOnly,saved,findHouses]);
+ // The same ranked search as the main list (lib/place-search.ts): «аптека», «rudaki» and «R-303» work for point A too.
+ // With nothing typed it offers the places nearest to point B.
+ const searchIndex=useMemo(()=>indexPlaces(places),[places]);
+ const choices=useMemo(()=>{const q=originText.trim();const named=searchPlaces(searchIndex,{query:q,chip:'all',savedOnly:savedOnly?saved:null,city:null,centre:destination?{lat:destination.lat,lon:destination.lon}:{lat:38.9,lon:71}}).filter(p=>!p.id.startsWith('coord:'));const houses=savedOnly||q.length<2?[]:findHouses(originText,8);return [...named.slice(0,houses.length?5:8),...houses].slice(0,8)},[searchIndex,originText,savedOnly,saved,findHouses,destination?.lat,destination?.lon]);
  if(!open||!destination)return null;
  const loadingRoads=graphProgress!==null&&graphProgress<1,roadsPercent=Math.round((graphProgress??0)*100);
  const atDestination=!!fix&&distance(fix.point,[destination.lat,destination.lon])<=50;

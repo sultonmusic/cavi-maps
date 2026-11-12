@@ -124,3 +124,44 @@ button.profile-item:hover,a.profile-item:hover,.profile-item-main:hover{backgrou
 .profile-footer{padding:20px 20px calc(var(--atlas-nav-total) + 24px);font-size:12px;color:#8a998f;line-height:1.6;text-align:center}
 .profile-sheet :is(button,a,select,label):focus-visible{outline:2px solid #00866a;outline-offset:-2px;border-radius:10px}
 @media(prefers-reduced-motion:reduce){.profile-switch,.profile-switch::after,.profile-progress i{transition:none}.atlas .city-locate[aria-busy=true] svg{animation:none}}
+
+/* Embedded in Cavi Go (?embed=1): a bare map with a search card and category chips. */
+.atlas.embed .map-label,
+.atlas.embed .brand-eyebrow,
+.atlas.embed .city-row,
+.atlas.embed footer{display:none}
+.atlas.embed.sheet-peek .results-title,
+.atlas.embed.sheet-peek .results{display:none}
+.atlas.embed.sheet-peek .explorer{transform:translateY(calc(100% - 158px))}
+.atlas.embed.sheet-peek .maplibregl-ctrl-bottom-right{bottom:168px}
+.atlas.embed .map-controls{top:calc(64px + env(safe-area-inset-top,0px))}
+
+/* Embedded place card sits above the bottom bar with its buttons fully visible. */
+html.embed .detail.place-detail[data-slot=sheet-content]{max-height:none;overflow:visible;bottom:0!important;padding-bottom:calc(var(--atlas-nav-total) + 14px)!important}
+.atlas.embed .recents button{max-width:62vw;white-space:nowrap}
+.atlas.embed .recents button span,.atlas.embed .recents button{overflow:hidden;text-overflow:ellipsis}
+
+/* ---- search, towns and the place card wired to lib/place-search and the Profile ------------- */
+/* Chips scroll sideways on a phone without a grey scrollbar under them. */
+@media(max-width:760px){.atlas .categories{scrollbar-width:none;padding-bottom:0}.atlas .categories::-webkit-scrollbar{display:none}}
+.place-icon.shop{color:#2f7d9c;background:#e8f4f8}
+.place-icon.fuel{color:#8a6a12;background:#fbf3d9}
+.place-icon.bank{color:#3c7a4d;background:#e6f4ea}
+.place-icon.transport{color:#3767b8;background:#eaf0fb}
+.place-icon.edu{color:#7a5a9c;background:#f3edf9}
+.place-icon.tourism{color:#b0572f;background:#fbeee6}
+/* The town list has some forty towns: it scrolls inside the screen. */
+.city-list[data-slot=select-content]{max-height:min(60dvh,var(--available-height,60dvh))}
+/* A short confirmation («Ссылка скопирована») in the place of the error box, in the brand's green. */
+.atlas .error.notice{background:#e8f4ec;color:#0b5a47;align-items:center;gap:8px}
+/* «Дом» / «Работа» from the Profile: what the next tap on the map will do, and a way out. */
+.atlas .pick-banner.home-pick{position:absolute;top:70px;left:12px;right:72px;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;background:#fff;border-radius:14px;box-shadow:0 6px 24px #14361f2e;font-size:14px;line-height:1.35;color:#183c34}
+.atlas .pick-banner.home-pick span{flex:1;min-width:0}
+@media(min-width:761px){.atlas .pick-banner.home-pick{top:84px;left:20px;right:auto;max-width:420px}}
+.atlas .map-controls button[aria-busy=true] svg{animation:cavi-pulse 1s infinite}
+@media(prefers-reduced-motion:reduce){.atlas .map-controls button[aria-busy=true] svg{animation:none}}
+/* The place card stands on top of the bottom bar, not behind it: navigation.css (loaded later than
+   globals.css, and more specific) used to pin it to the screen edge, hiding its buttons under the bar. */
+.detail.place-detail[data-slot=sheet-content]{bottom:calc(var(--atlas-nav-total) + 12px)}
+@media(max-width:760px){.detail.place-detail[data-slot=sheet-content]{bottom:var(--atlas-nav-total);padding-bottom:0}}
+.city-list[data-slot=select-content]{min-width:250px}
