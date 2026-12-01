@@ -169,13 +169,14 @@ html.embed .detail.place-detail[data-slot=sheet-content]{max-height:none;overflo
 /* ---- an open place card (phone): search up on top, no bottom menu, white buttons ------------------ */
 .place-search{display:none}
 @media(max-width:760px){
-  .atlas.place-open:not(.embed) .bottom-nav{display:none}
-  .atlas.place-open:not(.embed) .workspace{height:auto}
-  .atlas.place-open:not(.embed) .explorer{transform:translateY(100%);visibility:hidden}
-  .atlas.place-open:not(.embed) .place-search{display:flex;align-items:center;gap:12px;position:fixed;z-index:950;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);
+  .atlas.place-open .bottom-nav{display:none}
+  .atlas.place-open .workspace{height:auto}
+  .atlas.place-open .explorer{transform:translateY(100%);visibility:hidden}
+  .atlas.place-open .place-search{display:flex;align-items:center;gap:12px;position:fixed;z-index:950;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);
     min-height:48px;padding:0 16px;border:0;border-radius:14px;background:#fff;box-shadow:0 2px 14px #0000002e;color:#8a8a8a;font-size:17px;text-align:left}
-  .atlas.place-open:not(.embed) .place-search svg{color:#555;flex-shrink:0}
-  :is(body):has(.atlas.place-open:not(.embed)) .detail.place-detail[data-slot=sheet-content]{bottom:0;padding-bottom:env(safe-area-inset-bottom);background:#ffffffe6;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-  :is(body):has(.atlas.place-open:not(.embed)) .place-actions>button,:is(body):has(.atlas.place-open:not(.embed)) .place-actions>button.route,:is(body):has(.atlas.place-open:not(.embed)) .place-actions>button.bookmark,:is(body):has(.atlas.place-open:not(.embed)) .place-actions>button.share{background:#f0f0f0e6!important;color:#111!important;border:0!important;font-weight:600}
-  :is(body):has(.atlas.place-open:not(.embed)) .place-actions>button svg{color:#111!important;stroke:#111!important}
+  .atlas.place-open .place-search svg{color:#555;flex-shrink:0}
+  :is(body):has(.atlas.place-open) .detail.place-detail[data-slot=sheet-content]{bottom:0;padding-bottom:env(safe-area-inset-bottom);background:#ffffffe6;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  :is(body):has(.atlas.place-open) .place-actions>button,:is(body):has(.atlas.place-open) .place-actions>button.route,:is(body):has(.atlas.place-open) .place-actions>button.bookmark,:is(body):has(.atlas.place-open) .place-actions>button.share{background:#f0f0f0e6!important;color:#111!important;border:0!important;font-weight:600}
+  :is(body):has(.atlas.place-open) .place-actions>button svg{color:#111!important;stroke:#111!important}
+  :is(body):has(.atlas.place-open) .detail.place-detail[data-slot=sheet-content]{bottom:0!important;padding-bottom:env(safe-area-inset-bottom)!important;max-height:42dvh!important;overflow:auto!important}
 }
