@@ -13,8 +13,8 @@ import {createStreetIndex,type Road} from '@/lib/street-index';
 import {roadPlace,districtPlace,districtAt,type District} from '@/lib/map-places';
 import {useRoadRoutes} from '@/lib/use-road-routes';
 import RoutePlanner from '@/components/route-planner';
-import {useLiveMap,type RoadEdit} from '@/lib/live-store';
-import {createAtlasGL, composeLabels, baseLabels, type AtlasGL, type AtlasLabel, type BuildingData, type SelectionGeometry} from '@/lib/atlas-gl';
+import {useLiveMap,type RoadEdit,type Building} from '@/lib/live-store';
+import {createAtlasGL, composeLabels, baseLabels, type AtlasGL, type AtlasLabel, type BuildingData, type SelectionGeometry, type CityShape} from '@/lib/atlas-gl';
 import {isLanes,isOneway} from '@/lib/lanes.mjs';
 import {landmarkPlace,landmarkPlaces} from '@/lib/landmarks.mjs';
 import {poiNearby,poiStyle} from '@/lib/poi-icons.mjs';
@@ -85,7 +85,7 @@ function address(p:Place){return [p.tags['addr:city'],p.tags['atlas:street']||p.
 export default function Home(){
 const [places,setPlaces]=useState<Place[]>([]),[query,setQuery]=useState(''),[cat,setCat]=useState<ChipId>('all'),[pickHome,setPickHome]=useState<HomeSlot|null>(null),[here,setHere]=useState<{lat:number;lon:number}|null>(null),[locating,setLocating]=useState(false),[notice,setNotice]=useState(''),[selected,setSelected]=useState<Place|null>(null),[error,setError]=useState(''),[ready,setReady]=useState(false),[saved,setSaved]=useState<string[]>([]),[onlySaved,setOnlySaved]=useState(false),[limit,setLimit]=useState(60),[destination,setDestination]=useState<Place|null>(null),[plannerOpen,setPlannerOpen]=useState(false),[navigating,setNavigating]=useState(false);
 const live=useLiveMap();
-const [baseRoads,setRoads]=useState<Road[]>([]),[baseDistricts,setDistricts]=useState<District[]>([]),[buildingData,setBuildingData]=useState<BuildingData|null>(null),[shippedLabels,setShippedLabels]=useState<AtlasLabel[]>([]),[viewCity,setViewCity]=useState('Шайдон'),[centre,setCentre]=useState<[number,number]>([70.3597068,40.6601966]);
+const [baseRoads,setRoads]=useState<Road[]>([]),[baseDistricts,setDistricts]=useState<District[]>([]),[buildingData,setBuildingData]=useState<BuildingData|null>(null),[modelBuildings,setModelBuildings]=useState<Building[]>([]),[modelCity,setModelCity]=useState<CityShape[]>([]),[shippedLabels,setShippedLabels]=useState<AtlasLabel[]>([]),[viewCity,setViewCity]=useState('Шайдон'),[centre,setCentre]=useState<[number,number]>([70.3597068,40.6601966]);
 // The admin's street edits as baked into the site (scripts/bake-admin-roads.mjs) show at once; the
 // live feed takes over once it is in, so edits made since the last build still appear.
 const [bakedRoads,setBakedRoads]=useState<Record<string,RoadEdit>>({});
@@ -117,6 +117,8 @@ fetch(siteUrl('/streets.json')).then(r=>{if(!r.ok)throw Error();return r.json()}
 fetch(siteUrl('/admin-roads.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d?.roads)setBakedRoads(d.roads)}).catch(()=>{});
 fetch(siteUrl('/districts.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d)setDistricts(d.districts)}).catch(()=>{});
 fetch(siteUrl('/shaydon-buildings.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d)setBuildingData(d)}).catch(()=>{});
+fetch(siteUrl('/cavi-city.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&Array.isArray(d?.objects))setModelCity(d.objects)}).catch(()=>{});
+fetch(siteUrl('/cavi-buildings.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&Array.isArray(d?.buildings))setModelBuildings(d.buildings)}).catch(()=>{});
 fetch(siteUrl('/shaydon-osm-buildings.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d)atlas.current?.setOsmBuildings(d.buildings)}).catch(()=>{});
 baseLabels().then(list=>{if(!cancelled)setShippedLabels(list)}).catch(()=>{if(!cancelled)setError('Названия не загрузились. Обновите страницу.')});
 if(node.current){atlas.current=createAtlasGL(node.current,setError);atlas.current.setBuildingDetail(readBuildingDetail());
@@ -151,9 +153,11 @@ const pavedRoads=useMemo(()=>Object.values(roadEdits).filter(edit=>isLanes(edit.
 useEffect(()=>{atlas.current?.setLabels(composeLabels(shippedLabels,{roads:baseRoads,districts:baseDistricts,roadNames,districtNames,buildings:live.state.buildings}))},[shippedLabels,baseRoads,baseDistricts,roadNames,districtNames,live.state.buildings]);
 useEffect(()=>{atlas.current?.setLiveRoads(pavedRoads)},[pavedRoads]);
 useEffect(()=>{if(ready)atlas.current?.setRoadRoutes(roadRoutes.routes)},[ready,roadRoutes.routes]);
-useEffect(()=>{atlas.current?.setAdminBuildings(live.state.buildings)},[live.state.buildings]);
+// Cavi Maps' own approximate models (public/cavi-buildings.json) draw under the admin's buildings; an admin edit with the same id wins.
+useEffect(()=>{const own=new Set(live.state.buildings.map(b=>b.id));atlas.current?.setAdminBuildings([...modelBuildings.filter(b=>!own.has(b.id)),...live.state.buildings])},[live.state.buildings,modelBuildings]);
 useEffect(()=>{atlas.current?.setBuildingInfo(live.state.buildingInfo)},[live.state.buildingInfo]);
-useEffect(()=>{atlas.current?.setCityObjects(live.state.cityObjects)},[live.state.cityObjects]);
+// Cavi Maps' own landscaping (public/cavi-city.json: fences, paths, lawns) draws with the admin's objects; an admin object with the same id wins.
+useEffect(()=>{const own=new Set(live.state.cityObjects.map(o=>o.id));atlas.current?.setCityObjects([...modelCity.filter(o=>!own.has(o.id)),...live.state.cityObjects])},[live.state.cityObjects,modelCity]);
 useEffect(()=>{
  const refresh=(p:Place|null)=>{if(!p)return p;const business=p.id.startsWith('business:');if(business&&(!live.ready||!live.connected))return p;const fresh=allPlaces.find(item=>item.id===p.id);if(fresh){const unchanged=JSON.stringify(fresh.tags)===JSON.stringify(p.tags)&&(!business||fresh.lat===p.lat&&fresh.lon===p.lon);return unchanged?p:business?fresh:{...p,tags:fresh.tags}}return business?null:p};
  setSelected(refresh);const next=refresh(destination);if(next!==destination){setDestination(next);if(!next){setPlannerOpen(false);setNavigating(false)}}

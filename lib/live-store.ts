@@ -17,7 +17,7 @@ import { isLanes, type Lanes } from './lanes.mjs'
 export type RoadEdit = { roadId: string; name?: string; ref?: string; asphalt?: null | Lanes; updatedAt?: number }
 export type DistrictEdit = { districtId: string; name: string; updatedAt?: number }
 export type Business = { id: string; name: string; lat: number; lon: number; category: string; info: string; phone: string; email: string; website: string; address: string; hours: string; menu: { id: string; name: string; price: number; currency: 'TJS'; description: string }[]; reviewsEnabled: boolean; published: boolean; updatedAt?: number }
-export type Building = { id: string; name?: string; geometry: { type: 'Polygon'; coordinates: number[][][] }; source: 'admin'; height?: number; levels?: number; roof?: RoofShape; updatedAt?: number }
+export type Building = { id: string; name?: string; geometry: { type: 'Polygon'; coordinates: number[][][] }; source: 'admin'; height?: number; levels?: number; roof?: RoofShape; colour?: string; roofColour?: string; roofPitch?: number; base?: number; style?: string; bays?: number; doors?: number[]; doorEdge?: number; updatedAt?: number }
 export type RoofShape = 'gabled' | 'hipped' | 'pyramidal'
 /** Floors, a height or a roof the admin gave a shipped footprint (`ms:<index>` or `osm:way/<id>`). */
 export type BuildingInfo = { key: string; levels?: number; height?: number; roof?: RoofShape; updatedAt?: number }

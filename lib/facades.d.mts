@@ -7,6 +7,8 @@ export type FacadeHouse = {
   id: string; ring: number[][]; height: number
   roof?: string | null; style?: FacadeStyle | 'none' | string | null; colour?: string | null; tone?: number | null
   storefront?: boolean; holes?: boolean; gap?: number
+  /** An admin's fixed window bays on wall `doorEdge` (else the longest) and the ground-floor bays there that are doors. */
+  bays?: number | null; doors?: number[] | null; doorEdge?: number | null
 };
 export type FacadeRange = { texture: number; first: number; count: number };
 export type FacadeMesh = { decals: Float32Array; ranges: FacadeRange[]; solids: Float32Array; houses: number; skipped: number };

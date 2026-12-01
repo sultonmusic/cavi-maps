@@ -43,7 +43,7 @@ const SLICE = 120
 
 /** A house of the map's own sources (Shaydon's footprints, admin buildings): ring in lon/lat,
     `height` exactly as its extrusion's `height` property, tone houseTone(id) unless given. */
-export type LocalHouse = { id: string; ring: number[][]; height: number; roof?: string | null; style?: string | null; colour?: string | null; tone?: number | null; holes?: boolean }
+export type LocalHouse = { id: string; ring: number[][]; height: number; roof?: string | null; style?: string | null; colour?: string | null; tone?: number | null; holes?: boolean; bays?: number | null; doors?: number[] | null; doorEdge?: number | null }
 /** A place as the map's points get it (MapPoint): its category decides whether it opens a shop front. */
 export type DetailPlace = { id: string; lon: number; lat: number; category: string }
 export type DetailSources = {
@@ -292,7 +292,7 @@ export function detailLayer(map: GLMap, sources: DetailSources) {
       for (const [x, y] of ring) { sx += x; sy += y }
       const gap = Math.hypot(sx / ring.length, sy / ring.length)
       if (gap > RADIUS) continue
-      houses.push({ id: house.id, ring, height: house.height, roof: house.roof, style: house.style, colour: house.colour, tone: house.tone, holes: house.holes, gap })
+      houses.push({ id: house.id, ring, height: house.height, roof: house.roof, style: house.style, colour: house.colour, tone: house.tone, holes: house.holes, bays: house.bays, doors: house.doors, doorEdge: house.doorEdge, gap })
     }
 
     // Shops, cafés, pharmacies and banks open their house's ground floor.

@@ -49,7 +49,7 @@ export type RouteLines = {
   connectors?: number[][][] | null
   accuracy?: { centre: [number, number]; radius: number } | null
 }
-export type AdminBuilding = { id: string; name?: string; height?: number; levels?: number; roof?: RoofShape; geometry: { coordinates: number[][][] } }
+export type AdminBuilding = { id: string; name?: string; height?: number; levels?: number; roof?: RoofShape; colour?: string; roofColour?: string; roofPitch?: number; base?: number; style?: string; bays?: number; doors?: number[]; doorEdge?: number; geometry: { coordinates: number[][][] } }
 /** One of Shaydon's OpenStreetMap buildings, shipped with its id so floors can attach to it. */
 export type OsmBuilding = { id: string; name?: string; levels?: number; height?: number; ring: number[][] }
 /** Landscaping to draw: paving and lawns, a fountain basin, a flagpole and park details. */
@@ -57,9 +57,9 @@ export type CityShape = {
   id: string; width?: number; height?: number; length?: number; thickness?: number; rotation?: number; surface?: 'plain' | 'tiles' | 'asphalt'
 } & (
   | { kind: 'flag' | 'monument' | 'lamp' | 'bench' | 'tree' | 'bin'; geometry: { type: 'Point'; coordinates: number[] } }
-  | { kind: 'path'; geometry: { type: 'LineString'; coordinates: number[][] } }
+  | { kind: 'path' | 'fence'; geometry: { type: 'LineString'; coordinates: number[][] } }
   | { kind: 'square' | 'lawn'; geometry: { type: 'LineString'; coordinates: number[][] } | { type: 'Polygon'; coordinates: number[][][] } }
-  | { kind: 'fountain'; geometry: { type: 'Polygon'; coordinates: number[][][] } })
+  | { kind: 'fountain' | 'flowerbed'; geometry: { type: 'Polygon'; coordinates: number[][][] } })
 type DetailShape = Extract<CityShape, { geometry: { type: 'Point' } }>
 const isDetail = (shape: CityShape): shape is DetailShape => shape.geometry.type === 'Point'
 export type EditorShape = {
@@ -89,14 +89,14 @@ export type HeightInfo = { levels?: number; height?: number; roof?: RoofShape }
 /** A stated height wins; then floors at 3 m each plus a metre of plinth and parapet. */
 export function wallHeight(info?: HeightInfo | null) {
   const height = info?.height, levels = info?.levels
-  if (typeof height === 'number' && height >= 1 && height <= 500) return height
+  if (typeof height === 'number' && height >= 0.2 && height <= 500) return height
   if (typeof levels === 'number' && Number.isInteger(levels) && levels >= 1 && levels <= 60) return levels * FLOOR_HEIGHT + 1
   return APPROXIMATE_HEIGHT
 }
 /** Whether wallHeight() takes the height from `info` rather than falling back to the approximation. */
 function heightStated(info?: HeightInfo | null) {
   const height = info?.height, levels = info?.levels
-  return (typeof height === 'number' && height >= 1 && height <= 500) || (typeof levels === 'number' && Number.isInteger(levels) && levels >= 1 && levels <= 60)
+  return (typeof height === 'number' && height >= 0.2 && height <= 500) || (typeof levels === 'number' && Number.isInteger(levels) && levels >= 1 && levels <= 60)
 }
 /* Houses stay standing from the moment they appear until they fade out: no switch
    to flat footprints. Far up a tilted view the tiles are several zooms coarser than
@@ -466,7 +466,21 @@ function locationArrow(map: GLMap) {
 /* Pitched roofs. MapLibre extrudes flat-topped walls only, so a roof is its own mesh set on
    top of them. It is fitted to the footprint's tightest rectangle, which is only honest when
    the footprint nearly fills that rectangle; any other shape keeps its flat top. */
-type Roof = { ring: number[][]; shape: RoofShape; base: number; key?: string }
+/** Metres above the ground an admin building's walls start (a pediment over columns); 0 for most. */
+function wallBase(building: { base?: number; height?: number; levels?: number }) {
+  const base = building.base
+  return typeof base === 'number' && base > 0 && base < wallHeight(building) ? base : 0
+}
+/** A roof pitch in degrees (5..45) as a slope; undefined keeps the default 30°. */
+function roofPitch(degrees?: number) {
+  return typeof degrees === 'number' && degrees >= 5 && degrees <= 45 ? Math.tan(degrees * Math.PI / 180) : undefined
+}
+type Roof = { ring: number[][]; shape: RoofShape; base: number; key?: string; colour?: Vec3; gable?: Vec3; pitch?: number }
+/** `#rrggbb` as 0..1 channels; undefined for anything else. */
+function hexVec(value?: string): Vec3 | undefined {
+  if (!value || !/^#[0-9a-f]{6}$/i.test(value)) return undefined
+  return [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16) / 255) as Vec3
+}
 const ROOF_FILL = 0.8
 const ROOF_PITCH = Math.tan(30 * Math.PI / 180)
 const ROOF_COLOUR: Vec3 = [0.6, 0.55, 0.5]
@@ -489,9 +503,9 @@ export function roofFits(ring: number[][]) {
 }
 
 /** Triangles for one roof, in local metres, set on walls `base` metres tall. */
-function roofTriangles(box: Rectangle, shape: RoofShape, base: number, out: number[]) {
+function roofTriangles(box: Rectangle, shape: RoofShape, base: number, out: number[], colour: Vec3 = ROOF_COLOUR, gable: Vec3 = GABLE_COLOUR, pitch = ROOF_PITCH) {
   const [cx, cy] = box.centre, [ex, ey] = box.along, [a, b] = box.half
-  const top = base + Math.min(b * ROOF_PITCH, 8)
+  const top = base + Math.min(b * pitch, 8)
   const at = (u: number, v: number, z: number): Vec3 => [cx + ex * u - ey * v, cy + ey * u + ex * v, z]
   const light = unit([-0.35, -0.5, 0.8])
   const face = (colour: Vec3, ...points: Vec3[]) => {
@@ -507,23 +521,41 @@ function roofTriangles(box: Rectangle, shape: RoofShape, base: number, out: numb
   }
   if (shape === 'gabled') {
     const start = at(-a, 0, top), end = at(a, 0, top)
-    face(ROOF_COLOUR, at(-a, -b, base), at(a, -b, base), end, start)
-    face(ROOF_COLOUR, at(a, b, base), at(-a, b, base), start, end)
-    face(GABLE_COLOUR, at(-a, b, base), at(-a, -b, base), start)
-    face(GABLE_COLOUR, at(a, -b, base), at(a, b, base), end)
+    face(colour, at(-a, -b, base), at(a, -b, base), end, start)
+    face(colour, at(a, b, base), at(-a, b, base), start, end)
+    face(gable, at(-a, b, base), at(-a, -b, base), start)
+    face(gable, at(a, -b, base), at(a, b, base), end)
   } else if (shape === 'hipped' && a - b > 0.05) {
     const start = at(b - a, 0, top), end = at(a - b, 0, top)
-    face(ROOF_COLOUR, at(-a, -b, base), at(a, -b, base), end, start)
-    face(ROOF_COLOUR, at(a, b, base), at(-a, b, base), start, end)
-    face(ROOF_COLOUR, at(-a, b, base), at(-a, -b, base), start)
-    face(ROOF_COLOUR, at(a, -b, base), at(a, b, base), end)
+    face(colour, at(-a, -b, base), at(a, -b, base), end, start)
+    face(colour, at(a, b, base), at(-a, b, base), start, end)
+    face(colour, at(-a, b, base), at(-a, -b, base), start)
+    face(colour, at(a, -b, base), at(a, b, base), end)
   } else {
     // A pyramid, which is also what a hipped roof becomes on a square.
     const apex = at(0, 0, top)
-    face(ROOF_COLOUR, at(-a, -b, base), at(a, -b, base), apex)
-    face(ROOF_COLOUR, at(a, -b, base), at(a, b, base), apex)
-    face(ROOF_COLOUR, at(a, b, base), at(-a, b, base), apex)
-    face(ROOF_COLOUR, at(-a, b, base), at(-a, -b, base), apex)
+    face(colour, at(-a, -b, base), at(a, -b, base), apex)
+    face(colour, at(a, -b, base), at(a, b, base), apex)
+    face(colour, at(a, b, base), at(-a, b, base), apex)
+    face(colour, at(-a, b, base), at(-a, -b, base), apex)
+  }
+}
+
+/** A pyramid roof over any convex outline (local metres, closing point allowed), apex over its middle. */
+function polygonPyramid(ring: [number, number][], base: number, out: number[], colour: Vec3 = ROOF_COLOUR, pitch = ROOF_PITCH) {
+  const pts = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.slice(0, -1) : ring
+  const cx = pts.reduce((sum, p) => sum + p[0], 0) / pts.length, cy = pts.reduce((sum, p) => sum + p[1], 0) / pts.length
+  const reach = Math.min(...pts.map(p => Math.hypot(p[0] - cx, p[1] - cy)))
+  const apex: Vec3 = [cx, cy, base + Math.min(reach * pitch, 8)]
+  const light = unit([-0.35, -0.5, 0.8])
+  for (let i = 0; i < pts.length; i++) {
+    const a: Vec3 = [pts[i][0], pts[i][1], base], b: Vec3 = [pts[(i + 1) % pts.length][0], pts[(i + 1) % pts.length][1], base]
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [apex[0] - a[0], apex[1] - a[1], apex[2] - a[2]]
+    let normal = unit([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]])
+    if (normal[2] < 0) normal = [-normal[0], -normal[1], -normal[2]]
+    const shade = 0.5 + 0.55 * Math.max(0, normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2])
+    const lit = colour.map(channel => Math.min(1, channel * shade))
+    for (const point of [a, b, apex]) out.push(...point, lit[0], lit[1], lit[2], 1)
   }
 }
 
@@ -745,6 +777,11 @@ function flagTriangles(x: number, y: number, detail: Detail, out: number[]) {
 
 /** A walkway as polygons: a strip per stretch and a disc at every point, which overlap
     cleanly where a single outline would fold over itself at a sharp turn. */
+/** Metres between two [lon, lat] points (equirectangular; good over a few hundred metres). */
+function distanceMetres(a: number[], b: number[]) {
+  const k = Math.cos((a[1] + b[1]) / 2 * Math.PI / 180)
+  return Math.hypot((b[0] - a[0]) * 111320 * k, (b[1] - a[1]) * 110540)
+}
 function walkway(line: number[][], width: number): number[][][][] {
   const [lon0, lat0] = line[0], east = 111320 * Math.cos(lat0 * Math.PI / 180), north = 110540, half = width / 2
   const degrees = (x: number, y: number) => [lon0 + x / east, lat0 + y / north]
@@ -1010,11 +1047,16 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       },
       {
         // Lawns, asphalt, and a fountain's rim around its water.
-        id: 'city-surface', type: 'fill-extrusion', source: 'city', minzoom: HOUSE_MINZOOM, filter: ['!=', ['get', 'kind'], 'tiles'],
+        id: 'city-surface', type: 'fill-extrusion', source: 'city', minzoom: HOUSE_MINZOOM, filter: ['!', ['in', ['get', 'kind'], ['literal', ['tiles', 'fence']]]],
         paint: {
-          'fill-extrusion-color': ['match', ['get', 'kind'], 'plain', '#e3dac8', 'lawn', '#a8d27e', 'asphalt', '#b4b7ba', 'rim', '#b98f84', 'water', '#9ccbe9', '#e3dac8'] as never,
-          'fill-extrusion-height': ['get', 'height'] as never, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': HOUSE_OPACITY as never,
+          'fill-extrusion-color': ['match', ['get', 'kind'], 'plain', '#e3dac8', 'lawn', '#a8d27e', 'asphalt', '#b4b7ba', 'rim', '#b98f84', 'water', '#9ccbe9', 'post', '#5f666c', 'flowers', '#d6455d', 'bloom', '#8e6bbf', '#e3dac8'] as never,
+          'fill-extrusion-height': ['get', 'height'] as never, 'fill-extrusion-base': ['coalesce', ['get', 'base'], 0] as never, 'fill-extrusion-opacity': HOUSE_OPACITY as never,
         },
+      },
+      {
+        // Wire-mesh fences: a grey see-through wall; their posts draw solid with the surfaces above.
+        id: 'city-fence', type: 'fill-extrusion', source: 'city', minzoom: HOUSE_MINZOOM, filter: ['==', ['get', 'kind'], 'fence'],
+        paint: { 'fill-extrusion-color': '#6f787e', 'fill-extrusion-height': ['get', 'height'] as never, 'fill-extrusion-base': 0.1, 'fill-extrusion-opacity': 0.55 },
       },
       {
         // Houses of the rest of the country, shown once the map is close enough for them to fade in.
@@ -1028,7 +1070,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       },
       {
         id: 'admin-3d', type: 'fill-extrusion', source: 'admin', minzoom: HOUSE_MINZOOM,
-        paint: { 'fill-extrusion-color': BUILDING_COLOUR as never, 'fill-extrusion-vertical-gradient': false, 'fill-extrusion-height': ['get', 'height'] as never, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': HOUSE_OPACITY as never },
+        paint: { 'fill-extrusion-color': BUILDING_COLOUR as never, 'fill-extrusion-vertical-gradient': false, 'fill-extrusion-height': ['get', 'height'] as never, 'fill-extrusion-base': ['coalesce', ['get', 'base'], 0] as never, 'fill-extrusion-opacity': HOUSE_OPACITY as never },
       },
       { id: 'selection-fill', type: 'fill', source: 'selection', filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['!', ['has', 'height']]], paint: { 'fill-color': '#3798db', 'fill-opacity': 0.1 } },
       {
@@ -1124,6 +1166,8 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     attributionControl: false,
     maxPitch: 70,
   })
+  // Local development only: lets a developer (or a screenshot script) move the camera from the console.
+  if ((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) (window as unknown as { __caviMap?: GLMap }).__caviMap = map
   map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-right')
   // The compass needle follows the map, so a rotated view is never a surprise.
   const showBearing = () => document.documentElement.style.setProperty('--atlas-bearing', String(-map.getBearing()))
@@ -1164,7 +1208,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       })),
       ...adminDrawn.map(building => ({
         id: `admin:${building.id}`, ring: building.geometry.coordinates[0], height: wallHeight(building),
-        roof: building.roof ?? null, holes: building.geometry.coordinates.length > 1,
+        roof: building.roof ?? null, colour: hexVec(building.colour) ? building.colour : null, style: wallBase(building) > 0 ? 'none' : building.style ?? null, bays: building.bays ?? null, doors: building.doors ?? null, doorEdge: building.doorEdge ?? null, holes: building.geometry.coordinates.length > 1,
       })),
     ],
     roads: () => {
@@ -1546,8 +1590,11 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     const triangles: number[] = []
     if (origin) {
       for (const roof of roofs) {
-        const box = rectangleAround(localMetres(roof.ring, origin))
-        if (box && box.fill >= ROOF_FILL) roofTriangles(box, roof.shape, roof.base, triangles)
+        const local = localMetres(roof.ring, origin)
+        // A pyramid over a round or many-sided outline (a gazebo) follows the outline itself.
+        if (roof.shape === 'pyramidal' && local.length >= 7) { polygonPyramid(local, roof.base, triangles, roof.colour, roof.pitch); continue }
+        const box = rectangleAround(local)
+        if (box && box.fill >= ROOF_FILL) roofTriangles(box, roof.shape, roof.base, triangles, roof.colour, roof.gable, roof.pitch)
       }
       for (const detail of details) {
         const [[x, y]] = localMetres([detail.point], origin)
@@ -1688,6 +1735,22 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
         continue
       }
       const surface = object.surface === 'asphalt' || object.surface === 'plain' ? object.surface : 'tiles'
+      if (object.kind === 'fence' && object.geometry.type === 'LineString') {
+        // A wire-mesh fence: a see-through wall (its own layer) on a post every 2.5 m.
+        const line = object.geometry.coordinates, tall = object.height && object.height > 0.3 && object.height < 6 ? object.height : 2
+        if (line.length < 2) continue
+        for (const polygon of walkway(line, 0.06)) add(object.id, 'fence', tall, polygon)
+        // A steel top rail along the mesh, solid like the posts (a thin wall standing from the ground would hide the mesh).
+        for (const polygon of walkway(line, 0.1)) features.push({ type: 'Feature', properties: { id: object.id, kind: 'post', height: tall + 0.02, base: tall - 0.08 } as never, geometry: { type: 'Polygon', coordinates: polygon } })
+        for (let i = 0; i + 1 < line.length; i++) {
+          const [a, b] = [line[i], line[i + 1]], metres = distanceMetres(a, b), steps = Math.max(1, Math.round(metres / 2.5))
+          for (let k = i === 0 ? 0 : 1; k <= steps; k++) {
+            const t = k / steps, at = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+            for (const polygon of walkway([at, [at[0] + (b[0] - a[0]) / metres * 0.12, at[1] + (b[1] - a[1]) / metres * 0.12]], 0.12)) add(object.id, 'post', tall + 0.05, polygon)
+          }
+        }
+        continue
+      }
       if (object.geometry.type === 'LineString') {
         // Walkways, and squares or lawns drawn as a strip along a line.
         if (object.geometry.coordinates.length < 2) continue
@@ -1697,6 +1760,12 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       }
       const ring = object.geometry.coordinates[0]
       if (!ring || ring.length < 4) continue
+      if (object.kind === 'flowerbed') {
+        // A raised bed: red flowers round the edge, violet ones in the middle.
+        add(object.id, 'flowers', 0.45, [ring])
+        add(object.id, 'bloom', 0.5, [insetRing(ring, 0.7)])
+        continue
+      }
       if (object.kind === 'fountain') {
         // The rim is the outline with the water cut out of it, so the basin reads as a basin.
         const inner = insetRing(ring, 0.35), corners = inner.slice(0, -1)
@@ -1717,7 +1786,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       type: 'FeatureCollection',
       features: drawn.map(building => ({
         type: 'Feature' as const,
-        properties: { height: wallHeight(building), id: building.id, key: `admin:${building.id}`, label: building.name ?? '', tone: houseTone(`admin:${building.id}`) },
+        properties: { height: wallHeight(building), id: building.id, key: `admin:${building.id}`, label: building.name ?? '', tone: houseTone(`admin:${building.id}`), base: wallBase(building), ...(hexVec(building.colour) ? { colour: building.colour } : {}) },
         geometry: { type: 'Polygon' as const, coordinates: building.geometry.coordinates },
       })),
     })
@@ -1729,7 +1798,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       }]
     }))
     adminRoofs = drawn.flatMap(building => building.roof
-      ? [{ key: `admin:${building.id}`, ring: building.geometry.coordinates[0], shape: building.roof, base: wallHeight(building) }] : [])
+      ? [{ key: `admin:${building.id}`, ring: building.geometry.coordinates[0], shape: building.roof, base: wallHeight(building), colour: hexVec(building.roofColour), gable: hexVec(building.colour), pitch: roofPitch(building.roofPitch) }] : [])
     showMeshes()
     adminDrawn = drawn
     detail.invalidate()
