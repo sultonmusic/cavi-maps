@@ -41,6 +41,8 @@ export const SHIELD_STYLE: Record<ShieldKind, { fill: string; ring: string; edge
   rj: { fill: '#2b73d6', ring: '#ffffff', edge: '#17407f', text: '#ffffff' },
   ah: { fill: '#1648b4', ring: '#ffffff', edge: '#0d2c70', text: '#ffffff' },
   e: { fill: '#157a2c', ring: '#ffffff', edge: '#0b4a1a', text: '#ffffff' },
+  // An old Soviet number (KM-41): white with a dashed grey edge.
+  old: { fill: '#ffffff', ring: '#6f6f6f', edge: '#6f6f6f', text: '#4a4a4a' },
   local: { fill: '#ffffff', ring: '#8c8c8c', edge: '#8c8c8c', text: '#3a3a3a' },
   foreign: { fill: '#eeeeea', ring: '#a3a3a3', edge: '#a3a3a3', text: '#5a5a5a' },
   // A Cavi Maps project number: white with a dashed teal edge, so it never passes for an official one.
@@ -55,7 +57,7 @@ export function metersPerPixel(zoom: number, lat: number): number {
 }
 
 function visibleZoom(hw: RouteHw) { return hw === 'motorway' || hw === 'trunk' || hw === 'primary' ? 7 : hw === 'secondary' || hw === 'tertiary' ? 10 : 13 }
-const KIND_MIN: Record<ShieldKind, number> = { rb: 7, ah: 7.5, e: 7.5, rj: 9, local: 10, foreign: 11, project: 11 }
+const KIND_MIN: Record<ShieldKind, number> = { rb: 7, ah: 7.5, e: 7.5, rj: 9, old: 10, local: 10, foreign: 11, project: 11 }
 export function shieldMinZoom(route: RoadRoute): number {
   const shield = route.ref ? shieldOf(route) : null
   if (!shield) return 99
@@ -217,7 +219,7 @@ function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: ShieldKi
     roundRect(ctx, x + 1, y + 1, w - 2, h - 2, radius - 1); ctx.fill()
     ctx.fillStyle = style.fill
     roundRect(ctx, x + 2.6, y + 2.6, w - 5.2, h - 5.2, radius - 2.2); ctx.fill()
-  } else if (kind === 'project') {
+  } else if (kind === 'project' || kind === 'old') {
     ctx.fillStyle = style.fill
     roundRect(ctx, x, y, w, h, radius); ctx.fill()
     ctx.save()

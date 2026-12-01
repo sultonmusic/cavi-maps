@@ -80,12 +80,15 @@ export function refClass(ref: string | null): RouteClass {
 
 /** How a road's number is drawn. Official ones only: RB-04 (green), RJ-026 (blue), AH-7 (dark blue), E-123 (green).
  * The Cyrillic РБ04 / РҶ026 are shown in Latin letters with their own digits. Everything else keeps its old look:
- * a Cavi Maps project number (CM-12) on a dashed teal shield, other numbers on plain grey ones. */
-export type ShieldKind = 'rb' | 'rj' | 'ah' | 'e' | 'local' | 'project' | 'foreign'
+ * old Soviet M/A/R numbers as KM/KA/KR on a dashed grey shield, a Cavi Maps project number (CM-12) on a dashed teal one, other numbers on plain grey ones. */
+export type ShieldKind = 'rb' | 'rj' | 'ah' | 'e' | 'old' | 'local' | 'project' | 'foreign'
 export function shieldOf(route: { ref: string | null; cls: RouteClass }): { kind: ShieldKind; text: string; project: boolean } | null {
   const ref = route.ref
   if (!ref || route.cls === 'none') return null
   const digits = ref.match(/\d+/)?.[0] ?? ''
+  // Soviet-era M, A and R numbers (M41, A385, R-303) are no longer official in Tajikistan: KM-41, KA-385, KR-303 (К = кӯҳна, old).
+  const old = latinKey(ref).match(/^([MAR])(\d+)$/)
+  if (old && route.cls !== 'project') return { kind: 'old', text: `K${old[1]}-${Number(old[2])}`, project: false }
   switch (route.cls) {
     case 'rb': return { kind: 'rb', text: `RB-${digits.padStart(2, '0')}`, project: false }
     case 'rj': return { kind: 'rj', text: `RJ-${digits.padStart(3, '0')}`, project: false }
@@ -349,6 +352,7 @@ export function routePlace(route: RoadRoute, text?: string, at?: { lat: number; 
   if (label) tags.ref = label
   // The card says a CM number is the project's own, not an official road number.
   if (route.project) tags['atlas:ref-status'] = 'project'
+  else if (shieldOf(route)?.kind === 'old') tags['atlas:ref-status'] = 'old'
   if (street) tags['atlas:route-name'] = street
   return { id: street ? `route:${route.id}|${street}` : 'route:' + route.id, lat: point.lat, lon: point.lon, tags }
 }
