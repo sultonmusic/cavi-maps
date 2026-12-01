@@ -4,7 +4,7 @@
  * so many trunk, primary and secondary roads had none. This gives every such road of at least
  * MIN_KM a project number "CM-<n>", numbered from the most important class and the longest road
  * down. These are not official numbers: the map draws them on a dashed white shield and the card
- * says «Проектный номер Cavi Maps — не официальный». Streets in quarters get none. The map shows CM-n as A-/R-/T-(100+n) by road class.
+ * says «Проектный номер Cavi Maps — не официальный». Tertiary roads and streets in quarters get none.
  *
  * Numbers stay with their road: a road numbered before keeps its number (by route id), and new
  * roads take the next free ones. An official number added in OpenStreetMap later replaces the
@@ -22,7 +22,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = new URL('../public/', import.meta.url);
-const MAIN = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];
+const MAIN = ['motorway', 'trunk', 'primary', 'secondary'];
 const MIN_KM = 1;
 const PREFIX = 'CM';
 
@@ -57,7 +57,7 @@ const counts = {};
 for (const { route } of candidates) counts[route.hw] = (counts[route.hw] ?? 0) + 1;
 writeFileSync(outFile, JSON.stringify({
   version: 1, kind: 'project', prefix: PREFIX,
-  note: 'Cavi Maps project numbers for trunk, primary, secondary and tertiary roads without an OpenStreetMap ref. Not official road numbers.',
+  note: 'Cavi Maps project numbers for trunk, primary and secondary roads without an OpenStreetMap ref. Not official road numbers.',
   source: labelled.source, license: labelled.license, scale: labelled.scale,
   next, refs, names, routes,
 }));

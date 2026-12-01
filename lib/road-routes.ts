@@ -78,27 +78,25 @@ export function refClass(ref: string | null): RouteClass {
   return 'foreign'
 }
 
-/** How a road's number is drawn: M international (blue), A republic (green), R regional (blue), T local (white).
- * Official numbers keep their digits in the new letter ('РБ04' -> A-4, 'РҶ026' -> R-26). A Cavi Maps project
- * number (CM-12) gets its letter from the road class and its digits shifted by 100, so it never repeats an official one. */
-export type ShieldKind = 'm' | 'a' | 'r' | 't' | 'foreign'
-export function shieldOf(route: { ref: string | null; cls: RouteClass; hw: RouteHw }): { kind: ShieldKind; text: string; project: boolean } | null {
+/** How a road's number is drawn. Official ones only: RB-04 (green), RJ-026 (blue), AH-7 (dark blue), E-123 (green).
+ * The Cyrillic РБ04 / РҶ026 are shown in Latin letters with their own digits. Everything else keeps its old look:
+ * a Cavi Maps project number (CM-12) on a dashed teal shield, other numbers on plain grey ones. */
+export type ShieldKind = 'rb' | 'rj' | 'ah' | 'e' | 'local' | 'project' | 'foreign'
+export function shieldOf(route: { ref: string | null; cls: RouteClass }): { kind: ShieldKind; text: string; project: boolean } | null {
   const ref = route.ref
   if (!ref || route.cls === 'none') return null
-  const digits = String(Number(ref.match(/\d+/)?.[0] ?? '0'))
+  const digits = ref.match(/\d+/)?.[0] ?? ''
   switch (route.cls) {
-    case 'rb': return { kind: 'a', text: `A-${digits}`, project: false }
-    case 'rj': case 'local': return { kind: 'r', text: `R-${digits}`, project: false }
+    case 'rb': return { kind: 'rb', text: `RB-${digits.padStart(2, '0')}`, project: false }
+    case 'rj': return { kind: 'rj', text: `RJ-${digits.padStart(3, '0')}`, project: false }
     case 'intl': {
       const match = latinKey(ref).match(/^([A-Z]+)(\d+)/)
-      return { kind: 'm', text: match ? `${match[1]}-${Number(match[2])}` : ref, project: false }
+      if (match?.[1] === 'AH') return { kind: 'ah', text: `AH-${Number(match[2])}`, project: false }
+      if (match?.[1] === 'E') return { kind: 'e', text: `E-${Number(match[2])}`, project: false }
+      return { kind: 'foreign', text: ref, project: false }
     }
-    case 'project': {
-      const kind: ShieldKind = route.hw === 'trunk' || route.hw === 'primary' ? 'a' : route.hw === 'secondary' ? 'r' : 't'
-      // Minor roads were numbered from CM-200 on, so their T-numbers start at 1; the others are shifted by 100.
-      const n = Number(digits)
-      return { kind, text: `${kind.toUpperCase()}-${kind === 't' && n >= 200 ? n - 199 : 100 + n}`, project: true }
-    }
+    case 'project': return { kind: 'project', text: ref, project: true }
+    case 'local': return { kind: 'local', text: ref, project: false }
     default: return { kind: 'foreign', text: ref, project: false }
   }
 }

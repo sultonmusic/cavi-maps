@@ -35,13 +35,16 @@ export const MAX_NAMES_PER_FRAME = 45
 export const MAX_TURN_DEG = 30
 export const MAX_TOTAL_TURN_DEG = 60
 
-/** Shields as on Tajikistan's road signs: M and R blue, A green, T white, a white ring round the colour. */
+/** Official shields: a white ring round the colour. The rest keep their plain look. */
 export const SHIELD_STYLE: Record<ShieldKind, { fill: string; ring: string; edge: string; text: string }> = {
-  m: { fill: '#1648b4', ring: '#ffffff', edge: '#0d2c70', text: '#ffffff' },
-  a: { fill: '#157a2c', ring: '#ffffff', edge: '#0b4a1a', text: '#ffffff' },
-  r: { fill: '#2b73d6', ring: '#ffffff', edge: '#17407f', text: '#ffffff' },
-  t: { fill: '#ffffff', ring: '#2b2b2b', edge: '#8a8f95', text: '#1b1b1b' },
+  rb: { fill: '#157a2c', ring: '#ffffff', edge: '#0b4a1a', text: '#ffffff' },
+  rj: { fill: '#2b73d6', ring: '#ffffff', edge: '#17407f', text: '#ffffff' },
+  ah: { fill: '#1648b4', ring: '#ffffff', edge: '#0d2c70', text: '#ffffff' },
+  e: { fill: '#157a2c', ring: '#ffffff', edge: '#0b4a1a', text: '#ffffff' },
+  local: { fill: '#ffffff', ring: '#8c8c8c', edge: '#8c8c8c', text: '#3a3a3a' },
   foreign: { fill: '#eeeeea', ring: '#a3a3a3', edge: '#a3a3a3', text: '#5a5a5a' },
+  // A Cavi Maps project number: white with a dashed teal edge, so it never passes for an official one.
+  project: { fill: '#ffffff', ring: '#0e8a6e', edge: '#0e8a6e', text: '#0b6b56' },
 }
 const NAME_FILL = '#4a463d', HALO = '#ffffffeb', HALO_WIDTH = 3.5
 const RAD = Math.PI / 180
@@ -52,12 +55,11 @@ export function metersPerPixel(zoom: number, lat: number): number {
 }
 
 function visibleZoom(hw: RouteHw) { return hw === 'motorway' || hw === 'trunk' || hw === 'primary' ? 7 : hw === 'secondary' || hw === 'tertiary' ? 10 : 13 }
-const KIND_MIN: Record<ShieldKind, number> = { m: 7.5, a: 7, r: 9.5, t: 13, foreign: 11 }
+const KIND_MIN: Record<ShieldKind, number> = { rb: 7, ah: 7.5, e: 7.5, rj: 9, local: 10, foreign: 11, project: 11 }
 export function shieldMinZoom(route: RoadRoute): number {
   const shield = route.ref ? shieldOf(route) : null
   if (!shield) return 99
-  // A project number on a minor road waits for its own zoom; the rest follow their class.
-  return Math.max(KIND_MIN[shield.kind], shield.project && shield.kind !== 't' ? 11 : 0, visibleZoom(route.hw))
+  return Math.max(KIND_MIN[shield.kind], visibleZoom(route.hw))
 }
 const NAME_MIN: Record<RouteHw, number> = { motorway: 12.5, trunk: 12.5, primary: 13, secondary: 14, tertiary: 14.5, other: 15 }
 export function nameMinZoom(route: RoadRoute): number { return NAME_MIN[route.hw] ?? 15 }
@@ -203,35 +205,33 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath()
 }
 
-/** One shield in CSS pixels at (x, y) top-left; the caller scales for the device pixel ratio. A project
- * (unofficial) number has a dashed ring instead of a solid one. */
-function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: ShieldKind, project: boolean, x: number, y: number, w: number, h: number, font: number) {
+/** One shield in CSS pixels at (x, y) top-left; the caller scales for the device pixel ratio. */
+function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: ShieldKind, x: number, y: number, w: number, h: number, font: number) {
   const style = SHIELD_STYLE[kind]
   const radius = 4.5
+  const official = kind === 'rb' || kind === 'rj' || kind === 'ah' || kind === 'e'
   ctx.fillStyle = style.edge
   roundRect(ctx, x, y, w, h, radius); ctx.fill()
-  if (kind === 'foreign') {
-    ctx.fillStyle = style.fill
-    roundRect(ctx, x + 1.2, y + 1.2, w - 2.4, h - 2.4, radius - 1); ctx.fill()
-  } else if (kind === 't') {
+  if (official) {
     ctx.fillStyle = style.ring
     roundRect(ctx, x + 1, y + 1, w - 2, h - 2, radius - 1); ctx.fill()
     ctx.fillStyle = style.fill
     roundRect(ctx, x + 2.6, y + 2.6, w - 5.2, h - 5.2, radius - 2.2); ctx.fill()
-  } else {
-    ctx.fillStyle = project ? style.fill : style.ring
-    roundRect(ctx, x + 1, y + 1, w - 2, h - 2, radius - 1); ctx.fill()
+  } else if (kind === 'project') {
     ctx.fillStyle = style.fill
-    roundRect(ctx, x + 2.6, y + 2.6, w - 5.2, h - 5.2, radius - 2.2); ctx.fill()
-    if (project) {
-      ctx.save()
-      ctx.strokeStyle = style.ring; ctx.lineWidth = 1.4; ctx.setLineDash([2.6, 1.8])
-      roundRect(ctx, x + 1.8, y + 1.8, w - 3.6, h - 3.6, radius - 1.6); ctx.stroke()
-      ctx.restore()
-    }
+    roundRect(ctx, x, y, w, h, radius); ctx.fill()
+    ctx.save()
+    ctx.strokeStyle = style.ring; ctx.lineWidth = 1.2; ctx.setLineDash([2.5, 1.8])
+    roundRect(ctx, x + 0.6, y + 0.6, w - 1.2, h - 1.2, radius - 0.5); ctx.stroke()
+    ctx.restore()
+  } else {
+    ctx.fillStyle = style.ring
+    roundRect(ctx, x, y, w, h, radius); ctx.fill()
+    ctx.fillStyle = style.fill
+    roundRect(ctx, x + 1.2, y + 1.2, w - 2.4, h - 2.4, radius - 1); ctx.fill()
   }
   ctx.fillStyle = style.text
-  ctx.font = `800 ${font}px Arial`
+  ctx.font = `${official ? 800 : 700} ${font}px Arial`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(text, x + w / 2, y + h / 2 + 0.5)
@@ -257,8 +257,8 @@ export function createRoadLabels() {
     if (!list) { list = [...text].map(char => measure(ctx, font, char)); advancesCache.set(key, list) }
     return list
   }
-  function shieldBitmap(ctx: CanvasRenderingContext2D, text: string, kind: ShieldKind, project: boolean, small: boolean, dpr: number) {
-    const key = `${text}|${kind}|${project}|${small}|${dpr}`
+  function shieldBitmap(ctx: CanvasRenderingContext2D, text: string, kind: ShieldKind, small: boolean, dpr: number) {
+    const key = `${text}|${kind}|${small}|${dpr}`
     let bitmap = bitmaps.get(key)
     if (!bitmap) {
       const font = small ? 10.5 : 12, h = small ? 17 : 20
@@ -266,7 +266,7 @@ export function createRoadLabels() {
       const canvas = document.createElement('canvas')
       canvas.width = Math.ceil(w * dpr); canvas.height = Math.ceil(h * dpr)
       const paint = canvas.getContext('2d')
-      if (paint) { paint.scale(dpr, dpr); paintShield(paint, text, kind, project, 0, 0, w, h, font) }
+      if (paint) { paint.scale(dpr, dpr); paintShield(paint, text, kind, 0, 0, w, h, font) }
       bitmap = { canvas, w, h }
       if (bitmaps.size > 600) bitmaps.clear()
       bitmaps.set(key, bitmap)
@@ -339,7 +339,7 @@ export function createRoadLabels() {
         const point = map.project([anchor.lon, anchor.lat])
         if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue
         if (point.x < 20 || point.x > frame.width - 20 || point.y < frame.floor + 12 || point.y > frame.height - 12) continue
-        const bitmap = shieldBitmap(ctx, shield.text, shield.kind, shield.project, small, dpr)
+        const bitmap = shieldBitmap(ctx, shield.text, shield.kind, small, dpr)
         const x = Math.round(point.x - bitmap.w / 2), y = Math.round(point.y - bitmap.h / 2)
         const box = [x - 2, y - 2, x + bitmap.w + 2, y + bitmap.h + 2]
         if (overlaps(box, frame.occupied)) continue
