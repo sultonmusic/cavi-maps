@@ -260,11 +260,13 @@ function chooseCity(name:string){const city=cityByName(name);if(!city)return;set
  atlas.current?.map.jumpTo({center:[city.lon,city.lat],zoom:city.zoom,bearing:0,pitch:0})}
 // Only the places around what is on screen get a disc and a name: the 300 nearest, and the nearest
 // hundred important ones beyond them, so a zoomed-out view is not empty past the nearest cluster.
+// Streets, districts and numbered roads are not places with a door: the map names them without a disc.
+const PLAIN_ICONS=new Set(['signpost','map-pinned','route']);
 const nearbyPoints=useMemo(()=>poiNearby(results,centre[0],centre[1]),[results,centre]);
 useEffect(()=>{setLimit(60);pointIndex.current=new Map(results.map(p=>[p.id,p]));
  // Browsing, far-out zooms keep to the important places; a search, a chip or the saved list shows every match.
  const searching=!!query.trim()||cat!=='all'||onlySaved;
- atlas.current?.setPoints(nearbyPoints.map(p=>{const style=poiStyle(p.id,p.tags);return {id:p.id,lat:p.lat,lon:p.lon,name:name(p),category:category(p),icon:style.icon,rank:searching?0:style.rank}}))},[results,nearbyPoints,ready,query,cat,onlySaved]);
+ atlas.current?.setPoints(nearbyPoints.map(p=>{const style=poiStyle(p.id,p.tags);return {id:p.id,lat:p.lat,lon:p.lon,name:name(p),category:category(p),icon:style.icon,rank:searching?0:style.rank,plain:PLAIN_ICONS.has(style.icon)}}))},[results,nearbyPoints,ready,query,cat,onlySaved]);
 function sheetOffset(state:Sheet,height:number){return state==='full'?0:state==='half'?height*0.46:Math.max(0,height-128)}
 function gripDown(event:React.PointerEvent<HTMLButtonElement>){
  const element=sheetNode.current;if(!element)return;

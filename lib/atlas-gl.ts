@@ -41,7 +41,7 @@ export type BuildingData = {
 export type AtlasLabel = { lon: number; lat: number; name: string; kind: string; minzoom: number; maxzoom: number | null; owner?: string; offset?: number; priority?: number }
 export type LabelHit = { name: string; kind: string; owner?: string; lat: number; lon: number }
 /** A place on the map: `icon` is a pictogram name from lib/poi-icons.mjs, `rank` 0 (always shown) to 4 (only close in). */
-export type MapPoint = { id: string; lat: number; lon: number; name: string; category: string; icon?: string; rank?: number }
+export type MapPoint = { id: string; lat: number; lon: number; name: string; category: string; icon?: string; rank?: number; plain?: boolean }
 export type RouteLines = {
   variants: number[][][]; active: number; remaining: number[][] | null; running: boolean
   connector?: number[][] | null
@@ -1264,7 +1264,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   const roadLabels = createRoadLabels()
   function setRoadRoutes(routes: RoadRoute[]) { roadLabels.setRoutes(routes); map.triggerRepaint() }
   let houseLabels: AtlasLabel[] = []
-  let placeLabels: AtlasLabel[] = []
+  let placeLabels: AtlasLabel[] = [], plainLabels: AtlasLabel[] = []
   let boxes: { box: number[]; label: AtlasLabel }[] = []
   // Place names follow the discs MapLibre kept: a disc hidden by collision takes its name with it.
   const placed = poiPlacement(map, 'points')
@@ -1295,6 +1295,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     let iconsBlocked = false
     const candidates = labels
       .concat(zoom >= 15 ? placeLabels.filter(label => placed.has(label.owner)) : [])
+      .concat(zoom >= 13 ? plainLabels : [])
       .concat(zoom >= 16 ? stopLabels : [])
       .concat(zoom >= 17 ? houseLabels : [])
     const ordered = candidates.slice().sort((a, b) => (LABEL_RANK[a.kind] ?? 9) - (LABEL_RANK[b.kind] ?? 9) || (a.priority ?? 0) - (b.priority ?? 0))
@@ -1310,7 +1311,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       if (label.lon < west || label.lon > east || label.lat < south || label.lat > north) continue
       const point = map.project([label.lon, label.lat])
       if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue
-      point.y += label.kind === 'place' ? poiLabelOffset(zoom) : label.offset ?? 0
+      point.y += label.kind === 'place' && label.offset === undefined ? poiLabelOffset(zoom) : label.offset ?? 0
       if (point.x < 25 || point.y < floor + 12 || point.x > size.width - 25 || point.y > size.height - 12) continue
       const font = label.kind === 'country' ? 20 : label.kind === 'city' ? (zoom < 10 ? 16 : 19)
         : label.kind === 'town' ? 15 : label.kind === 'house' ? 11 : label.kind === 'road' ? 12 : 13
@@ -1809,7 +1810,12 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   function setLabels(next: AtlasLabel[]) { labels = next; map.triggerRepaint() }
 
   let lastPoints: MapPoint[] = [], focusId: string | null = null
-  function setPoints(points: MapPoint[]) {
+  function setPoints(all: MapPoint[]) {
+    // Streets, districts and numbered roads found by a search carry no disc: just their name, where they are.
+    const points = all.filter(point => !point.plain)
+    plainLabels = all.filter(point => point.plain).map(point => ({
+      lon: point.lon, lat: point.lat, name: point.name, kind: 'place', minzoom: 13, maxzoom: null, owner: point.id, offset: 0, priority: point.rank ?? 3,
+    }))
     detail.addPlaces(points)
     lastPoints = points
     // The focused place (under the destination pin) goes first, for its disc's room and its name.
