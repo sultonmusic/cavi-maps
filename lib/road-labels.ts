@@ -41,8 +41,8 @@ export const SHIELD_STYLE: Record<ShieldKind, { fill: string; ring: string; edge
   rj: { fill: '#2b73d6', ring: '#ffffff', edge: '#17407f', text: '#ffffff' },
   ah: { fill: '#1648b4', ring: '#ffffff', edge: '#0d2c70', text: '#ffffff' },
   e: { fill: '#157a2c', ring: '#ffffff', edge: '#0b4a1a', text: '#ffffff' },
-  // An old Soviet number (KM-41): white with a dashed grey edge.
-  old: { fill: '#ffffff', ring: '#6f6f6f', edge: '#6f6f6f', text: '#4a4a4a' },
+  // An old Soviet number (KR-303): orange with a dashed white ring, so it never passes for an official one.
+  old: { fill: '#d4781a', ring: '#ffffff', edge: '#7a430a', text: '#ffffff' },
   local: { fill: '#ffffff', ring: '#8c8c8c', edge: '#8c8c8c', text: '#3a3a3a' },
   foreign: { fill: '#eeeeea', ring: '#a3a3a3', edge: '#a3a3a3', text: '#5a5a5a' },
   // A Cavi Maps project number: white with a dashed teal edge, so it never passes for an official one.
@@ -219,7 +219,14 @@ function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: ShieldKi
     roundRect(ctx, x + 1, y + 1, w - 2, h - 2, radius - 1); ctx.fill()
     ctx.fillStyle = style.fill
     roundRect(ctx, x + 2.6, y + 2.6, w - 5.2, h - 5.2, radius - 2.2); ctx.fill()
-  } else if (kind === 'project' || kind === 'old') {
+  } else if (kind === 'old') {
+    ctx.fillStyle = style.fill
+    roundRect(ctx, x + 1, y + 1, w - 2, h - 2, radius - 1); ctx.fill()
+    ctx.save()
+    ctx.strokeStyle = style.ring; ctx.lineWidth = 1.5; ctx.setLineDash([2.8, 1.8])
+    roundRect(ctx, x + 2.2, y + 2.2, w - 4.4, h - 4.4, radius - 2); ctx.stroke()
+    ctx.restore()
+  } else if (kind === 'project') {
     ctx.fillStyle = style.fill
     roundRect(ctx, x, y, w, h, radius); ctx.fill()
     ctx.save()
@@ -233,7 +240,7 @@ function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: ShieldKi
     roundRect(ctx, x + 1.2, y + 1.2, w - 2.4, h - 2.4, radius - 1); ctx.fill()
   }
   ctx.fillStyle = style.text
-  ctx.font = `${official ? 800 : 700} ${font}px Arial`
+  ctx.font = `${official || kind === 'old' ? 800 : 700} ${font}px Arial`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(text, x + w / 2, y + h / 2 + 0.5)

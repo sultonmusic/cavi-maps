@@ -1293,7 +1293,8 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     // Every disc on screen keeps lesser labels off it; a place is named only while its disc shows.
     const iconBoxes = poiIconBoxes(map, placeLabels, placed, zoom, size)
     let iconsBlocked = false
-    const candidates = labels
+    // A road whose number has a shield does not also carry the number as plain grey text.
+    const candidates = labels.filter(label => !(label.kind === 'road' && roadLabels.covers(label.owner) && /^[A-Za-zА-Яа-яҶҷ]{1,4}-?\d/.test(label.name)))
       .concat(zoom >= 15 ? placeLabels.filter(label => placed.has(label.owner)) : [])
       .concat(zoom >= 13 ? plainLabels.filter(label => zoom >= label.minzoom) : [])
       .concat(zoom >= 16 ? stopLabels : [])
