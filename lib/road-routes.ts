@@ -352,7 +352,7 @@ export function routePlace(route: RoadRoute, text?: string, at?: { lat: number; 
   if (label) tags.ref = label
   // The card says a CM number is the project's own, not an official road number.
   if (route.project) tags['atlas:ref-status'] = 'project'
-  else if (shieldOf(route)?.kind === 'old') tags['atlas:ref-status'] = 'old'
+  else if (shieldOf(route)?.kind === 'old') { tags['atlas:ref-status'] = 'old'; tags['atlas:old-ref'] = route.ref ?? '' }
   if (street) tags['atlas:route-name'] = street
   return { id: street ? `route:${route.id}|${street}` : 'route:' + route.id, lat: point.lat, lon: point.lon, tags }
 }

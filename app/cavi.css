@@ -179,4 +179,6 @@ html.embed .detail.place-detail[data-slot=sheet-content]{max-height:none;overflo
   :is(body):has(.atlas.place-open) .place-actions>button,:is(body):has(.atlas.place-open) .place-actions>button.route,:is(body):has(.atlas.place-open) .place-actions>button.bookmark,:is(body):has(.atlas.place-open) .place-actions>button.share{background:#f0f0f0e6!important;color:#111!important;border:0!important;font-weight:600}
   :is(body):has(.atlas.place-open) .place-actions>button svg{color:#111!important;stroke:#111!important}
   :is(body):has(.atlas.place-open) .detail.place-detail[data-slot=sheet-content]{bottom:0!important;padding-bottom:env(safe-area-inset-bottom)!important;max-height:42dvh!important;overflow:auto!important}
+  :is(body):has(.atlas.place-open) .detail.place-detail :is(h2,p,span,small,summary,div,a,b){color:#000!important}
+  :is(body):has(.atlas.place-open) .place-actions>button.share{flex:0 0 52px!important;width:52px;padding:0!important;justify-content:center}
 }
