@@ -434,6 +434,7 @@ export function createRoadLabels() {
           frame.boxes.push({ box: union, label: { lon: anchor.lon, lat: anchor.lat, name: group.text, kind: 'route', owner: group.route.id, minzoom: 0, maxzoom: null } })
           ctx.font = font
           ctx.lineWidth = HALO_WIDTH
+          ctx.lineJoin = 'round'
           ctx.strokeStyle = HALO
           ctx.fillStyle = NAME_FILL
           // Halo first for every glyph, so no halo covers a neighbour's letter.

@@ -1325,6 +1325,8 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.lineWidth = 3.5
+      // Round joins: with the default mitre the halo pokes white spikes out of sharp letters (М, А, V).
+      ctx.lineJoin = 'round'
       ctx.strokeStyle = '#ffffffeb'
       ctx.strokeText(caption, point.x, point.y)
       ctx.fillStyle = label.kind === 'house' ? '#94836a' : label.kind === 'road' ? '#7a7467'
