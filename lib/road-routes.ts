@@ -78,6 +78,31 @@ export function refClass(ref: string | null): RouteClass {
   return 'foreign'
 }
 
+/** How a road's number is drawn: M international (blue), A republic (green), R regional (blue), T local (white).
+ * Official numbers keep their digits in the new letter ('РБ04' -> A-4, 'РҶ026' -> R-26). A Cavi Maps project
+ * number (CM-12) gets its letter from the road class and its digits shifted by 100, so it never repeats an official one. */
+export type ShieldKind = 'm' | 'a' | 'r' | 't' | 'foreign'
+export function shieldOf(route: { ref: string | null; cls: RouteClass; hw: RouteHw }): { kind: ShieldKind; text: string; project: boolean } | null {
+  const ref = route.ref
+  if (!ref || route.cls === 'none') return null
+  const digits = String(Number(ref.match(/\d+/)?.[0] ?? '0'))
+  switch (route.cls) {
+    case 'rb': return { kind: 'a', text: `A-${digits}`, project: false }
+    case 'rj': case 'local': return { kind: 'r', text: `R-${digits}`, project: false }
+    case 'intl': {
+      const match = latinKey(ref).match(/^([A-Z]+)(\d+)/)
+      return { kind: 'm', text: match ? `${match[1]}-${Number(match[2])}` : ref, project: false }
+    }
+    case 'project': {
+      const kind: ShieldKind = route.hw === 'trunk' || route.hw === 'primary' ? 'a' : route.hw === 'secondary' ? 'r' : 't'
+      // Minor roads were numbered from CM-200 on, so their T-numbers start at 1; the others are shifted by 100.
+      const n = Number(digits)
+      return { kind, text: `${kind.toUpperCase()}-${kind === 't' && n >= 200 ? n - 199 : 100 + n}`, project: true }
+    }
+    default: return { kind: 'foreign', text: ref, project: false }
+  }
+}
+
 const LOOKALIKE: Record<string, string> = { r: 'р', m: 'м', a: 'а', e: 'е', b: 'в', h: 'н', k: 'к', p: 'р', c: 'с', t: 'т', x: 'х', o: 'о' }
 /** Lower-case spellings a person may type for a number, for plain substring search:
  * 'R-303' -> r-303, r303, р-303, р303, r 303 ...; 'РБ04' -> рб04, rb4, rb04, рб4, rb 4 ... */
@@ -238,7 +263,8 @@ export function isLabelled(route: RoadRoute): boolean {
 }
 
 export function routeTitle(route: RoadRoute): string {
-  return route.ref && route.name ? `${route.ref} · ${route.name}` : route.ref || route.name || 'Дорога без номера'
+  const label = shieldOf(route)?.text ?? route.ref
+  return label && route.name ? `${label} · ${route.name}` : label || route.name || 'Дорога без номера'
 }
 
 const FOLD: Record<string, string> = { ё: 'е', ӣ: 'и', ӯ: 'у', ҷ: 'ч', ҳ: 'х', қ: 'к', ғ: 'г' }
@@ -248,7 +274,7 @@ const searchCache = new WeakMap<RoadRoute, SearchEntry>()
 function searchEntry(route: RoadRoute): SearchEntry {
   let entry = searchCache.get(route)
   if (!entry) {
-    const refs = [route.ref, ...route.refs].filter((value): value is string => !!value)
+    const refs = [route.ref, shieldOf(route)?.text, ...route.refs].filter((value): value is string => !!value)
     const wayNames = [...new Set(route.ways.map(way => way.name).filter((value): value is string => !!value))]
     entry = { keys: refs.map(ref => [refKey(ref), latinKey(ref)]), name: fold(route.name ?? ''), text: fold([route.name ?? '', ...wayNames].join(' | ')) }
     searchCache.set(route, entry)
@@ -314,14 +340,15 @@ function midpoint(route: RoadRoute): { lat: number; lon: number } {
  */
 export function routePlace(route: RoadRoute, text?: string, at?: { lat: number; lon: number }): MapPlace {
   const point = at && Number.isFinite(at.lat) && Number.isFinite(at.lon) ? at : routeMidpoint(route)
-  const street = text && text !== route.ref ? text : null
+  const label = shieldOf(route)?.text ?? route.ref
+  const street = text && text !== route.ref && text !== label ? text : null
   const title = street ?? routeTitle(route)
-  const search = [...[route.ref, ...route.refs].filter((value): value is string => !!value).flatMap(searchVariants), route.name ?? ''].filter(Boolean).join(' ')
+  const search = [...[route.ref, label, ...route.refs].filter((value): value is string => !!value).flatMap(searchVariants), route.name ?? ''].filter(Boolean).join(' ')
   const tags: Record<string, string> = {
     name: title, 'name:ru': title, 'atlas:type': 'route', 'atlas:route-id': route.id, 'atlas:search': search,
     'addr:city': `Таджикистан · ${route.km.toLocaleString('ru-RU')} км`,
   }
-  if (route.ref) tags.ref = route.ref
+  if (label) tags.ref = label
   // The card says a CM number is the project's own, not an official road number.
   if (route.project) tags['atlas:ref-status'] = 'project'
   if (street) tags['atlas:route-name'] = street
