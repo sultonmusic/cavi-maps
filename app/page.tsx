@@ -266,7 +266,7 @@ const nearbyPoints=useMemo(()=>poiNearby(results,centre[0],centre[1]),[results,c
 useEffect(()=>{setLimit(60);pointIndex.current=new Map(results.map(p=>[p.id,p]));
  // Browsing, far-out zooms keep to the important places; a search, a chip or the saved list shows every match.
  const searching=!!query.trim()||cat!=='all'||onlySaved;
- atlas.current?.setPoints(nearbyPoints.map(p=>{const style=poiStyle(p.id,p.tags);return {id:p.id,lat:p.lat,lon:p.lon,name:name(p),category:category(p),icon:style.icon,rank:searching?0:style.rank,plain:PLAIN_ICONS.has(style.icon)}}))},[results,nearbyPoints,ready,query,cat,onlySaved]);
+ atlas.current?.setPoints(nearbyPoints.map(p=>{const style=poiStyle(p.id,p.tags);return {id:p.id,lat:p.lat,lon:p.lon,name:name(p),category:category(p),icon:style.icon,rank:searching?0:style.rank,plain:PLAIN_ICONS.has(style.icon),plainZoom:style.icon==='signpost'?16:style.icon==='route'?14:13}}))},[results,nearbyPoints,ready,query,cat,onlySaved]);
 function sheetOffset(state:Sheet,height:number){return state==='full'?0:state==='half'?height*0.46:Math.max(0,height-128)}
 function gripDown(event:React.PointerEvent<HTMLButtonElement>){
  const element=sheetNode.current;if(!element)return;

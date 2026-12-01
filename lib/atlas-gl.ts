@@ -41,7 +41,7 @@ export type BuildingData = {
 export type AtlasLabel = { lon: number; lat: number; name: string; kind: string; minzoom: number; maxzoom: number | null; owner?: string; offset?: number; priority?: number }
 export type LabelHit = { name: string; kind: string; owner?: string; lat: number; lon: number }
 /** A place on the map: `icon` is a pictogram name from lib/poi-icons.mjs, `rank` 0 (always shown) to 4 (only close in). */
-export type MapPoint = { id: string; lat: number; lon: number; name: string; category: string; icon?: string; rank?: number; plain?: boolean }
+export type MapPoint = { id: string; lat: number; lon: number; name: string; category: string; icon?: string; rank?: number; plain?: boolean; plainZoom?: number }
 export type RouteLines = {
   variants: number[][][]; active: number; remaining: number[][] | null; running: boolean
   connector?: number[][] | null
@@ -1295,7 +1295,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     let iconsBlocked = false
     const candidates = labels
       .concat(zoom >= 15 ? placeLabels.filter(label => placed.has(label.owner)) : [])
-      .concat(zoom >= 13 ? plainLabels : [])
+      .concat(zoom >= 13 ? plainLabels.filter(label => zoom >= label.minzoom) : [])
       .concat(zoom >= 16 ? stopLabels : [])
       .concat(zoom >= 17 ? houseLabels : [])
     const ordered = candidates.slice().sort((a, b) => (LABEL_RANK[a.kind] ?? 9) - (LABEL_RANK[b.kind] ?? 9) || (a.priority ?? 0) - (b.priority ?? 0))
@@ -1814,7 +1814,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     // Streets, districts and numbered roads found by a search carry no disc: just their name, where they are.
     const points = all.filter(point => !point.plain)
     plainLabels = all.filter(point => point.plain).map(point => ({
-      lon: point.lon, lat: point.lat, name: point.name, kind: 'place', minzoom: 13, maxzoom: null, owner: point.id, offset: 0, priority: point.rank ?? 3,
+      lon: point.lon, lat: point.lat, name: point.name, kind: 'place', minzoom: point.plainZoom ?? 13, maxzoom: null, owner: point.id, offset: 0, priority: point.rank ?? 3,
     }))
     detail.addPlaces(points)
     lastPoints = points
