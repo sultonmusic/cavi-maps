@@ -30,8 +30,15 @@ for (const city of CITIES) {
       const [lon, lat] = centroid(ring(geometry));
       const distance = Math.hypot(lon - city.lon, (lat - city.lat) * 1.3);
       if (distance > city.r * 2.5) continue;
-      const admin = hit.category === 'boundary' ? 0 : 1;
-      const score = admin * 10 + distance;
+      // The settlement itself, not the district round it: of the polygons near the centre take the smallest
+      // one that is still town-sized (an administrative boundary often covers the whole district).
+      const points = geometry.type === 'Polygon' ? geometry.coordinates[0] : geometry.coordinates.map(part => part[0]).flat();
+      const lons = points.map(point => point[0]), lats = points.map(point => point[1]);
+      const west = Math.min(...lons), east = Math.max(...lons), south = Math.min(...lats), north = Math.max(...lats);
+      if (city.lon < west || city.lon > east || city.lat < south || city.lat > north) continue;
+      const span = Math.max(east - west, north - south);
+      if (span < 0.012 || (span > 0.2 && city.name !== 'Душанбе')) continue;
+      const score = (east - west) * (north - south);
       if (!best || score < best.score) best = { score, geometry };
     }
     if (best) break;
