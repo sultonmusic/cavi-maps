@@ -41,8 +41,8 @@ export const SHIELD_STYLE: Record<ShieldKind, { fill: string; ring: string; edge
   rj: { fill: '#2b73d6', ring: '#ffffff', edge: '#17407f', text: '#ffffff' },
   ah: { fill: '#1648b4', ring: '#ffffff', edge: '#0d2c70', text: '#ffffff' },
   e: { fill: '#157a2c', ring: '#ffffff', edge: '#0b4a1a', text: '#ffffff' },
-  // An old Soviet number (KR-303): orange with a dashed white ring, so it never passes for an official one.
-  old: { fill: '#d4781a', ring: '#ffffff', edge: '#7a430a', text: '#ffffff' },
+  // An old Soviet number (KR-303): white with a dashed grey ring, so it never passes for an official one.
+  old: { fill: '#ffffff', ring: '#6f6f6f', edge: '#8a8a8a', text: '#2b2b2b' },
   local: { fill: '#ffffff', ring: '#8c8c8c', edge: '#8c8c8c', text: '#3a3a3a' },
   foreign: { fill: '#eeeeea', ring: '#a3a3a3', edge: '#a3a3a3', text: '#5a5a5a' },
   // A Cavi Maps project number: white with a dashed teal edge, so it never passes for an official one.
