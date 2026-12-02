@@ -19,10 +19,8 @@ import { LANDMARKS, landmarkAt, landmarkCovers, mercX, mercY } from './landmarks
 export const BUILDING_LIGHT: NonNullable<StyleSpecification['light']> = {
   anchor: 'map', position: [LIGHT.radial, LIGHT.azimuth, LIGHT.polar], color: '#ffffff', intensity: LIGHT.intensity,
 }
-const TONE_MATCH = ['match', ['get', 'tone'], ...HOUSE_TONES.slice(0, -1).flatMap((tone, i) => [i, tone]), HOUSE_TONES[HOUSE_TONES.length - 1]]
-/** Wall colour for the extruded houses: an admin's `colour` (#rrggbb) if the feature has one,
-    else one of the eight tones by the feature's `tone` (houseTone of its key). */
-export const BUILDING_COLOUR = ['case', ['has', 'colour'], ['to-color', ['get', 'colour'], TONE_MATCH], TONE_MATCH]
+/** Every building on the map is the same plain colour: house, school, works or filling station. */
+export const BUILDING_COLOUR = '#dedbd5'
 
 const LOW_MEMORY = typeof navigator !== 'undefined' && ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 2
 export const DETAIL_MIN_ZOOM = 15.7, FADE_FROM = 15.9, FADE_TO = 16.5, SOLID_MIN_ZOOM = 16.2

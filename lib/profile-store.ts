@@ -118,7 +118,8 @@ export function writeVoice(on: boolean) {
 
 /** Close-up building detail (windows, roofs, street trees); on unless the reader turned it off. */
 export function readBuildingDetail(): boolean {
-  return readRaw(PROFILE_KEYS.buildingDetail) !== 'off';
+  // Off unless asked for: buildings are drawn plain, without roofs or windows.
+  return readRaw(PROFILE_KEYS.buildingDetail) === 'on';
 }
 export function writeBuildingDetail(on: boolean) {
   writeRaw(PROFILE_KEYS.buildingDetail, on ? 'on' : 'off');
