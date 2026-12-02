@@ -1343,6 +1343,8058 @@
      ]
     ]
    }
+  },
+  {
+   "id": "cavi-street202-fence-1",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.376037,
+      40.6471287
+     ],
+     [
+      70.3764761,
+      40.6473283
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-2",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3764811,
+      40.6473325
+     ],
+     [
+      70.3760048,
+      40.6476692
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-3",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3759642,
+      40.6473455
+     ],
+     [
+      70.3762009,
+      40.6475148
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-4",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.376037,
+      40.6471287
+     ],
+     [
+      70.3759658,
+      40.6471808
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-5",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3756861,
+      40.6474135
+     ],
+     [
+      70.375999,
+      40.6476618
+     ],
+     [
+      70.3757748,
+      40.64782
+     ],
+     [
+      70.3754691,
+      40.6475858
+     ],
+     [
+      70.3756861,
+      40.6474135
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-6",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3751718,
+      40.6478
+     ],
+     [
+      70.3752583,
+      40.6477376
+     ],
+     [
+      70.3755686,
+      40.6479661
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-7",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3764873,
+      40.6473308
+     ],
+     [
+      70.3768482,
+      40.6474971
+     ],
+     [
+      70.3762976,
+      40.6478969
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-8",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3764619,
+      40.647395
+     ],
+     [
+      70.3766338,
+      40.6475258
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-9",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3762214,
+      40.6475263
+     ],
+     [
+      70.3765067,
+      40.6477451
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-10",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3760055,
+      40.6476725
+     ],
+     [
+      70.3762967,
+      40.6478962
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-11",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3757764,
+      40.6478227
+     ],
+     [
+      70.375418,
+      40.648077
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-12",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3755728,
+      40.6479683
+     ],
+     [
+      70.3758676,
+      40.6481908
+     ],
+     [
+      70.3757052,
+      40.6483135
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-13",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3750633,
+      40.6478862
+     ],
+     [
+      70.37494,
+      40.6479736
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-14",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3749164,
+      40.6479946
+     ],
+     [
+      70.3746394,
+      40.6482026
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-15",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3750542,
+      40.6478962
+     ],
+     [
+      70.3753466,
+      40.6481127
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-16",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3748845,
+      40.6480264
+     ],
+     [
+      70.3751685,
+      40.6482334
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-17",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3746394,
+      40.6482026
+     ],
+     [
+      70.3749252,
+      40.648411
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-18",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3742824,
+      40.6484243
+     ],
+     [
+      70.3743887,
+      40.6483471
+     ],
+     [
+      70.374701,
+      40.6485692
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-19",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3741699,
+      40.6485004
+     ],
+     [
+      70.3744847,
+      40.6487259
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-20",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3739355,
+      40.6486314
+     ],
+     [
+      70.3742703,
+      40.6488801
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-21",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3738905,
+      40.6486619
+     ],
+     [
+      70.3737187,
+      40.6487809
+     ],
+     [
+      70.3740643,
+      40.6490412
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-22",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3753508,
+      40.6481162
+     ],
+     [
+      70.3749277,
+      40.648413
+     ],
+     [
+      70.3742719,
+      40.6488815
+     ],
+     [
+      70.3740651,
+      40.6490419
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-23",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3753553,
+      40.6481131
+     ],
+     [
+      70.3756732,
+      40.6483479
+     ],
+     [
+      70.3757381,
+      40.6483001
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-24",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3749294,
+      40.6484144
+     ],
+     [
+      70.3752559,
+      40.6486725
+     ],
+     [
+      70.3750384,
+      40.6488377
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-25",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3747044,
+      40.6485694
+     ],
+     [
+      70.3750384,
+      40.6488377
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-26",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3744864,
+      40.6487273
+     ],
+     [
+      70.3747083,
+      40.6488939
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-27",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3742745,
+      40.6488836
+     ],
+     [
+      70.3745178,
+      40.649061
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-28",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3769646,
+      40.6475552
+     ],
+     [
+      70.3767435,
+      40.6477241
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-29",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3769734,
+      40.6475556
+     ],
+     [
+      70.3774065,
+      40.6477503
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-30",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3766086,
+      40.6478155
+     ],
+     [
+      70.3769174,
+      40.6480564
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-31",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3764538,
+      40.6480053
+     ],
+     [
+      70.376681,
+      40.6481722
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-32",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3762408,
+      40.6481471
+     ],
+     [
+      70.3764976,
+      40.6483384
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-33",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3760413,
+      40.6483204
+     ],
+     [
+      70.3762831,
+      40.6484925
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-34",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3773601,
+      40.6478134
+     ],
+     [
+      70.3770448,
+      40.6480398
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-35",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3769042,
+      40.648059
+     ],
+     [
+      70.3767093,
+      40.6481847
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-36",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3764931,
+      40.6483414
+     ],
+     [
+      70.3761058,
+      40.6486165
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-37",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3774824,
+      40.6477724
+     ],
+     [
+      70.3778058,
+      40.6479172
+     ],
+     [
+      70.3772606,
+      40.648312
+     ],
+     [
+      70.3770717,
+      40.6481294
+     ],
+     [
+      70.3770491,
+      40.6480433
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-38",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3769856,
+      40.648099
+     ],
+     [
+      70.3772469,
+      40.6483277
+     ],
+     [
+      70.3768259,
+      40.6486155
+     ],
+     [
+      70.3765303,
+      40.6483694
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-39",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3767358,
+      40.64822
+     ],
+     [
+      70.3770346,
+      40.6484715
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-40",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3762919,
+      40.648493
+     ],
+     [
+      70.3766384,
+      40.6487527
+     ],
+     [
+      70.3764321,
+      40.6488988
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-41",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3757751,
+      40.6484183
+     ],
+     [
+      70.3760591,
+      40.6486253
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-42",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3755474,
+      40.6485751
+     ],
+     [
+      70.3753469,
+      40.6487313
+     ],
+     [
+      70.3756604,
+      40.6489652
+     ],
+     [
+      70.3759907,
+      40.649217
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-43",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.375559,
+      40.6485711
+     ],
+     [
+      70.3758418,
+      40.6487852
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-44",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3750467,
+      40.6489728
+     ],
+     [
+      70.3751341,
+      40.6489098
+     ],
+     [
+      70.3754393,
+      40.6491341
+     ],
+     [
+      70.3757695,
+      40.6493858
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-45",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3749267,
+      40.649063
+     ],
+     [
+      70.3747213,
+      40.649211
+     ],
+     [
+      70.3750059,
+      40.6494468
+     ],
+     [
+      70.3753283,
+      40.6496975
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-46",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3749261,
+      40.6490571
+     ],
+     [
+      70.3752265,
+      40.649291
+     ],
+     [
+      70.3755534,
+      40.6495386
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-47",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3747193,
+      40.6492162
+     ],
+     [
+      70.3745071,
+      40.649379
+     ],
+     [
+      70.3747895,
+      40.6496061
+     ],
+     [
+      70.375108,
+      40.6498468
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-48",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3756582,
+      40.6489769
+     ],
+     [
+      70.3747929,
+      40.6496089
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-49",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3764184,
+      40.6489144
+     ],
+     [
+      70.3757695,
+      40.6493858
+     ],
+     [
+      70.3751096,
+      40.6498482
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-50",
+   "kind": "fence",
+   "height": 1.1,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.376006,
+      40.6478687
+     ],
+     [
+      70.3759314,
+      40.6479193
+     ],
+     [
+      70.3760302,
+      40.6480007
+     ],
+     [
+      70.3761049,
+      40.6479501
+     ],
+     [
+      70.376006,
+      40.6478687
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-51",
+   "kind": "fence",
+   "height": 1.1,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3751327,
+      40.6482741
+     ],
+     [
+      70.3749421,
+      40.6484033
+     ],
+     [
+      70.3750502,
+      40.6484923
+     ],
+     [
+      70.3752409,
+      40.6483631
+     ],
+     [
+      70.3751327,
+      40.6482741
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-52",
+   "kind": "fence",
+   "height": 1.1,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3755358,
+      40.6482888
+     ],
+     [
+      70.3754998,
+      40.6483132
+     ],
+     [
+      70.3756012,
+      40.6483967
+     ],
+     [
+      70.3756372,
+      40.6483723
+     ],
+     [
+      70.3755358,
+      40.6482888
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-53",
+   "kind": "fence",
+   "height": 1.1,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3747148,
+      40.6489492
+     ],
+     [
+      70.3746671,
+      40.6489815
+     ],
+     [
+      70.3747482,
+      40.6490483
+     ],
+     [
+      70.3747958,
+      40.649016
+     ],
+     [
+      70.3747148,
+      40.6489492
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-54",
+   "kind": "fence",
+   "height": 1.1,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3746248,
+      40.6490101
+     ],
+     [
+      70.3745484,
+      40.6490619
+     ],
+     [
+      70.3746337,
+      40.6491322
+     ],
+     [
+      70.3747101,
+      40.6490804
+     ],
+     [
+      70.3746248,
+      40.6490101
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-55",
+   "kind": "fence",
+   "height": 1.1,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3745598,
+      40.6490808
+     ],
+     [
+      70.374478,
+      40.6491362
+     ],
+     [
+      70.374543,
+      40.6491898
+     ],
+     [
+      70.3746249,
+      40.6491344
+     ],
+     [
+      70.3745598,
+      40.6490808
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-56",
+   "kind": "fence",
+   "height": 1.1,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3760975,
+      40.6482087
+     ],
+     [
+      70.3760139,
+      40.6482654
+     ],
+     [
+      70.3760561,
+      40.6483002
+     ],
+     [
+      70.3761398,
+      40.6482435
+     ],
+     [
+      70.3760975,
+      40.6482087
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-57",
+   "kind": "fence",
+   "height": 1.1,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3765603,
+      40.6485926
+     ],
+     [
+      70.3765019,
+      40.6486322
+     ],
+     [
+      70.3765973,
+      40.6487108
+     ],
+     [
+      70.3766558,
+      40.6486712
+     ],
+     [
+      70.3765603,
+      40.6485926
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-58",
+   "kind": "fence",
+   "height": 1.1,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3750056,
+      40.648993
+     ],
+     [
+      70.374931,
+      40.6490436
+     ],
+     [
+      70.3750391,
+      40.6491326
+     ],
+     [
+      70.3751138,
+      40.649082
+     ],
+     [
+      70.3750056,
+      40.648993
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-59",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3763754,
+      40.6490555
+     ],
+     [
+      70.3760287,
+      40.6492868
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-60",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3765149,
+      40.6491058
+     ],
+     [
+      70.3769864,
+      40.649524
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-61",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3765593,
+      40.649159
+     ],
+     [
+      70.3760583,
+      40.6494486
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-62",
+   "kind": "fence",
+   "height": 1.6,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3766491,
+      40.6492393
+     ],
+     [
+      70.3769755,
+      40.6495312
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-63",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3763686,
+      40.6492862
+     ],
+     [
+      70.3767933,
+      40.6496592
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-64",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3760497,
+      40.6494544
+     ],
+     [
+      70.3764942,
+      40.6498587
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-65",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3758981,
+      40.6493899
+     ],
+     [
+      70.3751604,
+      40.6499043
+     ],
+     [
+      70.3757969,
+      40.6504768
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-66",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3759836,
+      40.6494156
+     ],
+     [
+      70.3763139,
+      40.6497177
+     ],
+     [
+      70.3761663,
+      40.6498226
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-67",
+   "kind": "fence",
+   "height": 1,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3795096,
+      40.6478152
+     ],
+     [
+      70.3793606,
+      40.6479019
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-fence-68",
+   "kind": "fence",
+   "height": 1,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3791251,
+      40.6480973
+     ],
+     [
+      70.3791631,
+      40.6482057
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-1",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.375739,
+     40.6475129
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-2",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3757831,
+     40.6475503
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-3",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3758219,
+     40.6475808
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-4",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3758613,
+     40.6476134
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-5",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759043,
+     40.6476507
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-6",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3756903,
+     40.6475474
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-7",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3757349,
+     40.6475813
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-8",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3757703,
+     40.6476127
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-9",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3758169,
+     40.6476455
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-10",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3758578,
+     40.6476819
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-11",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3756508,
+     40.6475773
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-12",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3756839,
+     40.6476106
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-13",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3757323,
+     40.6476445
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-14",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3757699,
+     40.6476803
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-15",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3758134,
+     40.6477137
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-16",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3755975,
+     40.6476079
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-17",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3756408,
+     40.6476438
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-18",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3756836,
+     40.6476782
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-19",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3757256,
+     40.6477077
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-20",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3757635,
+     40.6477408
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-21",
+   "kind": "tree",
+   "height": 3.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760035,
+     40.6477255
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-22",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760391,
+     40.6477594
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-23",
+   "kind": "tree",
+   "height": 3.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760684,
+     40.6477878
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-24",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761107,
+     40.647814
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-25",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761378,
+     40.6478463
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-26",
+   "kind": "tree",
+   "height": 4.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761773,
+     40.6478716
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-27",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762109,
+     40.6479024
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-28",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3745175,
+     40.6484799
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-29",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3745698,
+     40.6485204
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-30",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3746059,
+     40.6485557
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-31",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3744776,
+     40.6485027
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-32",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3745222,
+     40.6485424
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-33",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3745723,
+     40.6485837
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-34",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3744454,
+     40.6485334
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-35",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3744894,
+     40.6485725
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-36",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3745404,
+     40.6486106
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-37",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3739485,
+     40.648692
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-38",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3739803,
+     40.6487243
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-39",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3740278,
+     40.6487576
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-40",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3740684,
+     40.6487913
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-41",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3741062,
+     40.6488245
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-42",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3741423,
+     40.6488566
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-43",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3741836,
+     40.64889
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-44",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3739045,
+     40.6487229
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-45",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3739453,
+     40.648755
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-46",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3739881,
+     40.6487832
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-47",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3740219,
+     40.6488169
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-48",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3740688,
+     40.6488528
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-49",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3741025,
+     40.648886
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-50",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3741468,
+     40.6489143
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-51",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.373868,
+     40.6487441
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-52",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.373904,
+     40.6487824
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-53",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3739402,
+     40.6488113
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-54",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3739817,
+     40.648844
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-55",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3740275,
+     40.6488789
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-56",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3740686,
+     40.6489111
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-57",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.374102,
+     40.6489438
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-58",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3747032,
+     40.6486424
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-59",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3747382,
+     40.6486746
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-60",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3747772,
+     40.648707
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-61",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3748167,
+     40.6487334
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-62",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3746593,
+     40.6486755
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-63",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3746915,
+     40.6487037
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-64",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.374729,
+     40.6487337
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-65",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3747654,
+     40.6487648
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-66",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3746184,
+     40.6487055
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-67",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3746497,
+     40.6487354
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-68",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3746927,
+     40.6487621
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-69",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.374727,
+     40.6487952
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-70",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3745728,
+     40.6487348
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-71",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3746087,
+     40.6487618
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-72",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3746426,
+     40.6487948
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-73",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3746804,
+     40.6488219
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-74",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3744107,
+     40.6488773
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-75",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3744449,
+     40.6489057
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-76",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.374479,
+     40.6489283
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-77",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3745115,
+     40.6489558
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-78",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3743784,
+     40.6489036
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-79",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3744064,
+     40.6489254
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-80",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.374436,
+     40.6489576
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-81",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3744694,
+     40.6489831
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-82",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.374785,
+     40.6483802
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-83",
+   "kind": "tree",
+   "height": 1.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3748318,
+     40.6484182
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-84",
+   "kind": "tree",
+   "height": 1.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3747282,
+     40.6484196
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-85",
+   "kind": "tree",
+   "height": 1.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3747766,
+     40.6484545
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-86",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3746738,
+     40.6484603
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-87",
+   "kind": "tree",
+   "height": 1.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3747143,
+     40.6484964
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-88",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.376724,
+     40.6479595
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-89",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767623,
+     40.6479912
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-90",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767957,
+     40.6480244
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-91",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768339,
+     40.6480523
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-92",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766755,
+     40.6479918
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-93",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767194,
+     40.64802
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-94",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767526,
+     40.6480549
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-95",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767867,
+     40.6480838
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-96",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766387,
+     40.6480213
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-97",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766739,
+     40.6480502
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-98",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767137,
+     40.6480797
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-99",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767474,
+     40.6481115
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-100",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3765958,
+     40.6480525
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-101",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766378,
+     40.6480795
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-102",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766652,
+     40.6481083
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-103",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767025,
+     40.6481407
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-104",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760539,
+     40.6483636
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-105",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760921,
+     40.6483865
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-106",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761237,
+     40.6484132
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-107",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761512,
+     40.6484426
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-108",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761836,
+     40.6484679
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-109",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762128,
+     40.6484881
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-110",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760227,
+     40.6483912
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-111",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760536,
+     40.6484148
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-112",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.376083,
+     40.6484397
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-113",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761136,
+     40.6484693
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-114",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761436,
+     40.6484887
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-115",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761719,
+     40.6485186
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-116",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760731,
+     40.6484921
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-117",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761033,
+     40.6485217
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-118",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761361,
+     40.6485451
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-119",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760354,
+     40.6485209
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-120",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760681,
+     40.6485432
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-121",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760983,
+     40.6485715
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-122",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774813,
+     40.6478043
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-123",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.37752,
+     40.6478368
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-124",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774424,
+     40.6478344
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-125",
+   "kind": "tree",
+   "height": 4.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774704,
+     40.6478648
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-126",
+   "kind": "tree",
+   "height": 4.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773987,
+     40.6478621
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-127",
+   "kind": "tree",
+   "height": 4.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774306,
+     40.647892
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-128",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773586,
+     40.6478877
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-129",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773881,
+     40.6479211
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-130",
+   "kind": "tree",
+   "height": 4.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773152,
+     40.6479183
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-131",
+   "kind": "tree",
+   "height": 4.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773523,
+     40.6479452
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-132",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772728,
+     40.6479483
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-133",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377314,
+     40.6479738
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-134",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772303,
+     40.6479738
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-135",
+   "kind": "tree",
+   "height": 5.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772715,
+     40.6480053
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-136",
+   "kind": "tree",
+   "height": 4.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771932,
+     40.6480029
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-137",
+   "kind": "tree",
+   "height": 4.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772306,
+     40.6480335
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-138",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771545,
+     40.6480272
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-139",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377191,
+     40.6480567
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-140",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.37711,
+     40.648054
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-141",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771474,
+     40.648085
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-142",
+   "kind": "tree",
+   "height": 4.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770716,
+     40.6480847
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-143",
+   "kind": "tree",
+   "height": 4.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771079,
+     40.648114
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-144",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773594,
+     40.648034
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-145",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773963,
+     40.6480645
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-146",
+   "kind": "tree",
+   "height": 5.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774274,
+     40.6480945
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-147",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774653,
+     40.6481179
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-148",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773228,
+     40.6480588
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-149",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773572,
+     40.6480872
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-150",
+   "kind": "tree",
+   "height": 4.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773962,
+     40.6481132
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-151",
+   "kind": "tree",
+   "height": 5.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377429,
+     40.6481421
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-152",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3769122,
+     40.6480916
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-153",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3769397,
+     40.6481197
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-154",
+   "kind": "tree",
+   "height": 5.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3769772,
+     40.6481467
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-155",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768727,
+     40.6481185
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-156",
+   "kind": "tree",
+   "height": 5.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3769069,
+     40.6481433
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-157",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3769457,
+     40.648174
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-158",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768348,
+     40.6481419
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-159",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768725,
+     40.6481732
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-160",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3769041,
+     40.6481955
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-161",
+   "kind": "tree",
+   "height": 5.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768015,
+     40.6481688
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-162",
+   "kind": "tree",
+   "height": 5.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768321,
+     40.6481962
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-163",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768679,
+     40.6482269
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-164",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.376767,
+     40.6481917
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-165",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767982,
+     40.6482175
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-166",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768271,
+     40.6482474
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-167",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770535,
+     40.648219
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-168",
+   "kind": "tree",
+   "height": 4.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770853,
+     40.6482421
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-169",
+   "kind": "tree",
+   "height": 5.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771191,
+     40.6482706
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-170",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771505,
+     40.6482991
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-171",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771879,
+     40.6483263
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-172",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770173,
+     40.6482404
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-173",
+   "kind": "tree",
+   "height": 4.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770509,
+     40.6482706
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-174",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770821,
+     40.6482952
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-175",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377115,
+     40.6483247
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-176",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771513,
+     40.6483507
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-177",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770472,
+     40.6483221
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-178",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770813,
+     40.6483483
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-179",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771106,
+     40.6483724
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-180",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767222,
+     40.6482676
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-181",
+   "kind": "tree",
+   "height": 3.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767526,
+     40.6482899
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-182",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767837,
+     40.6483157
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-183",
+   "kind": "tree",
+   "height": 4.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768097,
+     40.6483425
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-184",
+   "kind": "tree",
+   "height": 3.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766491,
+     40.6483152
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-185",
+   "kind": "tree",
+   "height": 3.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766729,
+     40.6483397
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-186",
+   "kind": "tree",
+   "height": 3.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767034,
+     40.6483661
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-187",
+   "kind": "tree",
+   "height": 4.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766132,
+     40.6483419
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-188",
+   "kind": "tree",
+   "height": 4.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.376638,
+     40.6483644
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-189",
+   "kind": "tree",
+   "height": 4.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766662,
+     40.6483887
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-190",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3765725,
+     40.6483656
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-191",
+   "kind": "tree",
+   "height": 4.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766027,
+     40.6483882
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-192",
+   "kind": "tree",
+   "height": 3.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766341,
+     40.6484109
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-193",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3754161,
+     40.6487464
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-194",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3754524,
+     40.6487768
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-195",
+   "kind": "tree",
+   "height": 4.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3754891,
+     40.648804
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-196",
+   "kind": "tree",
+   "height": 4.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3755224,
+     40.6488308
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-197",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3755567,
+     40.6488566
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-198",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3755919,
+     40.6488875
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-199",
+   "kind": "tree",
+   "height": 4.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3756228,
+     40.6489171
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-200",
+   "kind": "tree",
+   "height": 4.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759283,
+     40.6488761
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-201",
+   "kind": "tree",
+   "height": 4.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759622,
+     40.6489049
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-202",
+   "kind": "tree",
+   "height": 4.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759917,
+     40.6489328
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-203",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760266,
+     40.6489568
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-204",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760625,
+     40.6489894
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-205",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760957,
+     40.6490146
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-206",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3758887,
+     40.648902
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-207",
+   "kind": "tree",
+   "height": 4.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.375928,
+     40.64893
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-208",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759557,
+     40.6489555
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-209",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759945,
+     40.6489863
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-210",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760219,
+     40.6490131
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-211",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760566,
+     40.6490413
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-212",
+   "kind": "tree",
+   "height": 4.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3758539,
+     40.6489298
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-213",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3758898,
+     40.6489553
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-214",
+   "kind": "tree",
+   "height": 4.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759213,
+     40.6489855
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-215",
+   "kind": "tree",
+   "height": 3.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759493,
+     40.6490093
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-216",
+   "kind": "tree",
+   "height": 3.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759865,
+     40.6490351
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-217",
+   "kind": "tree",
+   "height": 3.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760198,
+     40.6490622
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-218",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3752499,
+     40.6490695
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-219",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3752959,
+     40.6491051
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-220",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3753339,
+     40.6491432
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-221",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3751831,
+     40.6491112
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-222",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3752333,
+     40.6491508
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-223",
+   "kind": "tree",
+   "height": 2.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.375277,
+     40.6491848
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-224",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.378034,
+     40.6479614
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-225",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780846,
+     40.6479975
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-226",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781289,
+     40.648036
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-227",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781656,
+     40.6480779
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-228",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782083,
+     40.6481098
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-229",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.378254,
+     40.6481534
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-230",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782938,
+     40.6481851
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-231",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3783377,
+     40.6482249
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-232",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3783782,
+     40.6482602
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-233",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3784236,
+     40.648305
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-234",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3784647,
+     40.648337
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-235",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779883,
+     40.6479978
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-236",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780398,
+     40.6480322
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-237",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780763,
+     40.6480658
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-238",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781235,
+     40.6481072
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-239",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781583,
+     40.6481451
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-240",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782072,
+     40.6481819
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-241",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.378243,
+     40.6482232
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-242",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782888,
+     40.6482615
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-243",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3783233,
+     40.6482967
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-244",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3783668,
+     40.6483356
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-245",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3784155,
+     40.6483739
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-246",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779431,
+     40.6480238
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-247",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779853,
+     40.6480624
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-248",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780309,
+     40.6481032
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-249",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780682,
+     40.6481449
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-250",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781076,
+     40.6481761
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-251",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.378158,
+     40.6482157
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-252",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781943,
+     40.6482561
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-253",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782442,
+     40.6482921
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-254",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782793,
+     40.6483345
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-255",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3783208,
+     40.6483692
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-256",
+   "kind": "tree",
+   "height": 2.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3783622,
+     40.6484031
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-257",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778905,
+     40.6480567
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-258",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779328,
+     40.6480962
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-259",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779812,
+     40.6481375
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-260",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780159,
+     40.6481729
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-261",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780631,
+     40.6482138
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-262",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781097,
+     40.6482509
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-263",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.378145,
+     40.6482875
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-264",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781834,
+     40.6483239
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-265",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782271,
+     40.6483614
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-266",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.378272,
+     40.6484008
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-267",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3783187,
+     40.6484413
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-268",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778436,
+     40.6480904
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-269",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778821,
+     40.6481311
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-270",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377933,
+     40.6481688
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-271",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779749,
+     40.6482072
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-272",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780117,
+     40.6482429
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-273",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780512,
+     40.6482858
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-274",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780962,
+     40.6483247
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-275",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.378135,
+     40.6483565
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-276",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781785,
+     40.6483954
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-277",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782218,
+     40.6484351
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-278",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782683,
+     40.6484728
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-279",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3777955,
+     40.6481233
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-280",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778303,
+     40.6481646
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-281",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778809,
+     40.6482035
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-282",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779176,
+     40.648244
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-283",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377966,
+     40.6482789
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-284",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780078,
+     40.6483188
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-285",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780501,
+     40.6483554
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-286",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780906,
+     40.6483908
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-287",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781328,
+     40.6484308
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-288",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781763,
+     40.6484669
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-289",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782186,
+     40.648502
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-290",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3777448,
+     40.6481611
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-291",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3777869,
+     40.6481995
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-292",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778337,
+     40.648236
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-293",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778668,
+     40.6482756
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-294",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779073,
+     40.6483098
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-295",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779538,
+     40.6483449
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-296",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779971,
+     40.6483851
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-297",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780439,
+     40.6484268
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-298",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780861,
+     40.6484613
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-299",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781309,
+     40.6485007
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-300",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781672,
+     40.6485425
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-301",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3776934,
+     40.6481974
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-302",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377731,
+     40.6482321
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-303",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3777797,
+     40.6482708
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-304",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778253,
+     40.6483074
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-305",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779529,
+     40.6484193
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-306",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779874,
+     40.6484614
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-307",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780335,
+     40.6484915
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-308",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780698,
+     40.648532
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-309",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781103,
+     40.6485706
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-310",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773952,
+     40.6485885
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-311",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774412,
+     40.6486316
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-312",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774949,
+     40.6486818
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-313",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377538,
+     40.6487206
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-314",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3775856,
+     40.6487643
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-315",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3776379,
+     40.6488126
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-316",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773389,
+     40.6486259
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-317",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773852,
+     40.6486667
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-318",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774422,
+     40.6487127
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-319",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774855,
+     40.6487538
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-320",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3775426,
+     40.6487993
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-321",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3775851,
+     40.648842
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-322",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772913,
+     40.648654
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-323",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773461,
+     40.6487012
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-324",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773922,
+     40.6487459
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-325",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774397,
+     40.648795
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-326",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.37749,
+     40.6488338
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-327",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377542,
+     40.6488763
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-328",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772404,
+     40.6486911
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-329",
+   "kind": "tree",
+   "height": 2.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772923,
+     40.648732
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-330",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377336,
+     40.6487806
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-331",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773825,
+     40.6488223
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-332",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774379,
+     40.6488684
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-333",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774926,
+     40.6489138
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-334",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771867,
+     40.6487254
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-335",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772372,
+     40.6487707
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-336",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772915,
+     40.6488163
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-337",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773388,
+     40.6488554
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-338",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773936,
+     40.6489013
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-339",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774346,
+     40.648945
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-340",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771393,
+     40.6487541
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-341",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771867,
+     40.6488039
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-342",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772471,
+     40.6488474
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-343",
+   "kind": "tree",
+   "height": 2.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772884,
+     40.6488908
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-344",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773363,
+     40.6489363
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-345",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773933,
+     40.6489789
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-346",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377092,
+     40.6487886
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-347",
+   "kind": "tree",
+   "height": 2.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771352,
+     40.648836
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-348",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771933,
+     40.6488826
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-349",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377237,
+     40.6489201
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-350",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772832,
+     40.6489688
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-351",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773371,
+     40.6490127
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-352",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770414,
+     40.6488249
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-353",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770878,
+     40.6488721
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-354",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771383,
+     40.6489167
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-355",
+   "kind": "tree",
+   "height": 2.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771862,
+     40.6489546
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-356",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772328,
+     40.6490018
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-357",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772832,
+     40.6490439
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-358",
+   "kind": "tree",
+   "height": 1.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774846,
+     40.6489829
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-359",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3775325,
+     40.649024
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-360",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3775824,
+     40.6490607
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-361",
+   "kind": "tree",
+   "height": 1.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774376,
+     40.6490195
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-362",
+   "kind": "tree",
+   "height": 2.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774813,
+     40.6490614
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-363",
+   "kind": "tree",
+   "height": 1.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3775278,
+     40.6490925
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-364",
+   "kind": "tree",
+   "height": 1.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773873,
+     40.6490566
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-365",
+   "kind": "tree",
+   "height": 2.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774318,
+     40.6490883
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-366",
+   "kind": "tree",
+   "height": 1.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774682,
+     40.6491325
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-367",
+   "kind": "tree",
+   "height": 2.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773335,
+     40.6490875
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-368",
+   "kind": "tree",
+   "height": 1.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773834,
+     40.6491292
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-369",
+   "kind": "tree",
+   "height": 1.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774241,
+     40.6491695
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-370",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771646,
+     40.648636
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-371",
+   "kind": "tree",
+   "height": 4.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771958,
+     40.648664
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-372",
+   "kind": "tree",
+   "height": 4.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772531,
+     40.6487137
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-373",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771347,
+     40.6486601
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-374",
+   "kind": "tree",
+   "height": 4.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771591,
+     40.6486859
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-375",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772206,
+     40.6487372
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-376",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770999,
+     40.6486785
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-377",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771332,
+     40.6487062
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-378",
+   "kind": "tree",
+   "height": 4.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771823,
+     40.6487561
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-379",
+   "kind": "tree",
+   "height": 5.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3763572,
+     40.6499933
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-380",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3763838,
+     40.6500216
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-381",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3764089,
+     40.6500428
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-382",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.376441,
+     40.6500669
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-383",
+   "kind": "tree",
+   "height": 5.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3764672,
+     40.6500975
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-384",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.376324,
+     40.6500147
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-385",
+   "kind": "tree",
+   "height": 5.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3763473,
+     40.6500416
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-386",
+   "kind": "tree",
+   "height": 6.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3763817,
+     40.6500653
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-387",
+   "kind": "tree",
+   "height": 5.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3764094,
+     40.6500924
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-388",
+   "kind": "tree",
+   "height": 5.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3764346,
+     40.650117
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-389",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762915,
+     40.6500377
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-390",
+   "kind": "tree",
+   "height": 6.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3763197,
+     40.6500626
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-391",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3763492,
+     40.6500892
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-392",
+   "kind": "tree",
+   "height": 5.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.376375,
+     40.6501137
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-393",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3764053,
+     40.6501399
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-394",
+   "kind": "tree",
+   "height": 6.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762544,
+     40.6500608
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-395",
+   "kind": "tree",
+   "height": 5.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762832,
+     40.650088
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-396",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3763116,
+     40.6501121
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-397",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.376341,
+     40.6501327
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-398",
+   "kind": "tree",
+   "height": 5.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3763733,
+     40.650162
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-399",
+   "kind": "tree",
+   "height": 5.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762245,
+     40.650081
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-400",
+   "kind": "tree",
+   "height": 5.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762509,
+     40.6501052
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-401",
+   "kind": "tree",
+   "height": 6.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762794,
+     40.6501351
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-402",
+   "kind": "tree",
+   "height": 6.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.37631,
+     40.6501575
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-403",
+   "kind": "tree",
+   "height": 6.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.376336,
+     40.6501849
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-404",
+   "kind": "tree",
+   "height": 5.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761863,
+     40.6501026
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-405",
+   "kind": "tree",
+   "height": 5.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762159,
+     40.6501288
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-406",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762449,
+     40.650153
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-407",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762777,
+     40.6501819
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-408",
+   "kind": "tree",
+   "height": 6.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3763022,
+     40.6502064
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-409",
+   "kind": "tree",
+   "height": 5.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761583,
+     40.6501263
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-410",
+   "kind": "tree",
+   "height": 5.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761829,
+     40.6501541
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-411",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762151,
+     40.6501776
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-412",
+   "kind": "tree",
+   "height": 6.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762426,
+     40.6502051
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-413",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762665,
+     40.6502295
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-414",
+   "kind": "tree",
+   "height": 5.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761211,
+     40.6501457
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-415",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761497,
+     40.6501766
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-416",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761787,
+     40.6502024
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-417",
+   "kind": "tree",
+   "height": 4.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762106,
+     40.6502244
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-418",
+   "kind": "tree",
+   "height": 6.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762342,
+     40.6502502
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-419",
+   "kind": "tree",
+   "height": 5.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.376088,
+     40.6501732
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-420",
+   "kind": "tree",
+   "height": 6.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761181,
+     40.6501968
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-421",
+   "kind": "tree",
+   "height": 6.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761442,
+     40.6502216
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-422",
+   "kind": "tree",
+   "height": 6.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761731,
+     40.6502487
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-423",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3762023,
+     40.6502709
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-424",
+   "kind": "tree",
+   "height": 4.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760599,
+     40.6501933
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-425",
+   "kind": "tree",
+   "height": 5.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760887,
+     40.6502187
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-426",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761122,
+     40.650243
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-427",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761432,
+     40.6502673
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-428",
+   "kind": "tree",
+   "height": 5.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761717,
+     40.6502969
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-429",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760209,
+     40.6502153
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-430",
+   "kind": "tree",
+   "height": 5.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760513,
+     40.6502396
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-431",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760837,
+     40.6502664
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-432",
+   "kind": "tree",
+   "height": 5.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761051,
+     40.6502905
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-433",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761381,
+     40.6503157
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-434",
+   "kind": "tree",
+   "height": 5.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759865,
+     40.6502358
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-435",
+   "kind": "tree",
+   "height": 5.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760201,
+     40.6502629
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-436",
+   "kind": "tree",
+   "height": 5.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760441,
+     40.6502871
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-437",
+   "kind": "tree",
+   "height": 6.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760776,
+     40.6503133
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-438",
+   "kind": "tree",
+   "height": 6.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3761054,
+     40.6503383
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-439",
+   "kind": "tree",
+   "height": 5.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.375956,
+     40.650259
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-440",
+   "kind": "tree",
+   "height": 6.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759851,
+     40.6502817
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-441",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760149,
+     40.6503096
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-442",
+   "kind": "tree",
+   "height": 5.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760413,
+     40.650334
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-443",
+   "kind": "tree",
+   "height": 5.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760706,
+     40.6503619
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-444",
+   "kind": "tree",
+   "height": 5.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759183,
+     40.6502816
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-445",
+   "kind": "tree",
+   "height": 5.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759544,
+     40.6503082
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-446",
+   "kind": "tree",
+   "height": 6.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759825,
+     40.6503335
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-447",
+   "kind": "tree",
+   "height": 4.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760098,
+     40.6503553
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-448",
+   "kind": "tree",
+   "height": 5.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760356,
+     40.650382
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-449",
+   "kind": "tree",
+   "height": 5.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3758914,
+     40.6503012
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-450",
+   "kind": "tree",
+   "height": 5.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759189,
+     40.6503286
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-451",
+   "kind": "tree",
+   "height": 5.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759465,
+     40.6503562
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-452",
+   "kind": "tree",
+   "height": 6.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3759742,
+     40.6503811
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-453",
+   "kind": "tree",
+   "height": 6.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3760081,
+     40.6504055
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-454",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3792563,
+     40.6478932
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-455",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3792843,
+     40.6479141
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-456",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3793063,
+     40.6479375
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-457",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3792228,
+     40.647914
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-458",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3792518,
+     40.6479351
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-459",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3792767,
+     40.6479581
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-460",
+   "kind": "tree",
+   "height": 3.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3791898,
+     40.6479376
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-461",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3792156,
+     40.6479562
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-462",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3792415,
+     40.6479799
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-463",
+   "kind": "tree",
+   "height": 3.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3791341,
+     40.647999
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-464",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3791629,
+     40.6480283
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-465",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3790971,
+     40.6480183
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-466",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3791311,
+     40.6480484
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-467",
+   "kind": "tree",
+   "height": 3.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3790666,
+     40.6480402
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-468",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3791024,
+     40.6480705
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-469",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3790319,
+     40.6480608
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-470",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3790677,
+     40.6480913
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-471",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3787345,
+     40.6484668
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-472",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3787683,
+     40.6485014
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-473",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.378679,
+     40.6485048
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-474",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3787149,
+     40.6485395
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-475",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3786232,
+     40.6485392
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-476",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3786644,
+     40.6485736
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-477",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3785709,
+     40.6485782
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-478",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3786061,
+     40.6486095
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-479",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3785185,
+     40.6486112
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-480",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3785589,
+     40.648641
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-481",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3784647,
+     40.6486467
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-482",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3785017,
+     40.6486808
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-483",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.378406,
+     40.6486841
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-484",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3784514,
+     40.6487143
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-485",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.378361,
+     40.6487215
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-486",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3783899,
+     40.6487542
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-487",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3783092,
+     40.6487551
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-488",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3783362,
+     40.6487886
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-489",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782527,
+     40.6487883
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-490",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782937,
+     40.6488242
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-491",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781996,
+     40.6488287
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-492",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3782371,
+     40.6488589
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-493",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781421,
+     40.6488639
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-494",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781849,
+     40.648896
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-495",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780909,
+     40.6488962
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-496",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3781315,
+     40.6489335
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-497",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780349,
+     40.6489335
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-498",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780722,
+     40.6489722
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-499",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779856,
+     40.6489691
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-500",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3780186,
+     40.6490057
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-501",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779297,
+     40.6490048
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-502",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779605,
+     40.6490427
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-503",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778686,
+     40.6490455
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-504",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3779084,
+     40.649075
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-505",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778245,
+     40.6490784
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-506",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778584,
+     40.6491092
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-507",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3777669,
+     40.6491163
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-508",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3778076,
+     40.649149
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-509",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3777126,
+     40.6491556
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-510",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3777468,
+     40.6491829
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-511",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3776603,
+     40.6491863
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-512",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377698,
+     40.6492168
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-513",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3776021,
+     40.6492249
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-514",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377637,
+     40.6492557
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-515",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3775531,
+     40.6492576
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-516",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3775875,
+     40.6492958
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-517",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774918,
+     40.6492964
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-518",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3775307,
+     40.6493278
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-519",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774384,
+     40.6493328
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-520",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774791,
+     40.6493651
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-521",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773825,
+     40.6493684
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-522",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3774213,
+     40.649399
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-523",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773302,
+     40.6494024
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-524",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773747,
+     40.6494325
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-525",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772761,
+     40.6494381
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-526",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3773147,
+     40.6494755
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-527",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772293,
+     40.6494735
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-528",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772638,
+     40.6495101
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-529",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771697,
+     40.6495089
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-530",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3772113,
+     40.6495419
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-531",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.37712,
+     40.649543
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-532",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771611,
+     40.6495783
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-533",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3770652,
+     40.6495795
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-534",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3771036,
+     40.6496152
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-535",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.37701,
+     40.6496195
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-536",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.377046,
+     40.6496485
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-537",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3769591,
+     40.6496518
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-538",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.376991,
+     40.6496891
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-539",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3769074,
+     40.6496897
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-540",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3769427,
+     40.6497199
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-541",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768458,
+     40.6497272
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-542",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768898,
+     40.6497566
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-543",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768017,
+     40.6497626
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-544",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3768348,
+     40.6497919
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-545",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767398,
+     40.649796
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-546",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767797,
+     40.6498302
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-547",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766851,
+     40.6498332
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-548",
+   "kind": "tree",
+   "height": 3.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3767274,
+     40.6498669
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-549",
+   "kind": "tree",
+   "height": 3.3,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766347,
+     40.6498688
+    ]
+   }
+  },
+  {
+   "id": "cavi-street202-tree-550",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3766728,
+     40.6499058
+    ]
+   }
   }
  ]
 }
