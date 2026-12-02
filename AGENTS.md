@@ -11,8 +11,8 @@ Read this before changing Cavi Maps.
   Never write `fetch('/file.json')`, `new Worker('/x.js')` or `href="/page"` directly —
   wrap the path with `siteUrl('/file.json')` from `lib/site-url.ts`.
   In `public/sw.js` and `public/route-worker.js` resolve paths from the script's own location.
-- When you change anything cached by the service worker, bump the cache name in
-  `public/sw.js` **and** the version in `scripts/build-offline-manifest.mjs` together.
+- The service worker cache is named after the build automatically (`vite.config.ts` writes
+  `version.json`, `scripts/build-offline-manifest.mjs` stamps `dist/sw.js`): nothing to bump by hand.
 - Do not commit `security/`, `dist/` or `node_modules/`.
 - Do not hand-edit generated data in `public/atlas-*` or `public/graph-*.json`;
   regenerate it with the matching script in `scripts/` (see README-RU.md).

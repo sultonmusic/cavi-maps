@@ -180,5 +180,72 @@ html.embed .detail.place-detail[data-slot=sheet-content]{max-height:none;overflo
   :is(body):has(.atlas.place-open) .place-actions>button svg{color:#111!important;stroke:#111!important}
   :is(body):has(.atlas.place-open) .detail.place-detail[data-slot=sheet-content]{bottom:0!important;padding-bottom:env(safe-area-inset-bottom)!important;max-height:42dvh!important;overflow:auto!important}
   :is(body):has(.atlas.place-open) .detail.place-detail :is(h2,p,span,small,summary,div,a,b){color:#000!important}
-  :is(body):has(.atlas.place-open) .place-actions>button.share{flex:0 0 52px!important;width:52px;padding:0!important;justify-content:center}
+  :is(body):has(.atlas.place-open) .place-actions>button.share{flex:0 0 52px!important;width:52px;padding:0!important;display:grid!important;place-items:center}
 }
+
+/* ---- phone: the search stands on top of the map, black text, our own section icons ------------- */
+.search-row{display:contents}
+.search-back{display:none}
+.panel-badge{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#00866a;color:#fff;--nav-hole:#00866a}
+.profile-update{margin:12px 16px 0;display:grid;gap:6px;padding:16px;background:#fff;border:2px solid #00866a;border-radius:16px;color:#000}
+.profile-update strong{font-size:17px}
+.profile-update span{font-size:13px;line-height:1.45}
+.profile-update button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;margin-top:6px;border:0;border-radius:12px;background:#00866a;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.profile-update button:disabled{opacity:.7}
+
+/* black text everywhere a person reads */
+.atlas .search input{color:#000}
+.atlas .search input::placeholder{color:#333}
+.atlas .search>svg{color:#000}
+.atlas .categories button:not([aria-pressed=true]),.atlas .city-trigger,.atlas .city-trigger svg{color:#000}
+.atlas .results :is(h2,p,li,strong,small,b,span:not(.place-icon)),.atlas .results-title :is(strong,span){color:#000}
+.tab-panel :is(h2,p){color:#000}
+.profile-sheet :is(.profile-top,h2,h3,strong,small,b,.profile-note,.profile-hint,.profile-empty,.profile-footer,.profile-label,.profile-item,.profile-item-main,.profile-select),
+.profile-sheet .profile-stat span,.profile-sheet .profile-modes button:not([aria-pressed=true]){color:#000}
+.profile-sheet :is(.profile-danger,.profile-danger strong,.profile-danger small){color:#b3261e}
+.route-planner :is(h2,h3,p,small,strong,b,summary,input,.planner-title){color:#000}
+
+@media(max-width:760px){
+  /* bottom menu */
+  .bottom-nav button,.bottom-nav button.active{color:#000;font-size:12px;font-weight:600;gap:3px}
+  .bottom-nav button.active{font-weight:800}
+  .bottom-nav .nav-icon{position:relative;display:grid;place-items:center;width:58px;height:30px;border-radius:15px;transition:background .2s}
+  .bottom-nav button.active .nav-icon{background:#00866a;color:#fff;--nav-hole:#00866a}
+  .bottom-nav button svg,.bottom-nav button.active svg{stroke-width:2}
+  .nav-dot{position:absolute;top:1px;right:12px;width:10px;height:10px;border-radius:50%;background:#e0453a;border:2px solid #fff}
+
+  /* the search: a card on top of the map; opened, it covers the screen with the list */
+  .atlas.atlas .explorer{top:0;bottom:auto;height:100%;transform:none;transition:none;border-radius:0;box-shadow:none;background:#fff;padding-top:env(safe-area-inset-top)}
+  .atlas.atlas .sheet-grip{display:none}
+  .atlas.atlas.sheet-peek .explorer{transform:none;height:auto;background:transparent;pointer-events:none;overflow:visible}
+  .atlas.atlas.sheet-peek .search-area{background:transparent;border:0;pointer-events:none}
+  .atlas.atlas .search-area{padding:12px 12px 8px}
+  .atlas.sheet-peek :is(.search,.categories){pointer-events:auto}
+  .atlas .search-row{display:flex;align-items:center;gap:4px}
+  .atlas .search-row .search{flex:1;min-width:0;margin:0}
+  .atlas .search-back{display:grid;place-items:center;width:42px;height:52px;margin-left:-6px;flex-shrink:0;border:0;background:none;color:#000}
+  .atlas.atlas .search{min-height:52px;border-radius:16px;background:#fff;border:1px solid #e2e2e2}
+  .atlas.atlas.sheet-peek .search{border-color:transparent;box-shadow:0 3px 16px #00000029}
+  .atlas.atlas .categories{margin-top:8px}
+  .atlas.atlas.sheet-peek .categories{margin:8px -12px 0;padding:0 12px 8px}
+  .atlas .categories button:not([aria-pressed=true]){background:#fff;border-color:#e2e2e2}
+  .atlas.atlas.sheet-peek .categories button{box-shadow:0 2px 8px #0000001f;border-color:transparent}
+  .atlas.atlas.sheet-peek :is(.brand-eyebrow,.city-row,.results-title,.results,footer){display:none}
+  .atlas.atlas:is(.tab-route,.tab-nav,.tab-profile,.route-planning,.is-navigating) .explorer{visibility:hidden}
+  .atlas.atlas .map-controls{top:calc(136px + env(safe-area-inset-top,0px));bottom:auto}
+  .atlas.atlas:is(.tab-route,.tab-nav,.place-open) .map-controls{top:calc(76px + env(safe-area-inset-top,0px))}
+  .atlas.atlas .pick-banner.home-pick,.atlas.atlas.sheet-peek .error{top:calc(136px + env(safe-area-inset-top,0px));bottom:auto}
+  .atlas.atlas .maplibregl-ctrl-bottom-right{bottom:10px}
+  .tab-panel{border-radius:20px;box-shadow:0 8px 32px #00000026}
+  .tab-panel h2{font-size:21px}
+  .tab-panel button{justify-content:center;min-height:50px;border-radius:12px;background:#00866a;color:#fff;font-weight:700;font-size:15px}
+}
+/* the travel modes and the planner's buttons read in black too */
+.route-planner.mode-chooser button,.route-planner.mode-chooser button :is(span,small,svg){color:#000}
+.route-planner [data-slot],.route-planner :is(.route-endpoints,.route-variants,.route-details) :is(span,small,label){color:#000}
+@media(max-width:760px){.route-planner.mode-chooser button svg{stroke-width:2}}
+.route-planner .mode-chips button:not([aria-pressed=true]),.route-planner .mode-chips button:not([aria-pressed=true]) :is(span,svg),
+.route-planner .mode-grid button,.route-planner .mode-grid button :is(span,small,svg),
+.route-planner .origin-actions button,.route-planner .origin-actions button :is(span,svg),
+.route-planner .origin-result :is(span,small,strong,b),.route-planner :is(.estimate-note,.planner-status,.cache-status,.destination-name){color:#000}
+.route-planner input::placeholder{color:#333}

@@ -5,7 +5,7 @@
 // Only native <select> and switch buttons are used inside the Sheet: the shadcn Select popup opens
 // at z-index 50, behind the Sheet at 1000.
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
-import {Bike,Bookmark,Briefcase,Building2,Bus,Car,CarTaxiFront,Clock,Download,Footprints,HardDrive,House,Info,LocateFixed,MapPin,MapPinned,Rotate3d,Route,Scooter,Share2,ShieldCheck,Signpost,Smartphone,Trash2,Volume2,X,type LucideIcon} from 'lucide-react';
+import {Bike,Bookmark,RefreshCw,Briefcase,Building2,Bus,Car,CarTaxiFront,Clock,Download,Footprints,HardDrive,House,Info,LocateFixed,MapPin,MapPinned,Rotate3d,Route,Scooter,Share2,ShieldCheck,Signpost,Smartphone,Trash2,Volume2,X,type LucideIcon} from 'lucide-react';
 import {Sheet,SheetContent,SheetHeader,SheetTitle,SheetDescription} from '@/components/ui/sheet';
 import CaviMark from '@/components/cavi-mark';
 import {APP_NAME,APP_BYLINE,APP_VERSION} from '@/lib/brand.mjs';
@@ -17,9 +17,14 @@ import {readPrefs,writePrefs,readVoice,writeVoice,readBuildingDetail,writeBuildi
 import {offlineSupported,offlineStatus,planArea,planGraph,saveUrls,clearSavedMaps,savedAreas,rememberArea,forgetAreas,buildInfo,type OfflineStatus,type SavedArea} from '@/lib/offline-maps';
 import {cityArea,viewArea,formatBytes,type OfflineArea} from '@/lib/offline-areas.mjs';
 import {siteUrl,SITE_ROOT} from '@/lib/site-url';
+import type {Update} from '@/lib/update';
 
 export type LiveState={connected:boolean;ready:boolean;error?:string|null};
 type Props={
+ /** A newer version of the site, and the way to install it. */
+ update:Update;
+ /** Inside the Android app: no «install» row and no admin link. */
+ embedded?:boolean;
  open:boolean;onClose():void;
  /** Ids of the favourites, oldest first (the page's atlas-saved). */
  saved:string[];placeById(id:string):SearchPlace|undefined;
@@ -118,7 +123,7 @@ function CityOptions(){
 
 type Job={id:string;name:string;done:number;total:number};
 
-export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,onRoute,onToggleSaved,onShowFavourites,onPickHome,viewCity,mapCentre,onAbout,live}:Props){
+export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,onRoute,onToggleSaved,onShowFavourites,onPickHome,viewCity,mapCentre,onAbout,live,update,embedded}:Props){
  const snap=useProfile(open),online=useOnline();
  const [supported]=useState(offlineSupported);
  const [status,setStatus]=useState<OfflineStatus|null>(null);
@@ -254,6 +259,8 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
    <SheetHeader className="sr-only"><SheetTitle className="sr-only">Профиль</SheetTitle><SheetDescription className="sr-only">{APP_NAME} {APP_BYLINE}</SheetDescription></SheetHeader>
    <div className="profile-top" aria-hidden="true">Профиль</div>
 
+   {update.available&&<div className="profile-update" role="status"><strong>Доступна новая версия</strong><span>Скачайте обновление: карта сразу перезапустится в новой версии.</span><button type="button" disabled={update.installing} onClick={()=>void update.install()}><Download size={20} aria-hidden="true"/>{update.installing?'Скачиваем…':'Скачать обновление'}</button></div>}
+   {update.failed&&<p className="profile-note" role="alert">{update.failed}</p>}
    <div className="profile-hero">
     <CaviMark size={48}/>
     <div><strong>{APP_NAME}</strong><small>{APP_BYLINE}</small></div>
@@ -351,7 +358,8 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
    </Section>
 
    <Section title="Приложение">
-    {!standalone&&<button type="button" className="profile-item" onClick={()=>void install()}><Smartphone size={20} aria-hidden="true"/><Text title="Установить на телефон" hint={`${APP_NAME} на главном экране, как обычное приложение`}/></button>}
+    {!update.available&&<button type="button" className="profile-item" disabled={update.checking} onClick={()=>void update.check()}><RefreshCw size={20} aria-hidden="true"/><Text title="Проверить обновление" hint={update.checking?'Проверяем…':'Установлена последняя версия'}/></button>}
+    {!standalone&&!embedded&&<button type="button" className="profile-item" onClick={()=>void install()}><Smartphone size={20} aria-hidden="true"/><Text title="Установить на телефон" hint={`${APP_NAME} на главном экране, как обычное приложение`}/></button>}
     <button type="button" className="profile-item" onClick={()=>void share()}><Share2 size={20} aria-hidden="true"/><Text title="Поделиться картой" hint={`Отправить ссылку на ${APP_NAME}`}/></button>
     {appNote&&<p className="profile-hint" role="status">{appNote}</p>}
     <a className="profile-item" href={siteUrl('/gps-help.html')} target="_blank" rel="noreferrer"><LocateFixed size={20} aria-hidden="true"/><Text title="Как включить GPS" hint="Если навигатор не видит местоположение"/></a>
@@ -359,9 +367,9 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
     <a className="profile-item" href={siteUrl('/street-sources.html')} target="_blank" rel="noreferrer"><Signpost size={20} aria-hidden="true"/><Text title="Названия улиц Шайдона" hint="Источники и проектные названия"/></a>
    </Section>
 
-   <Section title="Для администратора">
+   {!embedded&&<Section title="Для администратора">
     <a className="profile-item" href={siteUrl('/admin')}><ShieldCheck size={20} aria-hidden="true"/><Text title="Панель администратора" hint="Управление картой (нужен вход)"/></a>
-   </Section>
+   </Section>}
 
    <p className="profile-footer">
     {APP_NAME} {APP_BYLINE}

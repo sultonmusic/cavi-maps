@@ -6,7 +6,7 @@
  *
  *   node scripts/build-offline-manifest.mjs [dist-folder]
  *
- * Bump `version` together with CACHE_NAME in public/sw.js.
+ * The version is the build number from dist/version.json; dist/sw.js gets it as its cache name.
  */
 import {readdir,writeFile,stat,readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -35,7 +35,13 @@ let bytes=0;
 for(const url of urls){const size=await sizeOf(fileOf(url));if(size===null)throw Error(`Missing core file ${url} in ${root}`);bytes+=size}
 let dataDate=null;
 try{dataDate=JSON.parse(await readFile(fileOf('/atlas-data/index.json'),'utf8')).date??null}catch{}
-const manifest={version:'20261201-cavi33',dataDate,builtAt:new Date().toISOString().slice(0,10),bytes,urls};
+// The build number vite.config.ts put into the page also names the service worker's cache, so every
+// build is a new worker without anyone bumping a number by hand.
+const {build}=JSON.parse(await readFile(fileOf('/version.json'),'utf8'));
+const workerFile=fileOf('/sw.js'),worker=await readFile(workerFile,'utf8');
+if(!/const CACHE_NAME = '[^']+'/.test(worker))throw Error('CACHE_NAME not found in sw.js');
+await writeFile(workerFile,worker.replace(/const CACHE_NAME = '[^']+'/,`const CACHE_NAME = 'atlas-${build}'`));
+const manifest={version:build,dataDate,builtAt:new Date().toISOString().slice(0,10),bytes,urls};
 await writeFile(path.join(root,'offline-manifest.json'),JSON.stringify(manifest));
 
 // Sizes of the files a person can save for a city or for the whole routing graph (lib/offline-maps.ts).

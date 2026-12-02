@@ -1,5 +1,6 @@
 /* Cavi Maps offline cache: app shell, map data and saved routes. No analytics, external requests, or background GPS. */
-const CACHE_NAME = 'atlas-20261201-cavi33';
+// The build rewrites this name in dist/ (scripts/build-offline-manifest.mjs): one cache per build.
+const CACHE_NAME = 'atlas-source';
 const inFlight = new Map();
 // The site root: '/' on Firebase, '/cavi-maps/' on GitHub Pages. Paths below are written from that root.
 const ROOT = new URL('./', self.location.href).pathname;
@@ -50,7 +51,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url), path = sitePath(url.pathname);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || path === '/sw.js' || path.startsWith('/api/') || path === '/runtime-config.json' || path.startsWith('/__/')) return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin || path === '/sw.js' || path.startsWith('/api/') || path === '/runtime-config.json' || path === '/version.json' || path.startsWith('/__/')) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
