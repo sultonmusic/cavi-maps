@@ -335,6 +335,8 @@ const hadSelected=useRef(false);
 // Leaving the search tab (the bottom menu on a wide screen) puts the card away.
 useEffect(()=>{if(tab!=='search')setSelected(null)},[tab]);
 const update=useUpdate();
+// Inside the Android app: its opening screen stays up until the map is drawn here.
+useEffect(()=>{if(EMBED&&ready&&window.parent!==window)window.parent.postMessage({type:'cavi-maps-ready'},'*')},[ready]);
 useEffect(()=>{if(selected)hadSelected.current=true;else if(hadSelected.current){hadSelected.current=false;cardClosedAt.current=Date.now()}},[selected]);
 function pushRecent(r:Recent){setRecents(cur=>{const key=(x:Recent)=>x.k+':'+(x.k==='p'?x.id:x.name.toLowerCase());const next=[r,...cur.filter(x=>key(x)!==key(r))].slice(0,8);try{localStorage.setItem(RECENTS_KEY,JSON.stringify(next))}catch{}return next})}
 // The last places opened and the last searches, shown under the search field instead of the category chips (embedded view).
