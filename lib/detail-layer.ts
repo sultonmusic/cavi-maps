@@ -19,8 +19,10 @@ import { LANDMARKS, landmarkAt, landmarkCovers, mercX, mercY } from './landmarks
 export const BUILDING_LIGHT: NonNullable<StyleSpecification['light']> = {
   anchor: 'map', position: [LIGHT.radial, LIGHT.azimuth, LIGHT.polar], color: '#ffffff', intensity: LIGHT.intensity,
 }
-/** Every building on the map is the same plain colour: house, school, works or filling station. */
-export const BUILDING_COLOUR = '#dedbd5'
+/** Every building is the same plain colour: house, works or filling station. Only a model that
+    states its own `colour` (the school) is painted otherwise. */
+const PLAIN = '#dedbd5'
+export const BUILDING_COLOUR = ['case', ['has', 'colour'], ['to-color', ['get', 'colour'], PLAIN], PLAIN]
 
 const LOW_MEMORY = typeof navigator !== 'undefined' && ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 2
 export const DETAIL_MIN_ZOOM = 15.7, FADE_FROM = 15.9, FADE_TO = 16.5, SOLID_MIN_ZOOM = 16.2
@@ -86,7 +88,7 @@ export function detailLayer(map: GLMap, sources: DetailSources) {
   let solid: SolidProgram | null = null, textured: TexturedProgram | null = null
   let decalBuffer: WebGLBuffer | null = null, solidBuffer: WebGLBuffer | null = null, textures: (WebGLTexture | null)[] | null = null
   let mesh: Mesh | null = null, dirty = false, decalCount = 0, solidCount = 0
-  let enabled = true, version = 0, builtVersion = -1, token = 0
+  let enabled = true, full = true, version = 0, builtVersion = -1, token = 0
   let pending: { focus: [number, number]; version: number } | null = null
   let timer: ReturnType<typeof setTimeout> | undefined, stats: DetailStats | null = null
   /** Every shop, café, pharmacy and bank the map has shown so far (id → lon/lat). The map is given
@@ -251,7 +253,7 @@ export function detailLayer(map: GLMap, sources: DetailSources) {
     const X = origin.x * HOUSE_UNIT, Y = origin.y * HOUSE_UNIT, reach = RADIUS * scale * HOUSE_UNIT
     let files: [string, HouseIndex][] = []
     try {
-      const listed = await rest(sources.houseList()), names: string[] = []
+      const listed = full ? await rest(sources.houseList()) : new Set<string>(), names: string[] = []
       for (let gx = Math.floor((X - reach) / GROUP_UNITS); gx <= Math.floor((X + reach) / GROUP_UNITS); gx++) {
         for (let gy = Math.floor((Y - reach) / GROUP_UNITS); gy <= Math.floor((Y + reach) / GROUP_UNITS); gy++) {
           if (listed.has(`${gx}-${gy}`)) names.push(`${gx}-${gy}`)
@@ -281,6 +283,8 @@ export function detailLayer(map: GLMap, sources: DetailSources) {
 
     // Shaydon's footprints and the admin's buildings.
     for (const house of sources.local()) {
+      // With detail off only a model with its own colours (the school) keeps its windows and doors.
+      if (!full && !house.colour) continue
       const first = house.ring[0]
       if (!first || metresBetween([first[0], first[1]], focus) > RADIUS + 150) continue
       const mercator = house.ring.map(([lon, lat]) => [mercX(lon), mercY(lat)])
@@ -295,7 +299,7 @@ export function detailLayer(map: GLMap, sources: DetailSources) {
 
     // Shops, cafés, pharmacies and banks open their house's ground floor.
     const fronts: number[][] = []
-    for (const [lon, lat] of storefronts.values()) {
+    for (const [lon, lat] of full ? [...storefronts.values()] : []) {
       if (metresBetween([lon, lat], focus) > RADIUS + 20) continue
       const point = fromLngLat(lon, lat)
       if (Math.hypot(point[0], point[1]) < RADIUS + 10) fronts.push(point)
@@ -338,7 +342,7 @@ export function detailLayer(map: GLMap, sources: DetailSources) {
     const { decals, ranges } = mergeDecals(parts)
     const facadeSolids = parts.map(part => part.solids)
     let trees = 0
-    if (STREET_TREES) {
+    if (STREET_TREES && full) {
       await rest(pause())
       if (mine !== token) return
       const roads: LocalRoad[] = sources.roads().map(road => ({
@@ -420,11 +424,13 @@ export function detailLayer(map: GLMap, sources: DetailSources) {
       }
       if (near) { version++; check(200) }
     },
-    /** Profile switch «Подробные здания»: off drops the mesh and its rebuilds. */
+    /** Profile switch «Подробные здания»: off leaves detail only on the models with their own colours. */
     setEnabled(on: boolean) {
-      if (on === enabled) return
-      enabled = on
-      if (!on) { clearTimeout(timer); token++; pending = null; mesh = null; dirty = true } else check()
+      if (on === full) return
+      full = on
+      clearTimeout(timer); token++; pending = null; mesh = null; dirty = true
+      version++
+      check()
       map.triggerRepaint()
     },
     /** What the last rebuild made, for the console. */
