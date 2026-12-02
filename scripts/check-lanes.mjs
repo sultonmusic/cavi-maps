@@ -4,7 +4,7 @@
  *   node scripts/check-lanes.mjs
  */
 import assert from 'node:assert/strict';
-import { LANE_METRES, carriagewayMetres, directionLines, isLanes, isOneway, laneAt, laneLines, lanePieces, laneSegments, laneShift, offsetLine, ribbon, roadPieces, streetAt, streetCrossings, totalLanes, trimLine, zebra } from '../lib/lanes.mjs';
+import { LANE_METRES, carriagewayMetres, directionLines, isLanes, isOneway, laneAt, laneLines, lanePieces, laneRoute, laneSegments, laneShift, offsetLine, ribbon, roadPieces, streetAt, streetCrossings, totalLanes, trimLine, zebra } from '../lib/lanes.mjs';
 import { validateRoad } from '../server/model.mjs';
 
 for (const value of [0, 1, 6]) assert.ok(isLanes(value));
@@ -105,5 +105,13 @@ const barLons = bars[0][0].map(p => p[0]), barLats = bars[0][0].map(p => p[1]);
 assert.ok(Math.abs((Math.max(...barLats) - Math.min(...barLats)) * 111_320 - 4) < 0.01, 'bars run four metres along a northbound street');
 assert.ok(Math.abs((Math.max(...barLons) - Math.min(...barLons)) * 111_320 * Math.cos(40.2725 * Math.PI / 180) - 0.5) < 0.01, 'and are half a metre wide');
 assert.deepEqual(lanePieces(index, [[69.64, 40.271]]), []);
+
+// The joined route has no breaks: no step along it is longer than the road it came from allows.
+const turn = [[69.64, 40.2701], [69.64, 40.2705], [69.64, 40.271], [69.6404, 40.2714], [69.641, 40.2716]];
+const joined = laneRoute(index, turn, spot => spot ? 6 : 0);
+const step = (a, b) => Math.hypot((b[0] - a[0]) * 111_320 * Math.cos(40.27 * Math.PI / 180), (b[1] - a[1]) * 111_320);
+assert.ok(joined.length > turn.length, 'a change of place is drawn as a curve');
+assert.ok(joined.every((point, i) => !i || step(joined[i - 1], point) < 60), 'and the line never jumps');
+assert.deepEqual(laneRoute(index, [[69.64, 40.271]]), []);
 
 console.log('PASS: 0–6 lanes each way, keep-right lane shifts for two-way and one-way streets, asphalt to scale with mitred offsets, round joins and lane lines kept out of junctions, and routes cut into pieces that follow each street\'s lanes.');

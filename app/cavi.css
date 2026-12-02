@@ -6,43 +6,43 @@
 /* ---- brand ---------------------------------------------------------------------------------- */
 .cavi-mark{display:block;flex-shrink:0}
 .atlas .map-label{gap:8px;padding:8px 12px 8px 8px}
-.atlas .map-label b{font-weight:800;letter-spacing:-.3px;color:#183c34;white-space:nowrap}
+.atlas .map-label b{font-weight:800;letter-spacing:-.3px;color:#000000;white-space:nowrap}
 .atlas .map-label>span:last-child{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(min-width:761px){
- .atlas .brand-eyebrow{display:flex;align-items:center;gap:8px;letter-spacing:1.6px;color:#183c34}
- .atlas .brand-eyebrow span{letter-spacing:0;font-weight:400;color:#8a998f}
+ .atlas .brand-eyebrow{display:flex;align-items:center;gap:8px;letter-spacing:1.6px;color:#000000}
+ .atlas .brand-eyebrow span{letter-spacing:0;font-weight:400;color:#3d3d3d}
 }
 
 /* ---- city row: the town name is the selector ------------------------------------------------ */
 .atlas .city-row{align-items:center}
-.atlas .city-trigger{height:auto;min-height:44px;border:0;background:none;padding:0 4px 0 0;font-size:26px;font-weight:700;letter-spacing:-1px;color:#183c34;gap:6px;box-shadow:none;max-width:calc(100% - 56px)}
-.atlas .city-trigger:hover{background:none;color:#007d61}
-.atlas .city-trigger:focus-visible{outline:2px solid #00866a;outline-offset:3px;border-radius:8px}
+.atlas .city-trigger{height:auto;min-height:44px;border:0;background:none;padding:0 4px 0 0;font-size:26px;font-weight:700;letter-spacing:-1px;color:#000000;gap:6px;box-shadow:none;max-width:calc(100% - 56px)}
+.atlas .city-trigger:hover{background:none;color:#111111}
+.atlas .city-trigger:focus-visible{outline:2px solid #111111;outline-offset:3px;border-radius:8px}
 .atlas .city-trigger [data-slot=select-value]{overflow:hidden;text-overflow:ellipsis}
-.atlas .city-trigger svg{width:20px;height:20px;color:#78897f}
-.atlas .city-locate{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#e8f4ec;color:#007d61;flex-shrink:0}
-.atlas .city-locate:hover{background:#dcefe3}
+.atlas .city-trigger svg{width:20px;height:20px;color:#3d3d3d}
+.atlas .city-locate{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#eeeeee;color:#111111;flex-shrink:0}
+.atlas .city-locate:hover{background:#e6e6e6}
 .atlas .city-locate[aria-busy=true] svg{animation:cavi-pulse 1s infinite}
 @keyframes cavi-pulse{50%{opacity:.35}}
 @media(max-width:760px){.atlas .city-trigger{font-size:24px}}
 /* Region headings in the town list. */
-[data-slot=select-label]{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#7a8a82}
+[data-slot=select-label]{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#3d3d3d}
 
 /* ---- chips ---------------------------------------------------------------------------------- */
 .atlas .categories button{min-height:40px}
-.atlas .categories button[aria-pressed=true]{background:#007d61;color:#fff;border-color:#007d61}
+.atlas .categories button[aria-pressed=true]{background:#111111;color:#fff;border-color:#111111}
 
 /* ---- results -------------------------------------------------------------------------------- */
 .atlas .results-title{gap:8px}
 .atlas .results-title span{margin-left:auto}
-.atlas .results-title .saved-exit{margin-left:0;font-size:13px;color:#007d61;background:#e8f4ec;border-radius:8px;padding:6px 10px;min-height:32px;white-space:nowrap}
-.atlas .empty ul{padding-left:18px;font-size:13px;line-height:1.5;list-style:disc;color:#53685d}
+.atlas .results-title .saved-exit{margin-left:0;font-size:13px;color:#111111;background:#eeeeee;border-radius:8px;padding:6px 10px;min-height:32px;white-space:nowrap}
+.atlas .empty ul{padding-left:18px;font-size:13px;line-height:1.5;list-style:disc;color:#3d3d3d}
 .atlas .empty .empty-actions{display:flex;flex-wrap:wrap;gap:8px}
 .atlas .place-text small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .atlas .pick-banner{z-index:9}
-.atlas .pick-banner button{min-height:44px;padding:0 12px;border-radius:9px;background:#e8f4ec;color:#007d61;font-weight:600;flex-shrink:0}
+.atlas .pick-banner button{min-height:44px;padding:0 12px;border-radius:9px;background:#eeeeee;color:#111111;font-weight:600;flex-shrink:0}
 .atlas .error>span{flex:1;min-width:0}
-.atlas .error a{color:#007d61;font-weight:600;white-space:nowrap;align-self:center;margin:0 6px}
+.atlas .error a{color:#111111;font-weight:600;white-space:nowrap;align-self:center;margin:0 6px}
 .place-actions>button.share{flex:0 0 48px;padding:0}
 
 /* ---- admin brand ---------------------------------------------------------------------------- */
@@ -51,63 +51,63 @@
 .admin-logo small{white-space:nowrap}
 
 /* ---- Profile (the Sheet is portaled out of .atlas, so everything hangs off .profile-sheet) ---- */
-.profile-sheet[data-slot=sheet-content]{width:100%;max-width:440px;background:#f5f8f6;padding-top:0;gap:0;overscroll-behavior:contain}
+.profile-sheet[data-slot=sheet-content]{width:100%;max-width:440px;background:#f6f6f6;padding-top:0;gap:0;overscroll-behavior:contain}
 /* The sheet is a scrolling flex column: without this, the sections (overflow:hidden, so their minimum
    height is 0) would shrink to fit the screen and cut off their rows instead of scrolling. */
 .profile-sheet[data-slot=sheet-content]>*{flex-shrink:0}
 .profile-sheet [data-slot=sheet-close]{top:14px;right:12px;background:#fff;border-radius:12px}
-.profile-top{padding:22px 60px 4px 20px;font-size:26px;font-weight:700;letter-spacing:-.6px;color:#183c34}
-.profile-hero{margin:12px 16px 0;display:flex;align-items:center;gap:14px;padding:16px;background:#fff;border:1px solid #e4ece7;border-radius:16px}
+.profile-top{padding:22px 60px 4px 20px;font-size:26px;font-weight:700;letter-spacing:-.6px;color:#000000}
+.profile-hero{margin:12px 16px 0;display:flex;align-items:center;gap:14px;padding:16px;background:#fff;border:1px solid #e8e8e8;border-radius:16px}
 .profile-hero>div{min-width:0}
-.profile-hero strong{display:block;font-size:21px;font-weight:800;letter-spacing:-.5px;color:#183c34;line-height:1.2}
-.profile-hero small{display:block;font-size:12px;color:#78897f}
-.profile-pill{margin-left:auto;font-size:12px;padding:5px 10px;border-radius:999px;background:#e8f4ec;color:#007d61;white-space:nowrap}
+.profile-hero strong{display:block;font-size:21px;font-weight:800;letter-spacing:-.5px;color:#000000;line-height:1.2}
+.profile-hero small{display:block;font-size:12px;color:#3d3d3d}
+.profile-pill{margin-left:auto;font-size:12px;padding:5px 10px;border-radius:999px;background:#eeeeee;color:#111111;white-space:nowrap}
 .profile-pill.is-offline{background:#fff4e0;color:#9a5b12}
-.profile-note{padding:8px 20px 0;font-size:12px;line-height:1.5;color:#78897f}
+.profile-note{padding:8px 20px 0;font-size:12px;line-height:1.5;color:#3d3d3d}
 .profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 16px 0}
-.profile-stat{background:#fff;border:1px solid #e4ece7;border-radius:14px;padding:12px;text-align:left;min-width:0}
-.profile-stat b{display:block;font-size:19px;color:#183c34;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.profile-stat span{font-size:12px;color:#78897f}
-.profile-section{margin:14px 16px 0;background:#fff;border:1px solid #e4ece7;border-radius:16px;overflow:hidden}
-.profile-section>h3{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#7a8a82;padding:14px 16px 4px}
+.profile-stat{background:#fff;border:1px solid #e8e8e8;border-radius:14px;padding:12px;text-align:left;min-width:0}
+.profile-stat b{display:block;font-size:19px;color:#000000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-stat span{font-size:12px;color:#3d3d3d}
+.profile-section{margin:14px 16px 0;background:#fff;border:1px solid #e8e8e8;border-radius:16px;overflow:hidden}
+.profile-section>h3{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#3d3d3d;padding:14px 16px 4px}
 
-.profile-item{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;text-align:left;color:#183c34;text-decoration:none;border-top:1px solid #eef3f0;background:none;font:inherit;cursor:default}
+.profile-item{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;text-align:left;color:#000000;text-decoration:none;border-top:1px solid #f0f0f0;background:none;font:inherit;cursor:default}
 button.profile-item,a.profile-item,label.profile-item{cursor:pointer}
-button.profile-item:hover,a.profile-item:hover,.profile-item-main:hover{background:#f7faf8}
+button.profile-item:hover,a.profile-item:hover,.profile-item-main:hover{background:#f8f8f8}
 .profile-section>h3+.profile-item{border-top:0}
-.profile-item>svg:first-child,.profile-item-main>svg:first-child{color:#00866a;flex-shrink:0}
+.profile-item>svg:first-child,.profile-item-main>svg:first-child{color:#111111;flex-shrink:0}
 .profile-item>span,.profile-item-main>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:15px;font-weight:600;line-height:1.3}
-.profile-item small{font-size:12px;font-weight:400;color:#78897f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-item small{font-size:12px;font-weight:400;color:#3d3d3d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-item-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:44px;padding:0;margin:-6px 0;background:none;border:0;text-align:left;color:inherit;font:inherit;border-radius:10px;cursor:pointer}
 .profile-sub{min-height:50px;padding-left:24px}
-.profile-sub .profile-item-main>svg:first-child{color:#a7b8ac}
+.profile-sub .profile-item-main>svg:first-child{color:#8a8a8a}
 .profile-sub .profile-item-main>span{font-weight:500;font-size:14px}
-.profile-quiet{min-height:48px;color:#53685d}
-.profile-quiet>svg:first-child{color:#a7b8ac}
+.profile-quiet{min-height:48px;color:#3d3d3d}
+.profile-quiet>svg:first-child{color:#8a8a8a}
 .profile-quiet>span{font-weight:500;font-size:14px}
-.profile-action{font-size:13px;font-weight:600;color:#007d61;background:#e8f4ec;border-radius:9px;padding:8px 12px;min-height:36px;flex-shrink:0;white-space:nowrap;position:relative}
+.profile-action{font-size:13px;font-weight:600;color:#111111;background:#eeeeee;border-radius:9px;padding:8px 12px;min-height:36px;flex-shrink:0;white-space:nowrap;position:relative}
 /* The pill is 36 px tall; its touch area reaches 44 px. */
 .profile-action::before{content:'';position:absolute;inset:-4px -2px}
-.profile-action:hover{background:#dcefe3}
+.profile-action:hover{background:#e6e6e6}
 .profile-action:disabled{opacity:.45;cursor:not-allowed}
-.profile-action.is-done{background:none;color:#78897f;padding-right:0}
+.profile-action.is-done{background:none;color:#3d3d3d;padding-right:0}
 .profile-action.is-done::before{content:none}
-.profile-icon-btn{width:44px;height:44px;margin-right:-10px;display:grid;place-items:center;color:#a7b8ac;flex-shrink:0;border-radius:10px}
+.profile-icon-btn{width:44px;height:44px;margin-right:-10px;display:grid;place-items:center;color:#8a8a8a;flex-shrink:0;border-radius:10px}
 .profile-icon-btn:hover{color:#b3261e;background:#fbeeee}
 
-.profile-switch{width:44px;height:26px;border-radius:13px;background:#cdd8d2;position:relative;flex-shrink:0;transition:background .2s}
+.profile-switch{width:44px;height:26px;border-radius:13px;background:#d2d2d2;position:relative;flex-shrink:0;transition:background .2s}
 .profile-switch::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .2s}
-.profile-switch[aria-checked=true],.profile-toggle[aria-checked=true] .profile-switch{background:#00866a}
+.profile-switch[aria-checked=true],.profile-toggle[aria-checked=true] .profile-switch{background:#111111}
 .profile-switch[aria-checked=true]::after,.profile-toggle[aria-checked=true] .profile-switch::after{transform:translateX(18px)}
 .profile-switch:disabled,.profile-toggle:disabled{opacity:.45;cursor:not-allowed}
 .profile-toggle:disabled:hover{background:none}
 
-.profile-label{padding:12px 16px 6px;font-size:14px;font-weight:600;color:#183c34;border-top:1px solid #eef3f0}
+.profile-label{padding:12px 16px 6px;font-size:14px;font-weight:600;color:#000000;border-top:1px solid #f0f0f0}
 .profile-modes{display:flex;flex-wrap:wrap;gap:6px;padding:4px 16px 14px}
-.profile-modes button{display:flex;align-items:center;gap:6px;border:1px solid #e0e8e3;border-radius:9px;padding:8px 10px;font-size:13px;color:#53685d;min-height:40px;background:#fff}
-.profile-modes button:hover{border-color:#00866a}
-.profile-modes button[aria-pressed=true]{background:#007d61;border-color:#007d61;color:#fff}
-.profile-select{font:inherit;font-size:14px;color:#183c34;border:1px solid #cbdcd2;border-radius:10px;background:#f6f9f7;padding:8px 10px;min-height:44px;max-width:55%;flex-shrink:0}
+.profile-modes button{display:flex;align-items:center;gap:6px;border:1px solid #e4e4e4;border-radius:9px;padding:8px 10px;font-size:13px;color:#3d3d3d;min-height:40px;background:#fff}
+.profile-modes button:hover{border-color:#111111}
+.profile-modes button[aria-pressed=true]{background:#111111;border-color:#111111;color:#fff}
+.profile-select{font:inherit;font-size:14px;color:#000000;border:1px solid #d3d3d3;border-radius:10px;background:#f8f8f8;padding:8px 10px;min-height:44px;max-width:55%;flex-shrink:0}
 .profile-select:disabled{opacity:.6}
 /* «Сохранить участок»: the list of places takes its own line under the title. */
 .profile-area{flex-wrap:wrap;row-gap:8px}
@@ -115,14 +115,14 @@ button.profile-item:hover,a.profile-item:hover,.profile-item-main:hover{backgrou
 .profile-job{display:flex;align-items:center;gap:10px;padding:0 16px 12px 48px}
 .profile-job .profile-hint{flex:1;padding:0;min-width:0}
 .profile-job .profile-action{margin-left:auto}
-.profile-progress{height:6px;border-radius:3px;background:#e4ece7;overflow:hidden;margin:0 16px 10px 48px}
-.profile-progress i{display:block;height:100%;background:#00866a;transition:width .3s}
-.profile-empty,.profile-hint{padding:4px 16px 14px;font-size:13px;color:#78897f;line-height:1.5}
+.profile-progress{height:6px;border-radius:3px;background:#e8e8e8;overflow:hidden;margin:0 16px 10px 48px}
+.profile-progress i{display:block;height:100%;background:#111111;transition:width .3s}
+.profile-empty,.profile-hint{padding:4px 16px 14px;font-size:13px;color:#3d3d3d;line-height:1.5}
 .profile-danger{color:#b3261e}
 .profile-danger>svg:first-child{color:#b3261e}
 .profile-danger:disabled{opacity:.5}
-.profile-footer{padding:20px 20px calc(var(--atlas-nav-total) + 24px);font-size:12px;color:#8a998f;line-height:1.6;text-align:center}
-.profile-sheet :is(button,a,select,label):focus-visible{outline:2px solid #00866a;outline-offset:-2px;border-radius:10px}
+.profile-footer{padding:20px 20px calc(var(--atlas-nav-total) + 24px);font-size:12px;color:#3d3d3d;line-height:1.6;text-align:center}
+.profile-sheet :is(button,a,select,label):focus-visible{outline:2px solid #111111;outline-offset:-2px;border-radius:10px}
 @media(prefers-reduced-motion:reduce){.profile-switch,.profile-switch::after,.profile-progress i{transition:none}.atlas .city-locate[aria-busy=true] svg{animation:none}}
 
 /* Embedded in Cavi Go (?embed=1): a bare map with a search card and category chips. */
@@ -144,18 +144,18 @@ html.embed .detail.place-detail[data-slot=sheet-content]{max-height:none;overflo
 /* ---- search, towns and the place card wired to lib/place-search and the Profile ------------- */
 /* Chips scroll sideways on a phone without a grey scrollbar under them. */
 @media(max-width:760px){.atlas .categories{scrollbar-width:none;padding-bottom:0}.atlas .categories::-webkit-scrollbar{display:none}}
-.place-icon.shop{color:#2f7d9c;background:#e8f4f8}
+.place-icon.shop{color:#111111;background:#f0f0f0}
 .place-icon.fuel{color:#8a6a12;background:#fbf3d9}
-.place-icon.bank{color:#3c7a4d;background:#e6f4ea}
+.place-icon.bank{color:#000000;background:#ededed}
 .place-icon.transport{color:#3767b8;background:#eaf0fb}
 .place-icon.edu{color:#7a5a9c;background:#f3edf9}
 .place-icon.tourism{color:#b0572f;background:#fbeee6}
 /* The town list has some forty towns: it scrolls inside the screen. */
 .city-list[data-slot=select-content]{max-height:min(60dvh,var(--available-height,60dvh))}
 /* A short confirmation («Ссылка скопирована») in the place of the error box, in the brand's green. */
-.atlas .error.notice{background:#e8f4ec;color:#0b5a47;align-items:center;gap:8px}
+.atlas .error.notice{background:#eeeeee;color:#111111;align-items:center;gap:8px}
 /* «Дом» / «Работа» from the Profile: what the next tap on the map will do, and a way out. */
-.atlas .pick-banner.home-pick{position:absolute;top:70px;left:12px;right:72px;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;background:#fff;border-radius:14px;box-shadow:0 6px 24px #14361f2e;font-size:14px;line-height:1.35;color:#183c34}
+.atlas .pick-banner.home-pick{position:absolute;top:70px;left:12px;right:72px;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;background:#fff;border-radius:14px;box-shadow:0 6px 24px #0000002e;font-size:14px;line-height:1.35;color:#000000}
 .atlas .pick-banner.home-pick span{flex:1;min-width:0}
 @media(min-width:761px){.atlas .pick-banner.home-pick{top:84px;left:20px;right:auto;max-width:420px}}
 .atlas .map-controls button[aria-busy=true] svg{animation:cavi-pulse 1s infinite}
@@ -186,11 +186,11 @@ html.embed .detail.place-detail[data-slot=sheet-content]{max-height:none;overflo
 /* ---- phone: the search stands on top of the map, black text, our own section icons ------------- */
 .search-row{display:contents}
 .search-back{display:none}
-.panel-badge{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#00866a;color:#fff;--nav-hole:#00866a}
-.profile-update{margin:12px 16px 0;display:grid;gap:6px;padding:16px;background:#fff;border:2px solid #00866a;border-radius:16px;color:#000}
+.panel-badge{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#111111;color:#fff;--nav-hole:#111111}
+.profile-update{margin:12px 16px 0;display:grid;gap:6px;padding:16px;background:#fff;border:2px solid #111111;border-radius:16px;color:#000}
 .profile-update strong{font-size:17px}
 .profile-update span{font-size:13px;line-height:1.45}
-.profile-update button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;margin-top:6px;border:0;border-radius:12px;background:#00866a;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.profile-update button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;margin-top:6px;border:0;border-radius:12px;background:#111111;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .profile-update button:disabled{opacity:.7}
 
 /* black text everywhere a person reads */
@@ -210,7 +210,7 @@ html.embed .detail.place-detail[data-slot=sheet-content]{max-height:none;overflo
   .bottom-nav button,.bottom-nav button.active{color:#000;font-size:12px;font-weight:600;gap:3px}
   .bottom-nav button.active{font-weight:800}
   .bottom-nav .nav-icon{position:relative;display:grid;place-items:center;width:58px;height:30px;border-radius:15px;transition:background .2s}
-  .bottom-nav button.active .nav-icon{background:#00866a;color:#fff;--nav-hole:#00866a}
+  .bottom-nav button.active .nav-icon{background:#111111;color:#fff;--nav-hole:#111111}
   .bottom-nav button svg,.bottom-nav button.active svg{stroke-width:2}
   .nav-dot{position:absolute;top:1px;right:12px;width:10px;height:10px;border-radius:50%;background:#e0453a;border:2px solid #fff}
 
@@ -238,13 +238,13 @@ html.embed .detail.place-detail[data-slot=sheet-content]{max-height:none;overflo
   .atlas.atlas .maplibregl-ctrl-bottom-right{bottom:10px}
   .tab-panel{border-radius:20px;box-shadow:0 8px 32px #00000026}
   .tab-panel h2{font-size:21px}
-  .tab-panel button{justify-content:center;min-height:50px;border-radius:12px;background:#00866a;color:#fff;font-weight:700;font-size:15px}
+  .tab-panel button{justify-content:center;min-height:50px;border-radius:12px;background:#111111;color:#fff;font-weight:700;font-size:15px}
 }
 /* the travel modes and the planner's buttons read in black too */
 .route-planner.mode-chooser button,.route-planner.mode-chooser button :is(span,small,svg){color:#000}
 .route-planner [data-slot],.route-planner :is(.route-endpoints,.route-variants,.route-details) :is(span,small,label){color:#000}
 @media(max-width:760px){.route-planner.mode-chooser button svg{stroke-width:2}}
-.route-planner .mode-chips button:not([aria-pressed=true]),.route-planner .mode-chips button:not([aria-pressed=true]) :is(span,svg),
+.route-planner .mode-chips button:not(.chosen),.route-planner .mode-chips button:not(.chosen) :is(span,svg),
 .route-planner .mode-grid button,.route-planner .mode-grid button :is(span,small,svg),
 .route-planner .origin-actions button,.route-planner .origin-actions button :is(span,svg),
 .route-planner .origin-result :is(span,small,strong,b),.route-planner :is(.estimate-note,.planner-status,.cache-status,.destination-name){color:#000}

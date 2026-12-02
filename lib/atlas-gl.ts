@@ -20,7 +20,7 @@ import { LEAVES, SUN, block, blob, facet, rectangleAround, unit, type Rectangle,
 import { houseTone, liftedHeight, outlineTone } from './facades.mjs'
 import { boxesMeet, overlapArea, ringArea, ringBox } from './house-overlap.mjs'
 import { BUILDING_COLOUR, BUILDING_LIGHT, detailLayer } from './detail-layer'
-import { ASPHALT_STOPS, LANE_METRES, carriagewayMetres, directionLines, laneAt, laneLines, lanePieces, laneSegments, offsetLine, ribbon, roadPieces, streetAt, streetCrossings, totalLanes, zebra, type LaneSpot } from './lanes.mjs'
+import { ASPHALT_STOPS, LANE_METRES, carriagewayMetres, directionLines, laneAt, laneLines, lanePieces, laneRoute, laneSegments, offsetLine, ribbon, roadPieces, streetAt, streetCrossings, totalLanes, zebra, type LaneSpot } from './lanes.mjs'
 import { PLAIN_CASING, PLAIN_SURFACE, asphaltLineWidth, asphaltRoadFilter, plainRoadFilter, plainRoadWidth } from './road-style'
 import { keepRight, type Mode } from './travel.mjs'
 import { POI_COLOURS, POI_IMAGE_PREFIX, POI_MINZOOM, POI_RANK_FILTER, poiIconSizeExpression, poiLabelOffset } from './poi-icons.mjs'
@@ -1885,7 +1885,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     const drawn = routes.running ? [] : routes.variants
     // Each stretch keeps to its place on the street it runs along: a lane, the kerb or the pavement.
     const laned = (path: number[][], properties: Record<string, unknown>) =>
-      lanePieces(laneIndex, path, keep).map(piece => lineFeature(offsetLine(piece.coordinates, piece.shift), properties))
+      [lineFeature(laneRoute(laneIndex, path, keep), properties)].filter(feature => feature.geometry.coordinates.length > 1)
     const features: RouteFeature[] = drawn.flatMap((path, index) =>
       laned(path, { role: index === routes.active ? 'active' : 'alternative', index }))
     for (const line of routes.connectors ?? (routes.connector ? [routes.connector] : [])) features.push(lineFeature(line, { role: 'connector' }))

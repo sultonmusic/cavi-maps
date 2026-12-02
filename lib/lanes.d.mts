@@ -24,4 +24,6 @@ export type StreetSpot = { bearing: number; half: number };
 export function streetAt(index: LaneIndex, lon: number, lat: number, reach?: number): StreetSpot | null;
 export function streetCrossings(index: LaneIndex, line: number[][]): (StreetSpot & { point: number[] })[];
 export function zebra(point: number[], bearing: number, half: number): number[][][][];
+/** The lane pieces joined into one unbroken, eased line. */
+export function laneRoute(index: LaneIndex, path: number[][], keep?: (spot: LaneSpot | null) => number): number[][];
 export function lanePieces(index: LaneIndex, path: number[][], keep?: (spot: LaneSpot | null) => number): { shift: number; coordinates: number[][] }[];

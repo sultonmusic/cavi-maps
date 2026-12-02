@@ -1,0 +1,85 @@
+/* Cavi Maps interface: white surfaces, black text, black icons. Imported last, so these rules win.
+   Colour is left to the map itself (roads, the route line, pins) and to warnings. */
+.atlas,.profile-sheet,.detail{--ink:#000;--soft:#f4f4f4;--line:#e8e8e8;--lift:0 2px 8px #0000000f,0 12px 32px #0000001a}
+
+/* map controls */
+.atlas .map-controls{border-radius:18px;overflow:hidden;box-shadow:var(--lift);background:#fff}
+.atlas .map-controls button{color:#000;background:#fff;border-color:#f0f0f0}
+.atlas .map-controls svg:not(.north-needle){color:#000;stroke-width:2.2}
+
+/* result icons: one black glyph on a soft tile */
+.atlas .place-icon,.atlas .place-icon[class]{background:#f4f4f4;color:#000}
+
+/* the profile */
+.profile-sheet[data-slot=sheet-content]{background:#fff}
+.profile-sheet .profile-section,.profile-sheet .profile-stat{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 1px 2px #0000000a}
+.profile-sheet .profile-section>h3{color:#000;font-size:17px;font-weight:800;letter-spacing:-.2px;text-transform:none;padding:16px 16px 6px}
+.profile-sheet .profile-item{border-color:#f0f0f0}
+.profile-sheet :is(.profile-item>svg:first-child,.profile-item-main>svg:first-child){box-sizing:content-box;color:#000;background:var(--soft);padding:9px;border-radius:12px}
+.profile-sheet .profile-danger>svg:first-child{color:#b3261e;background:#fbeeee}
+.profile-sheet :is(.profile-action,.profile-action:hover){background:#000;color:#fff;border-radius:999px;padding:8px 16px}
+.profile-sheet .profile-action.is-done{background:none;color:#000;padding-right:0}
+.profile-sheet .profile-pill{background:var(--soft);color:#000;font-weight:600}
+.profile-sheet .profile-pill.is-offline{background:#fff4e0;color:#9a5b12}
+.profile-sheet [data-slot=sheet-close]{background:var(--soft);color:#000;border-radius:999px}
+.profile-hero.profile-hero{flex-wrap:wrap;justify-content:space-between;row-gap:2px;border:1px solid var(--line);border-radius:20px;padding:20px 18px}
+.profile-hero .profile-wordmark{width:176px;height:auto;display:block}
+.profile-hero small{color:#000;font-size:13px;margin-top:6px}
+.profile-update.profile-update{border-color:#000;border-radius:20px}
+.profile-update.profile-update button{background:#000;border-radius:999px}
+
+@media(max-width:760px){
+ /* bottom menu */
+ .bottom-nav{background:#fff;border-top:1px solid #f0f0f0;box-shadow:0 -6px 24px #0000000d}
+ .bottom-nav button.active .nav-icon{background:#000;color:#fff;--nav-hole:#000}
+
+ /* search */
+ .atlas.atlas .search{min-height:54px;border-radius:18px}
+ .atlas.atlas.sheet-peek .search{box-shadow:var(--lift)}
+ .atlas .search input{font-size:16px}
+ .atlas.atlas .categories button{border-radius:999px;padding-inline:16px;font-weight:600}
+ .atlas.atlas .categories button:is(.chosen,[aria-pressed=true]),.atlas.atlas .categories button:is(.chosen,[aria-pressed=true]) svg{background:#000;border-color:#000;color:#fff}
+
+ /* the route panel */
+ .atlas .route-planner{background:#fff;color:#000;border-radius:28px 28px 0 0;box-shadow:0 -10px 40px #0000001f;padding-inline:16px}
+ .atlas .route-planner .planner-title :is(h2,h3,strong){font-size:21px;font-weight:800;letter-spacing:-.4px}
+ .atlas .route-planner .planner-title button{width:38px;height:38px;border-radius:999px;background:var(--soft);color:#000;display:grid;place-items:center}
+ .atlas .route-planner .planner-title button svg{color:#000}
+ .atlas .route-planner .mode-chips{gap:8px;margin-block:4px 2px}
+ .atlas .route-planner .mode-chips button{min-height:42px;padding:8px 16px;border:0;background:var(--soft);color:#000;font-size:13px;font-weight:600}
+ .atlas .route-planner .mode-chips button.chosen,.atlas .route-planner .mode-chips button.chosen :is(span,svg){background:#000;color:#fff}
+ .atlas .route-planner .mode-chips button.chosen :is(span,svg){background:none}
+ .atlas .route-planner .mode-grid button{border:1px solid var(--line);border-radius:18px;background:#fff}
+ .atlas .route-planner .mode-grid button:is(.chosen,[aria-pressed=true]){background:#000;border-color:#000}
+ .atlas .route-planner .mode-grid button:is(.chosen,[aria-pressed=true]),.atlas .route-planner .mode-grid button:is(.chosen,[aria-pressed=true]) :is(span,small,svg){color:#fff}
+ .atlas .route-planner :is(.route-endpoints,.destination-name){background:#fff;border:1px solid var(--line);border-radius:18px;color:#000}
+ .atlas .route-planner .route-endpoints :is(span:not(.endpoint-dot),input,button,svg){color:#000}
+ .atlas .route-planner .endpoint-dot{background:#000;color:#fff}
+ .atlas .route-planner .endpoint-dot.b{background:#fff;color:#000;box-shadow:inset 0 0 0 2px #000}
+ .atlas .route-planner .origin-actions button{border:1px solid var(--line);background:#fff}
+ .atlas .route-planner .route-option{background:#fff;border:1px solid var(--line);border-radius:18px;color:#000}
+ .atlas .route-planner .route-option.selected{border:2px solid #000;background:#fff;box-shadow:0 4px 14px #00000014}
+ .atlas .route-planner .route-option :is(span,strong,small){color:#000}
+ .atlas .route-planner .route-option strong{font-size:28px;letter-spacing:-.8px}
+ .atlas .route-planner :is(.preview-actions,.trip-actions) button{min-height:52px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#000;font-weight:700}
+ .atlas .route-planner :is(.preview-actions,.trip-actions) button svg{color:#000}
+ .atlas .route-planner :is(.start-navigation,.build-route),.atlas .route-planner .preview-actions button.start-navigation{min-height:52px;border:0;border-radius:999px;background:#000;color:#fff;font-weight:700}
+ .atlas .route-planner :is(.start-navigation,.build-route) svg,.atlas .route-planner .preview-actions button.start-navigation svg{color:#fff}
+ .atlas .route-planner :is(.start-navigation,.build-route):disabled{background:#e8e8e8;color:#777}
+ .atlas .route-planner .route-details summary{color:#000;font-weight:600}
+
+ /* the route and navigator cards */
+ .tab-panel .panel-badge{background:#000;--nav-hole:#000;color:#fff}
+ .tab-panel button{background:#000;color:#fff;border-radius:999px}
+
+ /* the place card */
+ :is(body):has(.atlas.place-open) .detail.place-detail[data-slot=sheet-content]{background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -10px 40px #0000001f}
+ :is(body):has(.atlas.place-open) .detail.place-detail h2{font-size:23px;font-weight:800;letter-spacing:-.5px}
+ :is(body):has(.atlas.place-open) .place-actions>button{border-radius:999px!important;min-height:50px;background:#f4f4f4!important}
+ :is(body):has(.atlas.place-open) .place-actions>button.route{background:#000!important;color:#fff!important}
+ :is(body):has(.atlas.place-open) .place-actions>button.route svg{color:#fff!important;stroke:#fff!important}
+ :is(body):has(.atlas.place-open) .atlas .place-search,.atlas.place-open .place-search{border-radius:18px;color:#000}
+}
+
+/* one border round the chosen route, not two */
+@media(max-width:760px){.atlas .route-planner .route-option.selected:not(:focus-visible){outline:0;box-shadow:none}}

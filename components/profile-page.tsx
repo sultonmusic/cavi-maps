@@ -7,7 +7,6 @@
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Bike,Bookmark,RefreshCw,Briefcase,Building2,Bus,Car,CarTaxiFront,Clock,Download,Footprints,HardDrive,House,Info,LocateFixed,MapPin,MapPinned,Rotate3d,Route,Scooter,Share2,ShieldCheck,Signpost,Smartphone,Trash2,Volume2,X,type LucideIcon} from 'lucide-react';
 import {Sheet,SheetContent,SheetHeader,SheetTitle,SheetDescription} from '@/components/ui/sheet';
-import CaviMark from '@/components/cavi-mark';
 import {APP_NAME,APP_BYLINE,APP_VERSION} from '@/lib/brand.mjs';
 import {CITIES,REGIONS,cityAt,cityByName} from '@/lib/cities.mjs';
 import {kindLabel,PLACE_KIND_LABELS} from '@/lib/place-kinds.mjs';
@@ -262,8 +261,8 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
    {update.available&&<div className="profile-update" role="status"><strong>Доступна новая версия</strong><span>Скачайте обновление: карта сразу перезапустится в новой версии.</span><button type="button" disabled={update.installing} onClick={()=>void update.install()}><Download size={20} aria-hidden="true"/>{update.installing?'Скачиваем…':'Скачать обновление'}</button></div>}
    {update.failed&&<p className="profile-note" role="alert">{update.failed}</p>}
    <div className="profile-hero">
-    <CaviMark size={48}/>
-    <div><strong>{APP_NAME}</strong><small>{APP_BYLINE}</small></div>
+    
+    <div><img className="profile-wordmark" src={siteUrl('/cavimaps-wordmark.png')} alt={APP_NAME} width={176}/><small>{APP_BYLINE}</small></div>
     <span className={'profile-pill'+(online?'':' is-offline')} role="status">{online?'● Онлайн':'○ Без интернета'}</span>
    </div>
    <p className="profile-note">Вход не нужен: избранное, история и настройки хранятся только на этом устройстве.</p>
