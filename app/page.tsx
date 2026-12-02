@@ -170,10 +170,13 @@ function inArea(area:SelectionGeometry,lon:number,lat:number){const polygons=are
 function areaBox(area:SelectionGeometry):[[number,number],[number,number]]{const points=(area.type==='Polygon'?area.coordinates.flat():area.type==='MultiPolygon'?area.coordinates.flat(2):[]) as number[][];let w=180,s=90,e=-180,n=-90;for(const [x,y] of points){w=Math.min(w,x);e=Math.max(e,x);s=Math.min(s,y);n=Math.max(n,y)}return [[w,s],[e,n]]}
 function cityPlace(name:string):Place|null{const city=cityByName(name);if(!city||!cityAreas.current[name])return null;return {id:'city:'+name,lat:city.lat,lon:city.lon,tags:{name,'name:ru':name,'atlas:type':'city','atlas:region':city.region}}}
 function cityHere(lat:number,lon:number):string|null{for(const name of Object.keys(cityAreas.current)){if(inArea(cityAreas.current[name] as SelectionGeometry,lon,lat))return name}return null}
+// The zoom at which the town's whole outline fills the screen. A tap inside it opens the town only up to
+// about that zoom; closer in, where its streets and quarters read, the tap is about the place itself.
+function townZoom(name:string){const map=atlas.current?.map;if(!map)return 0;return map.cameraForBounds(areaBox(cityAreas.current[name] as SelectionGeometry),{padding:{top:90,left:24,right:24,bottom:Math.min(300,(map.getCanvas().clientHeight||700)*.42)}})?.zoom??0}
 function choosePoint(p:Place,label?:LabelHit){
  // The name of a town with an outline, or a tap inside the outline from town-wide zoom: the town fits the screen with its border.
  const zoomNow=atlas.current?.map.getZoom()||16;
- if(p.id.startsWith('point:')||label){const named=label&&label.kind!=='road'&&label.kind!=='house'&&cityAreas.current[label.name]?label.name:null,inside=!named&&p.id.startsWith('point:')&&!label&&zoomNow<15?cityHere(p.lat,p.lon):null,city=cityPlace(named||inside||'');
+ if(p.id.startsWith('point:')||label){const named=label&&label.kind!=='road'&&label.kind!=='house'&&cityAreas.current[label.name]?label.name:null,here=!named&&p.id.startsWith('point:')&&!label?cityHere(p.lat,p.lon):null,inside=here&&zoomNow<=townZoom(here)+.35?here:null,city=cityPlace(named||inside||'');
   if(city&&!pickedHome(city)&&!routePick.current?.(city)){setSheet('peek');setDestination(city);if(tab==='route'||plannerOpen){setSelected(null);setPlannerOpen(true)}else{setPlannerOpen(false);setSelected(city)}
    const box=areaBox(cityAreas.current[city.tags.name] as SelectionGeometry),h=atlas.current?.map.getCanvas().clientHeight||700;
    atlas.current?.map.fitBounds(box,{padding:{top:90,left:24,right:24,bottom:Math.min(300,h*.42)},maxZoom:16,duration:600});return}}
@@ -182,7 +185,7 @@ function choosePoint(p:Place,label?:LabelHit){
   const road=label.owner?streetIndex.byId.get(label.owner):undefined,area=label.owner?districts.find(d=>d.id===label.owner):undefined,tapped={lat:p.lat,lon:p.lon},named=road?roadPlace(road,tapped):null;
   p=named||(area?districtPlace(area,tapped):{id:`label:${label.kind}:${p.lat.toFixed(5)},${p.lon.toFixed(5)}`,lat:p.lat,lon:p.lon,tags:{name:label.name,'name:ru':label.name,'atlas:type':'label','atlas:place':label.kind}});
  }
- else if(p.id.startsWith('point:')&&(atlas.current?.map.getZoom()||16)>=15){const metersPerPixel=156543*Math.cos(p.lat*Math.PI/180)/2**(atlas.current?.map.getZoom()||16);const hit=streetIndex.nearest(p.lat,p.lon,Math.max(8,Math.min(45,metersPerPixel*18)));if(hit){p=roadPlace(hit.road,{lat:p.lat,lon:p.lon})!}else{const district=districtAt(districts,p.lat,p.lon);if(district)p=districtPlace(district,{lat:p.lat,lon:p.lon})}}if(!pickedHome(p)&&routePick.current?.(p))return;setSheet('peek');setDestination(p);
+ else if(p.id.startsWith('point:')&&(atlas.current?.map.getZoom()||16)>=12.5){const metersPerPixel=156543*Math.cos(p.lat*Math.PI/180)/2**(atlas.current?.map.getZoom()||16);const hit=streetIndex.nearest(p.lat,p.lon,Math.max(8,Math.min(45,metersPerPixel*18)));if(hit){p=roadPlace(hit.road,{lat:p.lat,lon:p.lon})!}else{const district=districtAt(districts,p.lat,p.lon);if(district)p=districtPlace(district,{lat:p.lat,lon:p.lon})}}if(!pickedHome(p)&&routePick.current?.(p))return;setSheet('peek');setDestination(p);
  // On the route tab, or while a route is being planned, a tap names point B and planning carries on.
  if(tab==='route'||plannerOpen){setSelected(null);setPlannerOpen(true)}else{setPlannerOpen(false);setSelected(p)}
  atlas.current?.reveal(p.lat,p.lon,{top:70,bottom:Math.min(260,(atlas.current.map.getCanvas().clientHeight||500)*.45)})}
