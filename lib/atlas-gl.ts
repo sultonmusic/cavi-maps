@@ -1868,7 +1868,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     const homes: typeof modelHomes = []
     const drawn = buildings.filter(building => building.geometry?.coordinates?.length).map(building => {
       // Cavi's own plain houses look like every other dwelling and take their plot.
-      if (!plainPlots || !building.id.startsWith('cavi-') || building.name || building.style || building.height) return building
+      if (!plainPlots || !/^(cavi|house)-/.test(building.id) || building.name || building.style || building.height) return building
       const shape = plotShape(building.geometry.coordinates[0])
       homes.push(shape)
       return { ...building, geometry: { coordinates: [plotRing(shape)] } }

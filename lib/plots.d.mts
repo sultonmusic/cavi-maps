@@ -4,6 +4,8 @@ export declare const LARGEST: number;
 export declare const PLOT: number;
 export declare const MODEST: number;
 export declare const NEAR: number;
+export declare const LONE: number;
+export declare const TINY: number;
 export declare const KEEP: 0, SQUARE: 1, DROP: 2;
 export declare function planPlots(items: { x: number; y: number; area: number; keep?: boolean; first?: boolean; fixed?: boolean }[]): Uint8Array;
 export declare function measure(points: number[]): { area: number; angle: number };
