@@ -1,0 +1,10 @@
+export declare const SIDE: number;
+export declare const SMALLEST: number;
+export declare const LARGEST: number;
+export declare const PLOT: number;
+export declare const MODEST: number;
+export declare const NEAR: number;
+export declare const KEEP: 0, SQUARE: 1, DROP: 2;
+export declare function planPlots(items: { x: number; y: number; area: number; keep?: boolean; first?: boolean; fixed?: boolean }[]): Uint8Array;
+export declare function measure(points: number[]): { area: number; angle: number };
+export declare function square(x: number, y: number, half: number, angle: number): number[];

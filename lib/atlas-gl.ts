@@ -12,7 +12,8 @@
 import { siteUrl } from './site-url'
 import { Map as GLMap, Marker, LngLatBounds, MercatorCoordinate, ScaleControl, addProtocol, type CustomLayerInterface, type GeoJSONSource, type MapMouseEvent, type RequestParameters, type StyleSpecification } from 'maplibre-gl'
 import { encodeTile, type MvtFeature, type MvtLayer } from './mvt'
-import { houseGroupOf, housesInTile, indexHouses, type HouseIndex } from './country-houses.mjs'
+import { houseGroupOf, housesInTile, indexHouses, simplifyPlots, type HouseIndex } from './country-houses.mjs'
+import { DROP, SIDE, SQUARE, measure, planPlots, square } from './plots.mjs'
 import { landmarkLayer } from './landmark-layer'
 import { landmarkPlace, landmarkTileFilter } from './landmarks.mjs'
 import { bindSolid, composeMatrix, solidProgram, unbindSolid, type SolidProgram } from './gl-kit'
@@ -22,6 +23,7 @@ import { boxesMeet, overlapArea, ringArea, ringBox } from './house-overlap.mjs'
 import { BUILDING_COLOUR, BUILDING_LIGHT, detailLayer } from './detail-layer'
 import { ASPHALT_STOPS, LANE_METRES, carriagewayMetres, directionLines, laneAt, laneLines, lanePieces, laneRoute, laneSegments, offsetLine, ribbon, roadPieces, streetAt, streetCrossings, totalLanes, zebra, type LaneSpot } from './lanes.mjs'
 import { PLAIN_CASING, PLAIN_SURFACE, asphaltLineWidth, asphaltRoadFilter, plainRoadFilter, plainRoadWidth } from './road-style'
+import { roadText } from './road-text'
 import { keepRight, type Mode } from './travel.mjs'
 import { POI_COLOURS, POI_IMAGE_PREFIX, POI_MINZOOM, POI_RANK_FILTER, poiIconSizeExpression, poiLabelOffset } from './poi-icons.mjs'
 import { addPoiImage, poiIconBoxes, poiPlacement } from './poi-draw'
@@ -237,13 +239,16 @@ function loadHouseList() {
     .catch(cause => { houseList = undefined; throw cause })
 }
 
+/** The public map shows one square house to a plot (lib/plots.mjs); the admin panel shows every outline. */
+let plainPlots = false
+
 function houseFile(name: string) {
   let pending = houseFiles.get(name)
   if (!pending) {
     pending = fetch(siteUrl(`/atlas-houses/${name}.bin`)).then(response => {
       if (!response.ok) throw Error('Не удалось загрузить дома участка')
       return response.arrayBuffer()
-    }).then(indexHouses).catch(cause => { houseFiles.delete(name); throw cause })
+    }).then(bytes => plainPlots ? simplifyPlots(indexHouses(bytes), Number(name.split('-')[1])) : indexHouses(bytes)).catch(cause => { houseFiles.delete(name); throw cause })
     houseFiles.set(name, pending)
     if (houseFiles.size > 16) houseFiles.delete(houseFiles.keys().next().value as string)
   }
@@ -915,7 +920,8 @@ function meshLayer(map: GLMap) {
   return { layer, set }
 }
 
-export function createAtlasGL(node: HTMLElement, onError?: (message: string) => void) {
+export function createAtlasGL(node: HTMLElement, onError?: (message: string) => void, options: { plots?: boolean } = {}) {
+  if (plainPlots !== !!options.plots) { plainPlots = !!options.plots; houseFiles.clear() }
   registerProtocol()
 
   const style: StyleSpecification = {
@@ -1268,6 +1274,19 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   let boxes: { box: number[]; label: AtlasLabel }[] = []
   // Place names follow the discs MapLibre kept: a disc hidden by collision takes its name with it.
   const placed = poiPlacement(map, 'points')
+  const streets = roadText(map)
+
+  /** One name with its halo, turned by `angle` about its middle. */
+  function writeAt(ctx: CanvasRenderingContext2D, caption: string, x: number, y: number, angle: number) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(angle)
+    ctx.strokeStyle = '#ffffffeb'
+    ctx.lineJoin = 'round'
+    ctx.strokeText(caption, 0, 0)
+    ctx.fillText(caption, 0, 0)
+    ctx.restore()
+  }
 
   function drawLabels() {
     const size = map.getCanvas().getBoundingClientRect()
@@ -1320,7 +1339,11 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       // A long place name is cut short; its box starts at the text, so its own disc never blocks it.
       const caption = label.kind === 'place' && label.name.length > 28 ? label.name.slice(0, 27).trimEnd() + '…' : label.name
       const width = ctx.measureText(caption).width + 12, height = font + (label.kind === 'place' ? 2 : 8)
-      const box = [point.x - width / 2, point.y - height / 2, point.x + width / 2, point.y + height / 2]
+      // A street name lies along its street, so its box is that of the turned text.
+      const angle = label.kind === 'road' ? streets.angleAt(point.x, point.y) : 0
+      const cos = Math.abs(Math.cos(angle)), sin = Math.abs(Math.sin(angle))
+      const wide = width * cos + height * sin, tall = width * sin + height * cos
+      const box = [point.x - wide / 2, point.y - tall / 2, point.x + wide / 2, point.y + tall / 2]
       if (occupied.some(other => other[0] < box[2] && other[2] > box[0] && other[1] < box[3] && other[3] > box[1])) continue
       occupied.push(box)
       boxes.push({ box, label })
@@ -1330,10 +1353,27 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       // Round joins: with the default mitre the halo pokes white spikes out of sharp letters (М, А, V).
       ctx.lineJoin = 'round'
       ctx.strokeStyle = '#ffffffeb'
-      ctx.strokeText(caption, point.x, point.y)
-      ctx.fillStyle = label.kind === 'house' ? '#94836a' : label.kind === 'road' ? '#7a7467'
+      ctx.fillStyle = label.kind === 'house' ? '#94836a' : label.kind === 'road' ? '#6a645a'
         : label.kind === 'place' ? POI_COLOURS.label : '#4e6254'
-      ctx.fillText(caption, point.x, point.y)
+      writeAt(ctx, caption, point.x, point.y, angle)
+    }
+    // Mahalla names along the unpaved streets, in the room the other names left.
+    ctx.font = '400 11px Arial'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = 3
+    ctx.fillStyle = '#8a7f6c'
+    const written: { x: number; y: number; name: string }[] = []
+    for (const spot of streets.mahallaSpots(labels, name => ctx.measureText(name).width)) {
+      if (spot.x < 25 || spot.y < floor + 12 || spot.x > size.width - 25 || spot.y > size.height - 12) continue
+      if (written.some(other => other.name === spot.name && Math.hypot(other.x - spot.x, other.y - spot.y) < 260)) continue
+      const width = ctx.measureText(spot.name).width + 8, cos = Math.abs(Math.cos(spot.angle)), sin = Math.abs(Math.sin(spot.angle))
+      const wide = width * cos + 14 * sin, tall = width * sin + 14 * cos
+      const box = [spot.x - wide / 2, spot.y - tall / 2, spot.x + wide / 2, spot.y + tall / 2]
+      if (occupied.some(other => other[0] < box[2] && other[2] > box[0] && other[1] < box[3] && other[3] > box[1])) continue
+      occupied.push(box)
+      written.push(spot)
+      writeAt(ctx, spot.name, spot.x, spot.y, spot.angle)
     }
     // Shields go in the room the names left, and answer a tap as kind 'route' with the route id.
     const shieldBoxes: { box: number[]; label: AtlasLabel }[] = []
@@ -1343,7 +1383,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   map.on('render', drawLabels)
   // Discs settle after the last frame of a move: name exactly the ones that stayed.
   // (drawLabels directly: a repaint here would only bring another idle.)
-  map.on('idle', () => { if (placed.refresh(true)) drawLabels() })
+  map.on('idle', () => { placed.refresh(true); streets.refresh(); drawLabels() })
 
   /** The label sits on top of whatever it names, so the label wins the tap. */
   function labelAt(x: number, y: number, pad = 7): LabelHit | null {
@@ -1668,6 +1708,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
         properties: { key, height: wallHeight(heightInfo[key] ?? building), house: 0, street: '', label: building.name ?? '', tone: houseTone(key) },
       })
     }
+    if (plainPlots) plainHouses(features)
     push('houses', { type: 'FeatureCollection', features })
     houseFeatures = features
     const osmByKey = new Map(osmHouses.map(building => [`osm:${building.id}`, building]))
@@ -1685,25 +1726,62 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       const roof = heightInfo[feature.properties.key]?.roof
       return roof ? [{ key: feature.properties.key, ring: feature.geometry.coordinates[0], shape: roof, base: feature.properties.height }] : []
     })
+    numberHouses()
     showMeshes()
     detail.invalidate()
+  }
+
+  /** Shaydon in the plain look: outbuildings leave `features`, dwellings become equal squares.
+      Named houses and ones the admin has edited stay exactly as they are. */
+  function plainHouses(features: HouseFeature[]) {
+    const shapes = features.map(({ geometry, properties }) => ({
+      ...plotShape(geometry.coordinates[0]),
+      first: properties.house > 0, keep: !!properties.label || !!heightInfo[properties.key],
+    }))
+    const plan = planPlots([...shapes, ...modelHomes.map(home => ({ ...home, fixed: true }))])
+    for (let i = features.length - 1; i >= 0; i--) {
+      if (plan[i] === DROP) features.splice(i, 1)
+      else if (plan[i] === SQUARE) features[i].geometry.coordinates = [plotRing(shapes[i])]
+    }
+  }
+
+  /** Middle (metres), area and wall direction of a closed outline. */
+  function plotShape(ring: number[][]) {
+    const east = Math.cos(40.66 * Math.PI / 180) * 111_320
+    const flat = ring.slice(0, -1).flatMap(([lon, lat]) => [lon * east, lat * 111_320])
+    const x = flat.reduce((sum, v, i) => i % 2 ? sum : sum + v, 0) / (flat.length / 2)
+    const y = flat.reduce((sum, v, i) => i % 2 ? sum + v : sum, 0) / (flat.length / 2)
+    return { ...measure(flat), x, y }
+  }
+
+  /** The one square every dwelling is drawn as, about the middle of `shape`. */
+  function plotRing(shape: { x: number; y: number; angle: number }) {
+    const east = Math.cos(40.66 * Math.PI / 180) * 111_320
+    const points = square(shape.x, shape.y, SIDE / 2, shape.angle), ring: number[][] = []
+    for (let k = 0; k < points.length; k += 2) ring.push([points[k] / east, points[k + 1] / 111_320])
+    ring.push(ring[0])
+    return ring
+  }
+
+  /** House numbers; in the plain look only over houses that are drawn. */
+  function numberHouses() {
+    const drawn = plainPlots ? new Set(houseFeatures.map(feature => feature.properties.key)) : null
+    houseLabels = houseShapes.flatMap(shape => {
+      const number = houseData?.number?.[shape.index]
+      if (!number || (drawn && !drawn.has(`ms:${shape.index}`))) return []
+      const streetIndex = houseData?.street?.[shape.index] ?? -1
+      const street = streetIndex >= 0 ? houseData?.streets?.[streetIndex] : undefined
+      return [{
+        lon: shape.centre[0], lat: shape.centre[1], name: String(number), kind: 'house',
+        minzoom: 17, maxzoom: null, owner: street ? `house:${street}:${number}` : undefined,
+      }]
+    })
   }
 
   function setBuildings(data: BuildingData | null) {
     houseData = data?.buildings?.length ? data : null
     houseShapes = houseData ? decode(houseData) : []
     pushHouses()
-    if (!data?.buildings?.length) { houseLabels = []; return }
-    houseLabels = houseShapes.flatMap(shape => {
-      const number = data.number?.[shape.index]
-      if (!number) return []
-      const streetIndex = data.street?.[shape.index] ?? -1
-      const street = streetIndex >= 0 ? data.streets?.[streetIndex] : undefined
-      return [{
-        lon: shape.centre[0], lat: shape.centre[1], name: String(number), kind: 'house',
-        minzoom: 17, maxzoom: null, owner: street ? `house:${street}:${number}` : undefined,
-      }]
-    })
   }
 
   function setOsmBuildings(buildings: OsmBuilding[]) {
@@ -1784,8 +1862,20 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   }
 
   /** Admin-drawn buildings, kept apart from the surveyed footprints. */
+  let modelHomes: ReturnType<typeof plotShape>[] = []
+
   function setAdminBuildings(buildings: AdminBuilding[]) {
-    const drawn = buildings.filter(building => building.geometry?.coordinates?.length)
+    const homes: typeof modelHomes = []
+    const drawn = buildings.filter(building => building.geometry?.coordinates?.length).map(building => {
+      // Cavi's own plain houses look like every other dwelling and take their plot.
+      if (!plainPlots || !building.id.startsWith('cavi-') || building.name || building.style || building.height) return building
+      const shape = plotShape(building.geometry.coordinates[0])
+      homes.push(shape)
+      return { ...building, geometry: { coordinates: [plotRing(shape)] } }
+    })
+    const moved = JSON.stringify(homes) !== JSON.stringify(modelHomes)
+    modelHomes = homes
+    if (moved) pushHouses()
     push('admin', {
       type: 'FeatureCollection',
       features: drawn.map(building => ({

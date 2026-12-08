@@ -30,6 +30,7 @@ import BusinessDetails,{businessPlace} from '@/components/business-details';
 import {Sheet,SheetContent,SheetHeader,SheetTitle,SheetDescription} from '@/components/ui/sheet';
 import {APP_VERSION} from '@/lib/brand.mjs';
 import {useUpdate} from '@/lib/update';
+import {useBackLayer,keepUrl} from '@/lib/back';
 import Icon,{Needle} from '@/components/cv-icons';
 type Place={id:string;lat:number;lon:number;tags:Record<string,string>};
 type LabelHit={name:string;kind:string;owner?:string;lat:number;lon:number};
@@ -127,7 +128,7 @@ fetch(siteUrl('/cavi-city.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cance
 fetch(siteUrl('/cavi-buildings.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&Array.isArray(d?.buildings))setModelBuildings(d.buildings)}).catch(()=>{});
 fetch(siteUrl('/shaydon-osm-buildings.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d)atlas.current?.setOsmBuildings(d.buildings)}).catch(()=>{});
 baseLabels().then(list=>{if(!cancelled)setShippedLabels(list)}).catch(()=>{if(!cancelled)setError('Названия не загрузились. Обновите страницу.')});
-if(node.current){atlas.current=createAtlasGL(node.current,setError);atlas.current.setBuildingDetail(readBuildingDetail());
+if(node.current){atlas.current=createAtlasGL(node.current,setError,{plots:true});atlas.current.setBuildingDetail(readBuildingDetail());
  try{const last=JSON.parse(localStorage.getItem('atlas-view')||'null');
   if(last&&Number.isFinite(last.center?.[0])&&Number.isFinite(last.center?.[1]))
    atlas.current.map.jumpTo({center:last.center,zoom:last.zoom??15,bearing:last.bearing??0,pitch:last.pitch??0})}catch{}
@@ -269,7 +270,7 @@ useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
   // Far out the map shows the country, whatever town happens to be under its middle.
   const next=instance.map.getZoom()<9?COUNTRY_NAME:cityAt(centre.lat,centre.lng)?.name??COUNTRY_NAME;
   setViewCity(current=>current===next?current:next);
-  const sharedUrl=new URL(location.href);sharedUrl.pathname=mapPath(centre.lat,centre.lng,next);sharedUrl.searchParams.set('z',instance.map.getZoom().toFixed(2));history.replaceState(null,'',sharedUrl);
+  const sharedUrl=new URL(location.href);sharedUrl.pathname=mapPath(centre.lat,centre.lng,next);sharedUrl.searchParams.set('z',instance.map.getZoom().toFixed(2));history.replaceState(history.state,'',sharedUrl);keepUrl(sharedUrl.href);
   const parentOrigin=new URLSearchParams(location.search).get('parentOrigin');if(parentOrigin&&window.parent!==window)window.parent.postMessage({type:'cavi:view',lat:centre.lat,lon:centre.lng,zoom:instance.map.getZoom(),city:mapCitySlug(next)},parentOrigin);
   setTilted(instance.map.getPitch()>10);
   try{localStorage.setItem('atlas-view',JSON.stringify({center:[centre.lng,centre.lat],zoom:instance.map.getZoom(),bearing:instance.map.getBearing(),pitch:instance.map.getPitch()}))}catch{}};
@@ -368,6 +369,15 @@ const searchTab=tab==='search'&&!plannerOpen&&!navigating;
 const placeOpen=!!selected&&searchTab;
 const browsing=!query.trim()&&cat==='all'&&!onlySaved;
 const NAV_TABS:Tab[]=['search','route','nav','profile'];
+// «Назад» on the phone steps back through what is open, newest first (lib/back.ts).
+const narrow=typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches;
+useBackLayer(tab!=='search',()=>{setTab('search');setPlannerOpen(false);setSheet('peek')});
+useBackLayer(plannerOpen,()=>{setPlannerOpen(false);setNavigating(false);setTab('search')});
+useBackLayer(tab==='search'&&narrow&&sheet!=='peek',()=>{searchRef.current?.blur();setSheet('peek')});
+useBackLayer(tab==='search'&&!browsing,()=>{setQuery('');setCat('all');setOnlySaved(false)});
+useBackLayer(placeOpen,()=>setSelected(null));
+useBackLayer(!!pickHome,()=>setPickHome(null));
+useBackLayer(aboutOpen,()=>setAboutOpen(false));
 const navTab:Tab=tab==='search'&&plannerOpen?'route':tab;
 // The sheet that stands above the bottom menu: its visible height moves the locate button and the chips.
 const peek=navigating?0:plannerOpen?0:tab==='profile'?0:placeOpen?280:tab==='route'||tab==='nav'?132:sheet==='peek'?74:0;

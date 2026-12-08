@@ -17,6 +17,8 @@ import {offlineSupported,offlineStatus,planArea,planGraph,saveUrls,clearSavedMap
 import {cityArea,viewArea,formatBytes,type OfflineArea} from '@/lib/offline-areas.mjs';
 import {siteUrl,SITE_ROOT} from '@/lib/site-url';
 import type {Update} from '@/lib/update';
+import {useBackLayer} from '@/lib/back';
+import {LANGS,readLang,writeLang} from '@/lib/i18n';
 import {useUser,sendCode,signInWithGoogle,setName,signOutUser,signInLabel,formatLocal,authError} from '@/lib/user-auth';
 import type {ConfirmationResult,User} from 'firebase/auth';
 
@@ -104,12 +106,14 @@ function dayLabel(iso:string){
  return m?`${m[3]}.${m[2]}.${m[1]}`:iso;
 }
 
+/** One step «Назад» can take back while it is on screen. */
+function BackLayer({close}:{close():void}){useBackLayer(true,close);return null}
 function SwitchRow({icon,title,hint,on,disabled,onToggle}:{icon:string;title:string;hint:string;on:boolean;disabled?:boolean;onToggle(next:boolean):void}){
  return <button type="button" role="switch" aria-checked={on} disabled={disabled} className={'cv-row'+(disabled?' disabled':'')} onClick={()=>onToggle(!on)}>
   <span className="ic"><Icon name={icon} size={18}/></span><span className="tx"><b>{title}</b><small>{hint}</small></span><i className={'cv-tgl'+(on?' on':'')} aria-hidden="true"/>
  </button>;
 }
-type Sub='settings'|'map'|'navi'|'look'|'offline'|'about'|'account';
+type Sub='settings'|'map'|'navi'|'look'|'lang'|'offline'|'about'|'account';
 
 /** Sign-in: phone → SMS code → name, or Google. Telegram comes later. On a dark, slowly moving background. */
 function AuthView({online,checking,onSettings}:{online:boolean;checking:boolean;onSettings():void}){
@@ -166,6 +170,7 @@ function AuthView({online,checking,onSettings}:{online:boolean;checking:boolean;
      <button type="button" className="cv-btn soft" disabled={busy||!online} onClick={()=>setNote('Вход через Telegram появится скоро. Пока войдите по номеру или через Google.')}><Icon name="tg" size={19} style={{color:'#229ED9'}}/>Telegram</button>
     </div>
    </div>:<div className="cv-step" key="code">
+    <BackLayer close={()=>{setStep('phone');setError('')}}/>
     <button type="button" className="cv-link-back" onClick={()=>{setStep('phone');setError('')}}><Icon name="back" size={16}/>Изменить номер</button>
     <h2>Код из SMS</h2>
     <p>Отправили на +992 {phone}</p>
@@ -405,6 +410,7 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
    </>}
   </section>
 
+  {subs.map(id=><BackLayer key={id} close={back}/>)}
   {sub('account','Аккаунт',me?<AccountBody user={me} onSaved={refresh}/>:null)}
 
   {sub('settings','Настройки',<>
@@ -412,6 +418,7 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
     <button type="button" className="cv-row" onClick={()=>openSub('map')}><span className="ic c-blue"><Icon name="map2" size={18}/></span><span className="tx"><b>Карта</b><small>Город, 3D, здания</small></span><Icon name="chev" size={16} className="chev"/></button>
     <button type="button" className="cv-row" onClick={()=>openSub('navi')}><span className="ic c-green"><Icon name="navi" size={18}/></span><span className="tx"><b>Навигация</b><small>Голос, транспорт</small></span><Icon name="chev" size={16} className="chev"/></button>
     <button type="button" className="cv-row" onClick={()=>openSub('look')}><span className="ic c-violet"><Icon name="palette" size={18}/></span><span className="tx"><b>Внешний вид</b><small>{THEME_LABELS[theme]}</small></span><Icon name="chev" size={16} className="chev"/></button>
+    <button type="button" className="cv-row" onClick={()=>openSub('lang')}><span className="ic c-blue"><Icon name="globe" size={18}/></span><span className="tx"><b>Язык</b><small data-keep="">{LANGS.find(l=>l[0]===readLang())![1]}</small></span><Icon name="chev" size={16} className="chev"/></button>
     <button type="button" className="cv-row" onClick={()=>openSub('offline')}><span className="ic c-amber"><Icon name="download" size={18}/></span><span className="tx"><b>Карта без интернета</b><small>{usageText}</small></span><Icon name="chev" size={16} className="chev"/></button>
    </div>
    <div className="cv-group cv-gap">
@@ -446,6 +453,13 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
     {(['light','dark','auto'] as Theme[]).map(t=><button type="button" key={t} role="radio" aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>writeTheme(t)}><Icon name={t==='light'?'sun':t==='dark'?'moon':'auto'} size={16}/>{t==='light'?'Светлая':t==='dark'?'Тёмная':'Авто'}</button>)}
    </div></div>
    <p className="cv-hint">«Авто» — как в настройках телефона. Тема меняет оформление; сама карта остаётся светлой.</p>
+  </>)}
+
+  {sub('lang','Язык',<>
+   <div className="cv-group" role="radiogroup" aria-label="Язык интерфейса">
+    {LANGS.map(([id,label])=><button type="button" key={id} role="radio" aria-checked={readLang()===id} className="cv-row" onClick={()=>writeLang(id)}><span className="tx"><b data-keep="">{label}</b></span>{readLang()===id&&<Icon name="check" size={18}/>}</button>)}
+   </div>
+   <p className="cv-hint">Названия на карте остаются как в данных.</p>
   </>)}
 
   {sub('offline','Карта без интернета',!supported?<p className="cv-hint">Сохранять карту можно, когда сайт открыт по защищённому адресу https:// — например, capline-tj-map.web.app.</p>:<>

@@ -8,7 +8,7 @@ if (ksFile.exists()) ks.load(new FileInputStream(ksFile))
 // One version for the APK and Google Play, written as RELEASE.MONTH.BUILD, e.g. 15.01.30.
 // versionCode is derived from it (15.01.30 -> 1501030), so it always grows with the name; bump only this line.
 // The app was published from the Cavi Go folder up to 15.01.20; it continues from here under the same id.
-def appVersionName = '15.01.40'
+def appVersionName = '15.01.50'
 def appVersionCode = appVersionName.tokenize('.').collect { it.toInteger() }.with { it[0] * 100000 + it[1] * 1000 + it[2] }
 
 android {

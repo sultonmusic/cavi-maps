@@ -1,5 +1,6 @@
 import {siteUrl} from '@/lib/site-url';
 import {useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
+import {useBackLayer} from '@/lib/back';
 import {ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,Bookmark,Bus,Car,CarTaxiFront,Check,Flag,Footprints,LocateFixed,MapPin,Navigation,Scooter,Search,Square,Volume2,VolumeX,X} from 'lucide-react';
 import {buildManeuvers,distance,navigationSnapshot,type LatLng} from '@/lib/navigation';
 import {MODES,MODE_LABELS,MODE_NETWORK,MODE_SPEEDS,arrivalPhrase,isMode,turnPrompt,type Mode} from '@/lib/travel.mjs';
@@ -230,6 +231,10 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  }
  function modeIcon(value:Mode,size:number){return value==='foot'?<Footprints size={size}/>:value==='bike'?<Bike size={size}/>:value==='scooter'?<Scooter size={size}/>:value==='bus'?<Bus size={size}/>:value==='taxi'?<CarTaxiFront size={size}/>:<Car size={size}/>}
  function close(){request.current++;stopNavigation();setRoutes([]);setOrigin(null);setOriginText('');setPicking(false);setEditing(false);onClose()}
+ // «Назад»: first the guidance stops, then the list of steps or the point A search closes; the planner itself is closed by the page.
+ useBackLayer(open&&nav!=='idle',stopNavigation);
+ useBackLayer(open&&stepsOpen,()=>setStepsOpen(false));
+ useBackLayer(open&&(editing&&!!origin||picking),()=>{setEditing(false);setPicking(false)});
  // Named places first, then houses by street and number.
  // The same ranked search as the main list (lib/place-search.ts): «аптека», «rudaki» and «R-303» work for point A too.
  // With nothing typed it offers the places nearest to point B.

@@ -12,4 +12,5 @@ import './app/navigation.css';
 import './app/cavi.css';
 import './app/mono.css';
 import './app/ui.css';
-import './lib/theme';
+import './lib/theme'
+import './lib/i18n';

@@ -170,11 +170,15 @@ public class MainActivity extends Activity {
 
     // Back from the first screen must not close the app by accident.
     private void confirmExit() {
-        String lang = java.util.Locale.getDefault().getLanguage();
+        // The language chosen in the app's settings (lib/i18n.ts); Russian when none is chosen.
+        web.evaluateJavascript("localStorage.getItem('cavi:lang')", this::askExit);
+    }
+
+    private void askExit(String lang) {
+        if (isFinishing()) return;
         String[] t;
-        if ("tg".equals(lang)) t = new String[] {"Баромадан аз барнома?", "Баромад", "Бекор"};
-        else if ("uz".equals(lang)) t = new String[] {"Ilovadan chiqasizmi?", "Chiqish", "Bekor qilish"};
-        else if ("en".equals(lang)) t = new String[] {"Exit the app?", "Exit", "Cancel"};
+        if ("\"tg\"".equals(lang)) t = new String[] {"Аз барнома мебароед?", "Баромадан", "Бекор"};
+        else if ("\"en\"".equals(lang)) t = new String[] {"Exit the app?", "Exit", "Cancel"};
         else t = new String[] {"Выйти из приложения?", "Выйти", "Отмена"};
         new AlertDialog.Builder(this)
                 .setMessage(t[0])

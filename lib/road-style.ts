@@ -22,13 +22,13 @@ export const roadKind = (highway?: string | null): RoadKind =>
 
 /* A plain line is its kind's width in pixels times a scale that grows with the zoom: half up to
    zoom 10, whole from 13 to 16, then wider towards 19. The casing adds 1.5 px, 0.75 each side. */
-const KIND_PIXELS: Record<RoadKind, number> = { 'road-main': 6, 'road-secondary': 5, 'road-local': 3 }
+const KIND_PIXELS: Record<RoadKind, number> = { 'road-main': 6, 'road-secondary': 5, 'road-local': 4.5 }
 const KIND_WIDTH = ['match', ['get', 'kind'], 'road-main', KIND_PIXELS['road-main'], 'road-secondary', KIND_PIXELS['road-secondary'], KIND_PIXELS['road-local']]
 const ROAD_STOPS: readonly (readonly [number, number])[] = [[10, 0.5], [13, 1], [16, 1], [19, 2.2]]
 const ROAD_BASE = 1.26
 const PLAIN_EDGE = 1.5
 
-export const PLAIN_CASING = ['match', ['get', 'kind'], 'road-main', '#c9c1b2', 'road-secondary', '#d3ccbf', '#d9d3c8']
+export const PLAIN_CASING = ['match', ['get', 'kind'], 'road-main', '#c9c1b2', 'road-secondary', '#d3ccbf', '#cfc8ba']
 export const PLAIN_SURFACE = '#ffffff'
 
 /** Pixels across a plain line, with its edge for the casing. MapLibre only accepts `zoom` as the input of a top-level interpolate. */
