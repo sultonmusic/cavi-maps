@@ -1,0 +1,71 @@
+plugins { id 'com.android.application' }
+
+// The release key lives in ../security (never committed): security/keystore.properties names the .jks next to it.
+def ks = new Properties()
+def ksFile = rootProject.file('../security/keystore.properties')
+if (ksFile.exists()) ks.load(new FileInputStream(ksFile))
+
+// One version for the APK and Google Play, written as RELEASE.MONTH.BUILD, e.g. 15.01.30.
+// versionCode is derived from it (15.01.30 -> 1501030), so it always grows with the name; bump only this line.
+// The app was published from the Cavi Go folder up to 15.01.20; it continues from here under the same id.
+def appVersionName = '15.01.30'
+def appVersionCode = appVersionName.tokenize('.').collect { it.toInteger() }.with { it[0] * 100000 + it[1] * 1000 + it[2] }
+
+android {
+    namespace 'tj.caplinegroup.cavimaps'
+    compileSdk 36
+
+    defaultConfig {
+        // Kept from the Play listing "Cavi Maps", so phones update instead of installing a second app.
+        applicationId 'cavi.go'
+        minSdk 26
+        targetSdk 36
+        versionCode appVersionCode
+        versionName appVersionName
+    }
+
+    signingConfigs {
+        release {
+            if (ks['storeFile']) {
+                storeFile rootProject.file('../security/' + ks['storeFile'])
+                storePassword ks['storePassword']
+                keyAlias ks['keyAlias']
+                keyPassword ks['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (ks['storeFile']) signingConfig signingConfigs.release
+        }
+    }
+    buildFeatures { buildConfig true }
+    sourceSets { main { assets.srcDirs += "$buildDir/generated/webassets" } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// The core of the site (../dist, built for the "/" root) ships inside the app so it opens offline:
+// exactly the files public/sw.js saves on install (dist/offline-manifest.json), not the whole 250 MB map.
+def webDist = file('../../dist')
+tasks.register('copyWeb', Copy) {
+    def manifest = new File(webDist, 'offline-manifest.json')
+    if (!manifest.exists()) throw new GradleException('Build the site first: npm run build (dist/offline-manifest.json is missing)')
+    def urls = new groovy.json.JsonSlurper().parse(manifest).urls
+            .collect { it.tokenize('?')[0] }
+            .findAll { it != '/' }
+            .collect { it.substring(1) }
+            .unique()
+    from(webDist) {
+        include urls
+        include 'sw.js', 'version.json', 'offline-manifest.json', 'offline-sizes.json', 'runtime-config.json', 'assets/**'
+    }
+    into "$buildDir/generated/webassets/web"
+    inputs.file manifest
+}
+preBuild.dependsOn 'copyWeb'
