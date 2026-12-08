@@ -1,0 +1,104 @@
+// Accounts of the people who use the map: sign-in by an SMS code or with Google.
+// They live in the Firebase project cavi-go, shared with Cavi Go, so one account works in both apps.
+// The map's own data (lib/live-store.ts) stays in its project; this is a second, separate Firebase app.
+// The config below is the public web config of cavi-go (it is in every page of cavi-go.web.app too).
+import {useEffect,useState} from 'react';
+import {initializeApp,getApps} from 'firebase/app';
+import {getAuth,onAuthStateChanged,RecaptchaVerifier,signInWithPhoneNumber,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithCredential,updateProfile,signOut,type Auth,type ConfirmationResult,type User} from 'firebase/auth';
+
+const CONFIG={
+ apiKey:'AIzaSyAHjq01XCdiBQE5MddxYnycaibza2avYgo',
+ authDomain:'cavi-go.firebaseapp.com',
+ projectId:'cavi-go',
+ messagingSenderId:'794587999302',
+ appId:'1:794587999302:web:7e79a0d06ed6ed4cd52e47',
+};
+
+let authRef:Auth|null=null;
+function auth():Auth{
+ if(authRef)return authRef;
+ const app=getApps().find(a=>a.name==='users')??initializeApp(CONFIG,'users');
+ authRef=getAuth(app);authRef.languageCode='ru';
+ // Coming back from a Google redirect (a browser that blocked the pop-up): finish quietly.
+ getRedirectResult(authRef).catch(()=>{});
+ return authRef;
+}
+
+/** The signed-in person, null when signed out, undefined while Firebase is still checking. */
+export function useUser(){
+ const [user,setUser]=useState<User|null|undefined>(()=>authRef?.currentUser??undefined);
+ const [,setTick]=useState(0);
+ useEffect(()=>onAuthStateChanged(auth(),u=>{setUser(u);setTick(t=>t+1)}),[]);
+ return {user,refresh:()=>setTick(t=>t+1)};
+}
+
+/** «90 123 45 67» as it is typed. */
+export const formatLocal=(value:string)=>value.replace(/\D/g,'').slice(0,9).replace(/^(\d{0,2})(\d{0,3})(\d{0,2})(\d{0,2}).*/,(_,a,b,c,d)=>[a,b,c,d].filter(Boolean).join(' '));
+export const fullPhone=(local:string)=>'+992'+local.replace(/\D/g,'');
+export function prettyPhone(e164:string){
+ const m=/^\+992(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(e164);
+ return m?`+992 ${m[1]} ${m[2]} ${m[3]} ${m[4]}`:e164;
+}
+
+let verifier:RecaptchaVerifier|null=null;
+/** Sends the SMS code. `buttonId` is the «Получить код» button: it hosts Google's invisible robot check. */
+export async function sendCode(local:string,buttonId:string):Promise<ConfirmationResult>{
+ verifier?.clear();
+ verifier=new RecaptchaVerifier(auth(),buttonId,{size:'invisible'});
+ try{return await signInWithPhoneNumber(auth(),fullPhone(local),verifier)}
+ catch(error){verifier?.clear();verifier=null;throw error}
+}
+
+type NativeBridge={googleSignIn():void};
+const bridge=()=>(window as unknown as {CaviNative?:NativeBridge}).CaviNative;
+
+/** Google sign-in. Inside the Android app Google refuses web sign-in, so the app does it natively and hands back a token. */
+export async function signInWithGoogle():Promise<User|null>{
+ const native=bridge();
+ if(native)return new Promise((resolve,reject)=>{
+  const w=window as unknown as {__caviGoogle?:(token:string,error:string)=>void};
+  const timer=setTimeout(()=>finish('','timeout'),120000);
+  function finish(token:string,error:string){
+   clearTimeout(timer);delete w.__caviGoogle;
+   if(token)signInWithCredential(auth(),GoogleAuthProvider.credential(token)).then(c=>resolve(c.user),reject);
+   else if(/CANCEL|INTERRUPTED/i.test(error))resolve(null);
+   else reject(new Error('google-native:'+error));
+  }
+  w.__caviGoogle=finish;native.googleSignIn();
+ });
+ const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
+ try{return (await signInWithPopup(auth(),provider)).user}
+ catch(error){
+  const code=(error as {code?:string}).code;
+  if(code==='auth/popup-blocked'||code==='auth/operation-not-supported-in-this-environment'){await signInWithRedirect(auth(),provider);return null}
+  if(code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request')return null;
+  throw error;
+ }
+}
+
+export async function setName(name:string){
+ const user=auth().currentUser;if(!user)return;
+ await updateProfile(user,{displayName:name.trim().slice(0,30)});
+}
+export const signOutUser=()=>signOut(auth());
+
+/** How the person signed in, for the line under the name. */
+export function signInLabel(user:User){
+ if(user.phoneNumber)return prettyPhone(user.phoneNumber);
+ if(user.email)return user.email;
+ return user.providerData.some(p=>p.providerId==='google.com')?'через Google':'';
+}
+
+/** Firebase's error codes in words. */
+export function authError(error:unknown){
+ const code=(error as {code?:string})?.code??String((error as Error)?.message??'');
+ if(!navigator.onLine||code.includes('network'))return 'Нет интернета. Подключитесь и повторите.';
+ if(code.includes('invalid-phone'))return 'Неверный номер телефона.';
+ if(code.includes('invalid-verification-code'))return 'Неверный код. Проверьте SMS.';
+ if(code.includes('code-expired'))return 'Код устарел. Запросите новый.';
+ if(code.includes('too-many-requests')||code.includes('quota'))return 'Слишком много попыток. Повторите позже.';
+ if(code.includes('captcha'))return 'Проверка не пройдена. Повторите.';
+ if(code.includes('unauthorized-domain')||code.includes('operation-not-allowed'))return 'Вход с этого адреса пока недоступен.';
+ if(code.includes('google-native'))return 'Не удалось войти через Google.';
+ return 'Не удалось войти. Повторите.';
+}

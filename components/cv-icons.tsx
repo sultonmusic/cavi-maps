@@ -39,6 +39,10 @@ const P:Record<string,ReactNode>={
  sign:<><path d="M12 3v18M5 6h12l3 3-3 3H5z"/></>,
  shield:<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></>,
  phoneApp:<><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></>,
+ help:<><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/></>,
+ logout:<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>,
+ edit:<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>,
+ tg:<path d="m21.5 4.5-3 15.2c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L6.7 13.7 2.1 12.3c-1-.3-1-1 .2-1.5L20.2 3.9c.8-.3 1.6.2 1.3.6z" fill="currentColor" stroke="none"/>,
  star:<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>,
 };
 export type IconName=keyof typeof P;

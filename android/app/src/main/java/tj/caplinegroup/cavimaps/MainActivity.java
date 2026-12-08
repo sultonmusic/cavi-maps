@@ -14,12 +14,14 @@ import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
 import android.webkit.WebChromeClient;
@@ -29,6 +31,19 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialException;
+
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+
+import org.json.JSONObject;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,7 +59,11 @@ import java.util.Map;
 public class MainActivity extends Activity {
     static final String HOST = "cavi-maps.web.app";
     static final String HOME = "https://" + HOST + "/";
+    // Firebase Auth's helper pages (/__/auth/...) of cavi-go, where the map's user accounts live.
+    static final String AUTH_HOST = "cavi-go.firebaseapp.com";
     private static final int REQ_LOCATION = 1;
+    // Web OAuth client of the Firebase project cavi-go, where the map's user accounts live (lib/user-auth.ts).
+    private static final String GOOGLE_WEB_CLIENT_ID = "794587999302-ihjt3pgqok5mbdecirlce24ga4ekd98d.apps.googleusercontent.com";
 
     private WebView web;
     // Page prompts waiting for the one system permission dialog (origin -> callback).
@@ -104,6 +123,7 @@ public class MainActivity extends Activity {
         web.setDownloadListener((url, ua, disposition, mime, length) -> openOutside(Uri.parse(url)));
         CookieManager.getInstance().setAcceptCookie(true);
 
+        web.addJavascriptInterface(new Bridge(), "CaviNative");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         // Requests made by the site's service worker go through here, so they get the same offline fallback.
@@ -177,6 +197,54 @@ public class MainActivity extends Activity {
         super.onPause();
     }
 
+    /** The native bridge answers only to our own pages. */
+    private boolean trustedPage() {
+        String url = web.getUrl();
+        return url != null && ours(Uri.parse(url));
+    }
+
+    /* ───────── What the page can ask of the app, as CaviNative.* ───────── */
+    private class Bridge {
+        @JavascriptInterface
+        public void googleSignIn() {
+            runOnUiThread(() -> {
+                if (trustedPage()) startGoogleSignIn();
+            });
+        }
+    }
+
+    private void startGoogleSignIn() {
+        GetCredentialRequest req = new GetCredentialRequest.Builder()
+                .addCredentialOption(new GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID).build())
+                .build();
+        CredentialManager.create(this).getCredentialAsync(this, req, new CancellationSignal(), getMainExecutor(),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse r) {
+                        Credential c = r.getCredential();
+                        if (c instanceof CustomCredential && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                            try {
+                                deliverGoogle(GoogleIdTokenCredential.createFrom(((CustomCredential) c).getData()).getIdToken(), "");
+                                return;
+                            } catch (RuntimeException ignored) {
+                                // falls through to the error below
+                            }
+                        }
+                        deliverGoogle("", "unsupported");
+                    }
+
+                    @Override
+                    public void onError(GetCredentialException e) {
+                        deliverGoogle("", String.valueOf(e.getType()));
+                    }
+                });
+    }
+
+    private void deliverGoogle(String token, String error) {
+        if (!trustedPage()) return; // the page changed while Google's sheet was open: the token goes nowhere
+        web.evaluateJavascript("window.__caviGoogle&&window.__caviGoogle(" + JSONObject.quote(token) + "," + JSONObject.quote(error) + ")", null);
+    }
+
     boolean online() {
         ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
         if (cm == null) return true;
@@ -190,7 +258,7 @@ public class MainActivity extends Activity {
         if (!HOST.equals(u.getHost()) || !"GET".equalsIgnoreCase(req.getMethod()) || online()) return null;
         String path = u.getPath();
         if (path == null || path.isEmpty() || path.equals("/")) path = "/index.html";
-        if (path.startsWith("/__/")) return null;
+        if (path.startsWith("/__/")) return null; // Firebase helpers
         String last = path.substring(path.lastIndexOf('/') + 1);
         if (!last.contains(".")) path = "/index.html"; // a page address of the app itself
         return asset(path);
@@ -206,7 +274,10 @@ public class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
             Uri u = req.getUrl();
-            if (ours(u)) return false;
+            // Frames inside the page (Firebase's sign-in helper, Google's robot check) load in place.
+            if (!req.isForMainFrame() || ours(u)) return false;
+            // Our own Firebase sign-in helper of the accounts project stays inside too.
+            if ("https".equals(u.getScheme()) && AUTH_HOST.equals(u.getHost()) && u.getUserInfo() == null) return false;
             openOutside(u); // phone numbers, other sites, map apps: to the system
             return true;
         }
@@ -253,6 +324,7 @@ public class MainActivity extends Activity {
 
     /* ───────── Geolocation for «Где я» and the navigator ───────── */
     private class Chrome extends WebChromeClient {
+
         @Override
         public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
             if (hasLocation()) {
