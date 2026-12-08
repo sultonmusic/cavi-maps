@@ -11,3 +11,5 @@ createRoot(document.getElementById('root')!).render(isAdmin?<Admin/>:<Home/>);
 import './app/navigation.css';
 import './app/cavi.css';
 import './app/mono.css';
+import './app/ui.css';
+import './lib/theme';
