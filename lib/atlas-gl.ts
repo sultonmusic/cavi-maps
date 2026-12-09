@@ -1313,11 +1313,11 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     const iconBoxes = poiIconBoxes(map, placeLabels, placed, zoom, size)
     let iconsBlocked = false
     // A road whose number has a shield does not also carry the number as plain grey text.
-    const candidates = labels.filter(label => !(label.kind === 'road' && roadLabels.covers(label.owner) && /^[A-Za-zА-Яа-яҶҷ]{1,4}-?\d/.test(label.name)))
+    const candidates = labels.filter(label => !(tidy && (label.kind === 'road' || label.kind === 'house')) && !(label.kind === 'road' && roadLabels.covers(label.owner) && /^[A-Za-zА-Яа-яҶҷ]{1,4}-?\d/.test(label.name)))
       .concat(zoom >= 15 ? placeLabels.filter(label => placed.has(label.owner)) : [])
       .concat(zoom >= 13 ? plainLabels.filter(label => zoom >= label.minzoom) : [])
-      .concat(zoom >= 16 ? stopLabels : [])
-      .concat(zoom >= 17 ? houseLabels : [])
+      .concat(zoom >= 16 && !tidy ? stopLabels : [])
+      .concat(zoom >= 17 && !tidy ? houseLabels : [])
     const ordered = candidates.slice().sort((a, b) => (LABEL_RANK[a.kind] ?? 9) - (LABEL_RANK[b.kind] ?? 9) || (a.priority ?? 0) - (b.priority ?? 0))
     for (const label of ordered) {
       // Country, city, town and neighbourhood names stay above the discs; the rest give way to them.
@@ -1364,7 +1364,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     ctx.lineWidth = 3
     ctx.fillStyle = '#8a7f6c'
     const written: { x: number; y: number; name: string }[] = []
-    for (const spot of streets.mahallaSpots(labels, name => ctx.measureText(name).width)) {
+    for (const spot of tidy ? [] : streets.mahallaSpots(labels, name => ctx.measureText(name).width)) {
       if (spot.x < 25 || spot.y < floor + 12 || spot.x > size.width - 25 || spot.y > size.height - 12) continue
       if (written.some(other => other.name === spot.name && Math.hypot(other.x - spot.x, other.y - spot.y) < 260)) continue
       const width = ctx.measureText(spot.name).width + 8, cos = Math.abs(Math.cos(spot.angle)), sin = Math.abs(Math.sin(spot.angle))
@@ -1377,7 +1377,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     }
     // Shields go in the room the names left, and answer a tap as kind 'route' with the route id.
     const shieldBoxes: { box: number[]; label: AtlasLabel }[] = []
-    roadLabels.drawShields({ ctx, map, zoom, width: size.width, height: size.height, floor, west, east, south, north, occupied, boxes: shieldBoxes })
+    if (!tidy) roadLabels.drawShields({ ctx, map, zoom, width: size.width, height: size.height, floor, west, east, south, north, occupied, boxes: shieldBoxes })
     boxes.push(...shieldBoxes)
   }
   map.on('render', drawLabels)
@@ -1899,6 +1899,16 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   }
 
   function setLabels(next: AtlasLabel[]) { labels = next; map.triggerRepaint() }
+  /** A category is on screen: only the town names and the discs stay; no street names, road numbers or house numbers. */
+  let tidy = false
+  function syncTidy() {
+    const layer = map.getLayer('points')
+    if (!layer) return
+    if (layer.minzoom !== (tidy ? 0 : POI_MINZOOM)) map.setLayerZoomRange('points', tidy ? 0 : POI_MINZOOM, 24)
+    if (map.getLayoutProperty('points', 'icon-allow-overlap') !== tidy) map.setLayoutProperty('points', 'icon-allow-overlap', tidy)
+  }
+  function setTidy(on: boolean) { tidy = on; syncTidy(); map.triggerRepaint() }
+  map.on('idle', syncTidy)
 
   let lastPoints: MapPoint[] = [], focusId: string | null = null
   function setPoints(all: MapPoint[]) {
@@ -2094,7 +2104,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     map, ready, labelAt, pick, houseAt, houseRing, fit, reveal, marker, destroy, setDrivingView,
     /** Screen pixels from a ground point to the same point `metres` up, to stand a pin on a roof. */
     liftOffset: (lon: number, lat: number, metres: number) => liftOffset(map, lon, lat, metres),
-    setLabels, setRoadRoutes, setPoints, setPointFocus, setSelection, setRoutes, setLiveRoads, setBuildings, setOsmBuildings, setBuildingInfo, setAdminBuildings, setCityObjects,
+    setLabels, setTidy, setRoadRoutes, setPoints, setPointFocus, setSelection, setRoutes, setLiveRoads, setBuildings, setOsmBuildings, setBuildingInfo, setAdminBuildings, setCityObjects,
     setEditorShapes, vertex, setLocationArrow, setTravelMode,
     setBuildingDetail: detail.setEnabled, buildingDetailStats: detail.stats,
   }

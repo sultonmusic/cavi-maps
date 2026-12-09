@@ -264,18 +264,24 @@ const houseMatches=useMemo(()=>findHouses(query,40),[query,findHouses]);
 const filtered=useMemo<Place[]>(()=>searchPlaces(searchIndex,{query,chip:cat,savedOnly:onlySaved?saved:null,city:viewCity===COUNTRY_NAME?null:cityByName(viewCity)??null,centre:{lat:centre[1],lon:centre[0]}}),[searchIndex,query,cat,viewCity,onlySaved,saved,centre]);
 // Streets and places first, then the houses that match the same words.
 const results=useMemo(()=>houseMatches.length?[...filtered,...houseMatches]:filtered,[houseMatches,filtered]);
-// A category picked on the map shows every place of it in the town: the map fits them all and none hides behind another.
+// A category picked on the map opens the whole town, centred on me when I am in it, with its places and without street or road numbers.
 const filteredNow=useRef(filtered);filteredNow.current=filtered;
-const sheetNow=useRef(sheet);sheetNow.current=sheet;
-useEffect(()=>{const map=atlas.current?.map;if(!map)return;
+const sheetNow=useRef(sheet),hereNow=useRef(here);sheetNow.current=sheet;hereNow.current=here;
+useEffect(()=>{const instance=atlas.current,map=instance?.map;if(!instance||!map)return;
  const only=cat!=='all'&&!query.trim()&&!onlySaved;
- try{map.setLayoutProperty('points','icon-allow-overlap',only)}catch{}
+ instance.setTidy(only);
  if(!only||viewCity===COUNTRY_NAME)return;
- const town=cityByName(viewCity),pts=filteredNow.current.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&(!town||inCity(town,p.lat,p.lon)));if(!pts.length)return;
- const h=map.getCanvas().clientHeight||700,bottom=sheetNow.current==='peek'?190:Math.round(h*.5);
- if(pts.length===1){map.easeTo({center:[pts[0].lon,pts[0].lat],zoom:Math.max(map.getZoom(),16),duration:500});return}
- const b=pts.reduce((a,p)=>[Math.min(a[0],p.lon),Math.min(a[1],p.lat),Math.max(a[2],p.lon),Math.max(a[3],p.lat)],[Infinity,Infinity,-Infinity,-Infinity]);
- map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:{top:90,left:40,right:40,bottom},maxZoom:17,duration:600})},[cat,viewCity]);
+ const town=cityByName(viewCity),area=cityAreas.current[viewCity] as SelectionGeometry|undefined;
+ const pts=filteredNow.current.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&(!town||inCity(town,p.lat,p.lon)));
+ const me=hereNow.current,onSpot=!!(me&&area&&inArea(area,me.lon,me.lat));
+ const centre:[number,number]|null=onSpot?[me!.lon,me!.lat]:town?[town.lon,town.lat]:pts.length?[pts[0].lon,pts[0].lat]:null;
+ if(!centre)return;
+ const h=map.getCanvas().clientHeight||700,bottom=sheetNow.current==='peek'?200:Math.round(h*.5),padding={top:70,bottom,left:24,right:24};
+ // The town as the profile opens it, or wider when a place of the category lies beyond: all of them on screen, me in the middle.
+ const fit=area?townZoom(viewCity):0;let zoom=fit>=8?fit:(town?.zoom??16)-1.6;
+ if(pts.length){const dx=Math.max(...pts.map(p=>Math.abs(p.lon-centre[0]))),dy=Math.max(...pts.map(p=>Math.abs(p.lat-centre[1])));
+  if(dx>0||dy>0){const cam=map.cameraForBounds([[centre[0]-dx,centre[1]-dy],[centre[0]+dx,centre[1]+dy]],{padding:{top:padding.top+30,bottom:padding.bottom+30,left:40,right:40}});if(cam?.zoom!=null)zoom=Math.max(zoom-2,Math.min(zoom,cam.zoom))}}
+ map.easeTo({center:centre,zoom,bearing:0,pitch:0,duration:600})},[cat,viewCity]);
 useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
  const settle=()=>{const centre=instance.map.getCenter();
   setCentre(current=>current[0]===centre.lng&&current[1]===centre.lat?current:[centre.lng,centre.lat]);
