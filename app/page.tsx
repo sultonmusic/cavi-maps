@@ -448,28 +448,36 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
 
 {/* The chosen place. Panning, turning or zooming the map keeps it: only ✕, Escape, a swipe down or another place closes it. */}
 <section className={'cv-sheet cv-place'+(placeOpen?'':' gone')} aria-label="Место" onKeyDown={e=>{if(e.key==='Escape')setSelected(null)}}>
- <button className="cv-handle" aria-label="Закрыть карточку" onPointerDown={e=>{placeDrag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const from=placeDrag.current;placeDrag.current=null;if(from!==null&&e.clientY-from>50)setSelected(null)}}/>
- {selected&&<div className="cv-sheet-body">
-  <div className="cv-place-head"><div className="tx"><h2 className="cv-title">{name(selected)}</h2><div className="cv-sub">{placeKind(selected)}</div></div><button className="cv-x" aria-label="Закрыть" onClick={()=>setSelected(null)}><Icon name="x" size={18}/></button></div>
-  {selected.tags['atlas:naming']==='proposed'&&<span className="cv-tag a">Проектное название Cavi Maps</span>}
+ {selected&&(()=>{const pc=cats.find(c=>c[0]===category(selected));const PIcon=pc?pc[2]:null;const hue=pc?CHIP_COLORS[pc[0]]:'#2f6bff';return <>
+ <div className="cv-hero" style={{['--hero' as string]:hue}}>
+  <button className="cv-handle" aria-label="Закрыть карточку" onPointerDown={e=>{placeDrag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const from=placeDrag.current;placeDrag.current=null;if(from!==null&&e.clientY-from>50)setSelected(null)}}/>
+  {PIcon&&<span className="cv-hero-ic" aria-hidden="true"><PIcon size={120}/></span>}
+  <button className="cv-x cv-hero-x" aria-label="Закрыть" onClick={()=>setSelected(null)}><Icon name="x" size={18}/></button>
+  <div className="cv-hero-tx"><h2 className="cv-title">{name(selected)}</h2><div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={14}/>}{placeKind(selected)}</span>{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div></div>
+ </div>
+ <div className="cv-sheet-body">
+  <div className="cv-stats">
+   <div className="cv-stat"><b>{here?distanceLabel(metersBetween(here,selected)):'—'}</b><small>{here?'от вас':'включите геолокацию'}</small></div>
+   <div className="cv-stat"><b className={selected.tags.opening_hours?'':'dim'}>{selected.tags.opening_hours||'Часы не указаны'}</b><small>Часы работы</small></div>
+  </div>
+  <div className="cv-round-acts">
+   <button className={'cv-ra'+(saved.includes(selected.id)?' on':'')} aria-pressed={saved.includes(selected.id)} onClick={()=>save(selected)}><span><Icon name="bookmark"/></span>{saved.includes(selected.id)?'Сохранено':'Сохранить'}</button>
+   <button className="cv-ra" onClick={()=>void share(selected)}><span><Icon name="share"/></span>Поделиться</button>
+   {phone&&<a className="cv-ra" href={'tel:'+phone}><span><Icon name="phone"/></span>Позвонить</a>}
+  </div>
   {selected.tags['atlas:ref-status']==='project'&&<span className="cv-tag a">{selected.tags.ref}: проектный номер Cavi Maps — не официальный</span>}
   {selected.tags['atlas:ref-status']==='old'&&<span className="cv-tag a">{selected.tags.ref}: обозначение Cavi Maps для прежнего номера {selected.tags['atlas:old-ref']} — не официальное</span>}
-  <div className={'cv-acts'+(phone?'':' three')}>
-   <button className="cv-act main" onClick={()=>beginRoute(selected)}><Icon name="route"/>Маршрут</button>
-   <button className={'cv-act'+(saved.includes(selected.id)?' on':'')} aria-pressed={saved.includes(selected.id)} onClick={()=>save(selected)}><Icon name="bookmark"/>{saved.includes(selected.id)?'Сохранено':'Сохранить'}</button>
-   <button className="cv-act" onClick={()=>void share(selected)}><Icon name="share"/>Поделиться</button>
-   {phone&&<a className="cv-act" href={'tel:'+phone}><Icon name="phone"/>Позвонить</a>}
-  </div>
   <div className="cv-list cv-gap">
-   <div className="cv-row"><span className="ic"><Icon name="pin" size={20}/></span><span className="tx"><b className="wrap">{placeAddress(selected)}</b><small>{here?`Адрес · ${distanceLabel(metersBetween(here,selected))} от вас`:'Адрес'}</small></span></div>
-   {selected.tags.opening_hours&&<div className="cv-row"><span className="ic"><Icon name="clock" size={20}/></span><span className="tx"><b className="wrap">{selected.tags.opening_hours}</b><small>Часы работы</small></span></div>}
+   <div className="cv-row"><span className="ic"><Icon name="pin" size={20}/></span><span className="tx"><b className="wrap">{placeAddress(selected)}</b><small>Адрес</small></span></div>
    {phone&&<a className="cv-row" href={'tel:'+phone}><span className="ic"><Icon name="phone" size={20}/></span><span className="tx"><b>{phone}</b><small>Телефон</small></span></a>}
    <div className="cv-row"><span className="ic"><Icon name="gps" size={20}/></span><span className="tx"><b>{selected.lat.toFixed(6)}, {selected.lon.toFixed(6)}</b><small>Координаты</small></span></div>
   </div>
   {selected.tags['atlas:naming']==='proposed'&&<p className="cv-hint">Авторское название Cavi Maps. {selected.tags['atlas:type']==='district'?'Границы зоны приблизительные. ':''}Официальное название не подтверждено.</p>}
-  {selectedBusiness&&<details className="cv-more-info"><summary>Информация, меню и отзывы</summary><BusinessDetails key={selectedBusiness.id} business={selectedBusiness} reviews={live.state.reviews} submitReview={live.submitReview}/></details>}
+  {selectedBusiness&&<details className="cv-more-info" open><summary>Информация, меню и отзывы</summary><BusinessDetails key={selectedBusiness.id} business={selectedBusiness} reviews={live.state.reviews} submitReview={live.submitReview}/></details>}
   {(selected.tags['atlas:road-id']||/^(node|way|relation)\//.test(selected.id))&&<a className="cv-link" target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/'+(selected.tags['atlas:road-id']||selected.id)}>Данные источника ↗</a>}
- </div>}
+ </div>
+ <div className="cv-place-cta"><button className="cv-cta" onClick={()=>beginRoute(selected)}><Icon name="route" size={20}/>Маршрут</button></div>
+ </>})()}
 </section>
 
 {/* «Проезд» and «Навигатор» before a route exists. */}
