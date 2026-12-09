@@ -407,3 +407,7 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-app .route-planner .mode-grid button{flex-direction:row;gap:8px;min-height:0;height:46px;padding:0 10px;font-size:14px;justify-content:center}
 .cv-app .route-planner .mode-grid button svg{width:20px;height:20px}
 .cv-app .route-planner .planner-title{margin-bottom:2px}
+
+/* While typing with the keyboard up, the city and category rows step aside so the results show above the keyboard. */
+.cv-app.kb-open .cv-sheet.cv-search:has(.cv-searchbar input:not(:placeholder-shown)) :is(.cv-city,.cv-cats){display:none}
+.cv-app.kb-open .cv-sheet.cv-search:has(.cv-searchbar input:not(:placeholder-shown)) .cv-sec-h{margin-top:8px}
