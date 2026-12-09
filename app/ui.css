@@ -390,3 +390,6 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-app.kb-open{--cv-nav-h:0px;--cv-safe-b:0px}
 .cv-app.kb-open .cv-nav{display:none}
 .cv-app.kb-snap .cv-sheet,.cv-app.kb-snap .cv-nav,.cv-app.kb-snap .cv-chips,.cv-app.kb-snap .cv-locate{transition:none!important}
+/* Closed search card: a swipe up opens it instead of scrolling the list inside. */
+.cv-sheet.cv-search:not(.half):not(.open):not(.gone){touch-action:none}
+.cv-sheet.cv-search:not(.half):not(.open) .cv-sheet-body{overflow:hidden}

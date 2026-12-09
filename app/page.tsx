@@ -117,7 +117,7 @@ useEffect(()=>{if(!searchIndex.length)return;let stopped=false,timer=0;
  const step=()=>{if(stopped)return;if(prepareSearch(searchIndex,1500)>0)timer=window.setTimeout(step,60)};
  timer=window.setTimeout(step,1200);return()=>{stopped=true;clearTimeout(timer)}},[searchIndex]);
 const [aboutOpen,setAboutOpen]=useState(false),[sheet,setSheet]=useState<Sheet>(EMBED||(typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches)?'peek':'half'),[tab,setTab]=useState<Tab>('search'),[recents,setRecents]=useState<Recent[]>(loadRecents),searchRef=useRef<HTMLInputElement>(null),touched=useRef(false),cardAtDown=useRef(false),cardClosedAt=useRef(0),[tilted,setTilted]=useState(false),placeDrag=useRef<number|null>(null);
-const cityAreas=useRef<Record<string,SelectionGeometry>>({}),atlas=useRef<AtlasGL|null>(null),node=useRef<HTMLDivElement>(null),sheetNode=useRef<HTMLElement>(null),drag=useRef<{y:number;height:number;from:number}|null>(null),destinationMarker=useRef<Marker|null>(null),locationMarker=useRef<Marker|null>(null),pointIndex=useRef(new Map<string,Place>()),houseShape=useRef<SelectionGeometry|null>(null),routePick=useRef<((p:Place)=>boolean)|null>(null),pointHandler=useRef<(p:Place,label?:LabelHit)=>void>(()=>{});
+const cityAreas=useRef<Record<string,SelectionGeometry>>({}),atlas=useRef<AtlasGL|null>(null),node=useRef<HTMLDivElement>(null),sheetNode=useRef<HTMLElement>(null),drag=useRef<{y:number;height:number;from:number;moved:boolean}|null>(null),destinationMarker=useRef<Marker|null>(null),locationMarker=useRef<Marker|null>(null),pointIndex=useRef(new Map<string,Place>()),houseShape=useRef<SelectionGeometry|null>(null),routePick=useRef<((p:Place)=>boolean)|null>(null),pointHandler=useRef<(p:Place,label?:LabelHit)=>void>(()=>{});
 useEffect(()=>{let cancelled=false;try{setSaved(JSON.parse(localStorage.getItem('atlas-saved')||'[]'))}catch{}fetch(siteUrl('/places.json')).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{if(!cancelled){let custom:Place[]=[];try{const value=JSON.parse(localStorage.getItem('atlas-custom-points')||'[]');if(Array.isArray(value))custom=value.filter(p=>(p?.id?.startsWith('point:')||p?.id?.startsWith('house:'))&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&p.tags)}catch{}{const known=new Set((data as Place[]).map(p=>p.id));setPlaces([...(data as Place[]),...landmarkPlaces().filter(p=>!known.has(p.id)),...CAVI_PLACES,...custom])}}}).catch(()=>setError('Не удалось загрузить места. Обновите страницу.'));
 fetch(siteUrl('/streets.json')).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{if(!cancelled)setRoads(d.roads)}).catch(()=>{if(!cancelled)setError('Названия улиц не загрузились. Обновите страницу.')});
 fetch(siteUrl('/admin-roads.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d?.roads)setBakedRoads(d.roads)}).catch(()=>{});
@@ -291,20 +291,23 @@ useEffect(()=>{setLimit(60);pointIndex.current=new Map(results.map(p=>[p.id,p]))
  const searching=!!query.trim()||cat!=='all'||onlySaved;
  atlas.current?.setPoints(nearbyPoints.map(p=>{const style=poiStyle(p.id,p.tags);return {id:p.id,lat:p.lat,lon:p.lon,name:name(p),category:category(p),icon:style.icon,rank:searching?0:style.rank,plain:PLAIN_ICONS.has(style.icon),plainZoom:style.icon==='signpost'?16:style.icon==='route'?14:13}}))},[results,nearbyPoints,ready,query,cat,onlySaved]);
 function sheetOffset(state:Sheet,height:number){return state==='full'?0:state==='half'?height*0.45:Math.max(0,height-74)}
-function gripDown(event:React.PointerEvent<HTMLButtonElement>){
+function gripDown(event:React.PointerEvent<HTMLElement>,capture=true){
  const element=sheetNode.current;if(!element)return;
  const height=element.getBoundingClientRect().height;
- drag.current={y:event.clientY,height,from:sheetOffset(sheet,height)};
- element.style.transition='none';event.currentTarget.setPointerCapture(event.pointerId);
+ drag.current={y:event.clientY,height,from:sheetOffset(sheet,height),moved:false};
+ element.style.transition='none';if(capture)event.currentTarget.setPointerCapture(event.pointerId);
 }
 function gripMove(event:PointerEvent){
  const state=drag.current,element=sheetNode.current;if(!state||!element)return;
+ if(Math.abs(event.clientY-state.y)>6)state.moved=true;
+ if(!state.moved)return;
  const offset=Math.max(0,Math.min(state.height-90,state.from+event.clientY-state.y));
  element.style.transform=`translateY(${offset}px)`;
 }
 function gripUp(){
  const state=drag.current,element=sheetNode.current;if(!state||!element)return;
  drag.current=null;element.style.transition='';
+ if(!state.moved){element.style.transform='';return}
  const current=new DOMMatrixReadOnly(getComputedStyle(element).transform).m42;
  const nearest=SHEET_ORDER.reduce((best,option)=>
   Math.abs(sheetOffset(option,state.height)-current)<Math.abs(sheetOffset(best,state.height)-current)?option:best,SHEET_ORDER[0]);
@@ -406,7 +409,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  :cats.map(([id,label,CatIcon])=><button key={id} className={'cv-chip'+(cat===id?' on':'')} aria-pressed={cat===id} onClick={()=>{setCat(id);if(id!=='all')setSheet('half')}}><span className="dot" style={{background:CHIP_COLORS[id]}}><CatIcon size={14}/></span>{label}</button>)}</div>
 
 {/* Search: a sheet that peeks with its field and opens over the map. */}
-<section className={'cv-sheet cv-search'+(searchTab&&!placeOpen?'':' gone')+(sheet==='full'?' open':sheet==='half'?' half':'')} ref={sheetNode} aria-label="Поиск">
+<section className={'cv-sheet cv-search'+(searchTab&&!placeOpen?'':' gone')+(sheet==='full'?' open':sheet==='half'?' half':'')} ref={sheetNode} aria-label="Поиск" onPointerDown={e=>{if(sheet==="peek"&&!(e.target as HTMLElement).closest(".cv-handle"))gripDown(e,false)}}>
  <button className="cv-handle" aria-label="Развернуть или свернуть список" onPointerDown={gripDown} onClick={()=>setSheet(sheet==='full'?'peek':sheet==='half'?'full':'half')}/>
  <div className="cv-sheet-body">
   <div className="cv-search-row">
