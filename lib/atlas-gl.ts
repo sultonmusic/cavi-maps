@@ -1780,7 +1780,8 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
 
   function setBuildings(data: BuildingData | null) {
     houseData = data?.buildings?.length ? data : null
-    houseShapes = houseData ? decode(houseData) : []
+    const removed = new Set<number>((data as { removed?: number[] } | null)?.removed ?? [])
+    houseShapes = houseData ? decode(houseData).filter(shape => !removed.has(shape.index)) : []
     pushHouses()
   }
 
