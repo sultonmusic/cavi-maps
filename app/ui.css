@@ -386,3 +386,7 @@ button.cv-tile:active{transform:scale(.97)}
 .ic.c-gray{background:var(--cv-card2)!important}
 .cv-inl{display:block;width:100%;font-size:15px;font-weight:650;background:none;border:0;outline:0;color:inherit;padding:2px 0 0}
 @media(prefers-reduced-motion:reduce){.cv-aurora i,.cv-step,.cv-auth-card,.cv-auth-logo{animation:none!important}}
+/* The keyboard is open for search: no bottom bar, and nothing slides while the layout changes. */
+.cv-app.kb-open{--cv-nav-h:0px;--cv-safe-b:0px}
+.cv-app.kb-open .cv-nav{display:none}
+.cv-app.kb-snap .cv-sheet,.cv-app.kb-snap .cv-nav,.cv-app.kb-snap .cv-chips,.cv-app.kb-snap .cv-locate{transition:none!important}

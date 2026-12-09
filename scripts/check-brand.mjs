@@ -105,7 +105,7 @@ for (const file of list('public', /\.html$/)) for (const match of read(file).mat
   report(file, `root-relative link ${match[0]} breaks under /cavi-maps/; write it relative (./…)`);
 
 // The voice and the offline page say the new name.
-if (APP_NAME !== 'Cavi Maps' || APP_BYLINE !== 'by Capline Group') report('lib/brand.mjs', 'brand constants changed');
+if (APP_NAME !== 'Cavi Maps' || APP_BYLINE !== 'by Hamrivo') report('lib/brand.mjs', 'brand constants changed');
 if (!arrivalPhrase(true).endsWith(`Спасибо, что выбрали ${APP_SPOKEN}`)) report('lib/travel.mjs', `arrival phrase does not thank with «${APP_SPOKEN}»`);
 if (!read('public/sw.js').includes(`Нет связи с ${APP_NAME}.`)) report('public/sw.js', `the offline answer does not name ${APP_NAME}`);
 

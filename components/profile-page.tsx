@@ -101,10 +101,6 @@ function durationLabel(seconds:number){
  const hours=Math.floor(minutes/60),rest=minutes%60;
  return rest?`${hours} ч ${rest} мин`:`${hours} ч`;
 }
-function dayLabel(iso:string){
- const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
- return m?`${m[3]}.${m[2]}.${m[1]}`:iso;
-}
 
 /** One step «Назад» can take back while it is on screen. */
 function BackLayer({close}:{close():void}){useBackLayer(true,close);return null}
@@ -501,9 +497,7 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
  function Foot(){
   return <p className="cv-foot-p">
    <b>CAVI MAPS</b> {APP_BYLINE}
-   <br/>Версия {APP_VERSION}{build?.version?` · сборка ${build.version}`:''}
-   <br/>© участники OpenStreetMap, ODbL{build?.dataDate?` · срез данных ${dayLabel(build.dataDate)}`:''}
-   <br/><span title={live.error||undefined}>{liveLabel(live)}</span>
+   <br/>Версия {APP_VERSION}{build?.version?` · сборка ${build.version.slice(0,8)}`:''}
   </p>;
  }
 }
