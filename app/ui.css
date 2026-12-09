@@ -396,3 +396,14 @@ button.cv-tile:active{transform:scale(.97)}
 /* The top of the open search card (field, city, categories) can be dragged down to close it. */
 .cv-sheet.cv-search .cv-search-row,.cv-sheet.cv-search .cv-city{touch-action:none}
 .cv-sheet.cv-search .cv-cats{touch-action:pan-x}
+
+/* Compact cards: the place card and «Как добираться?» take a third of the screen, not half. */
+.cv-place .cv-acts .cv-act{flex-direction:row;gap:7px;height:44px;min-height:0;padding:0 8px;font-size:14px;border-radius:14px}
+.cv-place .cv-acts .cv-act svg{width:18px;height:18px}
+.cv-place .cv-row{min-height:0;padding:8px 12px}
+.cv-place .cv-row .ic{width:34px;height:34px;border-radius:11px}
+.cv-place .cv-sheet-body{padding-top:0}
+.cv-app .route-planner .mode-grid{gap:8px}
+.cv-app .route-planner .mode-grid button{flex-direction:row;gap:8px;min-height:0;height:46px;padding:0 10px;font-size:14px;justify-content:center}
+.cv-app .route-planner .mode-grid button svg{width:20px;height:20px}
+.cv-app .route-planner .planner-title{margin-bottom:2px}
