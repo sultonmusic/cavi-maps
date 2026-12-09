@@ -406,10 +406,10 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
 {/* Categories over the map, above the search sheet. Embedded, the last places and searches take their place. */}
 <div className="cv-chips" aria-label="Категории">{EMBED&&!query&&recents.length>0
  ?recents.map(r=><button className="cv-chip" key={r.k+(r.k==='p'?r.id:r.name)} onClick={()=>{if(r.k==='p')open(r.place);else{setQuery(r.name);setSheet('half')}}}><span className="dot" style={{background:'var(--cv-ink)'}}>{r.k==='p'?<MapPin size={14}/>:<Search size={14}/>}</span>{r.name}</button>)
- :cats.map(([id,label,CatIcon])=><button key={id} className={'cv-chip'+(cat===id?' on':'')} aria-pressed={cat===id} onClick={()=>{setCat(id);if(id!=='all')setSheet('half')}}><span className="dot" style={{background:CHIP_COLORS[id]}}><CatIcon size={14}/></span>{label}</button>)}</div>
+ :cats.map(([id,label,CatIcon])=><button key={id} className={'cv-chip'+(cat===id?' on':'')} aria-pressed={cat===id} onClick={()=>setCat(id)}><span className="dot" style={{background:CHIP_COLORS[id]}}><CatIcon size={14}/></span>{label}</button>)}</div>
 
 {/* Search: a sheet that peeks with its field and opens over the map. */}
-<section className={'cv-sheet cv-search'+(searchTab&&!placeOpen?'':' gone')+(sheet==='full'?' open':sheet==='half'?' half':'')} ref={sheetNode} aria-label="Поиск" onPointerDown={e=>{if(sheet==="peek"&&!(e.target as HTMLElement).closest(".cv-handle"))gripDown(e,false)}}>
+<section className={'cv-sheet cv-search'+(searchTab&&!placeOpen?'':' gone')+(sheet==='full'?' open':sheet==='half'?' half':'')} ref={sheetNode} aria-label="Поиск" onPointerDown={e=>{const t=e.target as HTMLElement;if(t.closest(".cv-handle"))return;if(sheet==="peek"||t.closest(".cv-search-row,.cv-city,.cv-cats"))gripDown(e,false)}}>
  <button className="cv-handle" aria-label="Развернуть или свернуть список" onPointerDown={gripDown} onClick={()=>setSheet(sheet==='full'?'peek':sheet==='half'?'full':'half')}/>
  <div className="cv-sheet-body">
   <div className="cv-search-row">
