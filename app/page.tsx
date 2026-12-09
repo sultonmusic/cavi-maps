@@ -23,7 +23,7 @@ import {poiPinSvg} from '@/lib/poi-draw';
 import {floorsLabel,floorsOf} from '@/lib/building-ray.mjs';
 import {isShaydonKey} from '@/lib/building-pick';
 import {onProfileChange,readBuildingDetail} from '@/lib/profile-store';
-import {cityAt} from '@/lib/cities.mjs';
+import {cityAt,inCity} from '@/lib/cities.mjs';
 import type {Marker} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import BusinessDetails,{businessPlace} from '@/components/business-details';
@@ -264,6 +264,18 @@ const houseMatches=useMemo(()=>findHouses(query,40),[query,findHouses]);
 const filtered=useMemo<Place[]>(()=>searchPlaces(searchIndex,{query,chip:cat,savedOnly:onlySaved?saved:null,city:viewCity===COUNTRY_NAME?null:cityByName(viewCity)??null,centre:{lat:centre[1],lon:centre[0]}}),[searchIndex,query,cat,viewCity,onlySaved,saved,centre]);
 // Streets and places first, then the houses that match the same words.
 const results=useMemo(()=>houseMatches.length?[...filtered,...houseMatches]:filtered,[houseMatches,filtered]);
+// A category picked on the map shows every place of it in the town: the map fits them all and none hides behind another.
+const filteredNow=useRef(filtered);filteredNow.current=filtered;
+const sheetNow=useRef(sheet);sheetNow.current=sheet;
+useEffect(()=>{const map=atlas.current?.map;if(!map)return;
+ const only=cat!=='all'&&!query.trim()&&!onlySaved;
+ try{map.setLayoutProperty('points','icon-allow-overlap',only)}catch{}
+ if(!only||viewCity===COUNTRY_NAME)return;
+ const town=cityByName(viewCity),pts=filteredNow.current.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&(!town||inCity(town,p.lat,p.lon)));if(!pts.length)return;
+ const h=map.getCanvas().clientHeight||700,bottom=sheetNow.current==='peek'?190:Math.round(h*.5);
+ if(pts.length===1){map.easeTo({center:[pts[0].lon,pts[0].lat],zoom:Math.max(map.getZoom(),16),duration:500});return}
+ const b=pts.reduce((a,p)=>[Math.min(a[0],p.lon),Math.min(a[1],p.lat),Math.max(a[2],p.lon),Math.max(a[3],p.lat)],[Infinity,Infinity,-Infinity,-Infinity]);
+ map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:{top:90,left:40,right:40,bottom},maxZoom:17,duration:600})},[cat,viewCity]);
 useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
  const settle=()=>{const centre=instance.map.getCenter();
   setCentre(current=>current[0]===centre.lng&&current[1]===centre.lat?current:[centre.lng,centre.lat]);
