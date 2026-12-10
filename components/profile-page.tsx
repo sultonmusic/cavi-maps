@@ -6,6 +6,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Bike,Bus,Car,CarTaxiFront,Footprints,Scooter,type LucideIcon} from 'lucide-react';
 import Icon from '@/components/cv-icons';
+import {putAside} from '@/lib/account-data';
 import {readTheme,writeTheme,onThemeChange,THEME_LABELS,readTextSize,writeTextSize,type Theme,type TextSize} from '@/lib/theme';
 import {APP_NAME,APP_BYLINE,APP_VERSION} from '@/lib/brand.mjs';
 import {CITIES,REGIONS,cityAt,cityByName} from '@/lib/cities.mjs';
@@ -213,10 +214,10 @@ function CityOptions(){
 
 /** «Аккаунт»: the name (editable), how the person signs in, and signing out. */
 // The phone's WebView often shows no confirm() dialog and answers «no»: the row asks itself, a second tap signs out.
-function SignOutRow({label}:{label:string}){
+function SignOutRow({label,uid}:{label:string;uid?:string}){
  const [asking,setAsking]=useState(false);
  useEffect(()=>{if(!asking)return;const t=setTimeout(()=>setAsking(false),4000);return()=>clearTimeout(t)},[asking]);
- return <button type="button" className="cv-row danger" onClick={()=>{if(asking){setAsking(false);void signOutUser()}else setAsking(true)}}><span className="ic"><Icon name="logout" size={18}/></span><span className="tx"><b>{asking?'Нажмите ещё раз, чтобы выйти':label}</b></span></button>;
+ return <button type="button" className="cv-row danger" onClick={()=>{if(!asking){setAsking(true);return}setAsking(false);void signOutUser().then(()=>{if(uid){putAside(uid);location.reload()}})}}><span className="ic"><Icon name="logout" size={18}/></span><span className="tx"><b>{asking?'Нажмите ещё раз, чтобы выйти':label}</b></span></button>;
 }
 function AccountBody({user,onSaved}:{user:User;onSaved():void}){
  const [name,setValue]=useState(user.displayName??'');const [note,setNote]=useState('');
@@ -230,7 +231,7 @@ function AccountBody({user,onSaved}:{user:User;onSaved():void}){
   {note&&<p className="cv-hint" role="status">{note}</p>}
   <p className="cv-hint">Один аккаунт для Cavi Maps и Cavi Go. Избранное, история и сохранённые карты хранятся на этом устройстве.</p>
   <div className="cv-group cv-gap12">
-   <SignOutRow label="Выйти из аккаунта"/>
+   <SignOutRow label="Выйти из аккаунта" uid={user.uid}/>
   </div>
  </>;
 }
@@ -407,7 +408,7 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
     </div>
 
     <div className="cv-group cv-gap12">
-     <SignOutRow label="Выйти"/>
+     <SignOutRow label="Выйти" uid={user?.uid}/>
     </div>
     <Foot/>
    </div>

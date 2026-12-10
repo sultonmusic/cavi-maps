@@ -518,7 +518,7 @@ button.cv-tile:active{transform:scale(.97)}
 /* Over a bright map the dark zoom buttons still have to stand out. */
 [data-theme=dark] :is(.cv-zbtn,.cv-fab-group){background:#1b1c20;border-color:rgba(255,255,255,.22)!important;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 /* Night map: the same map, turned dark, so it does not glare at night. */
-[data-theme=dark] .maplibregl-canvas{filter:invert(.92) hue-rotate(180deg) saturate(.75) brightness(.95)}
+[data-theme=dark] .maplibregl-canvas{filter:invert(.86) hue-rotate(180deg) saturate(.8) brightness(1.12) contrast(1.05)}
 /* Larger text: the panels grow, the map stays as it is. */
 [data-text=large] :is(.cv-sheet-body,.cv-sheet-head,.cv-place-cta,.cv-cats,.cv-app .route-planner>*,.cv-share>div,.cv-toast){zoom:1.15}
 .cv-share-manual{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--cv-muted)}

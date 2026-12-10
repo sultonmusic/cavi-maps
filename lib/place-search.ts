@@ -189,7 +189,8 @@ export function indexPlaces(places: readonly SearchPlace[]): SearchEntry[] {
     if (cached) { out[i] = cached; continue }
     const tags = place.tags || {};
     const type = tags['atlas:type'] || 'poi';
-    const refs = tags.ref ? tags.ref.split(/[;,]/).map(refKey).filter(Boolean) : [];
+    // An old number (R-303, shown as KR-303) is still what people type.
+    const refs = [tags.ref, tags['atlas:old-ref']].filter(Boolean).join(';').split(/[;,]/).map(refKey).filter(Boolean);
     const nameKey = fold(displayName(tags));
     out[i] = { place, type, chip: chipOf(tags), nameKey, words: ' ' + nameKey, refs, kind: type === 'poi' || type === 'business' ? kindText(tags) : '',
       alts: type === 'label' ? altNames(nameKey, tags, ['alt_name', 'name', 'name:tg', 'name:en', 'old_name'], ';') : type === 'route' ? altNames(nameKey, tags, ['name'], ' · ') : null };
@@ -338,6 +339,8 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
   const f = fold(query);
   if (!f) return head;
   const tokens = f.split(' '), wordTokens = tokens.map(t => ' ' + t);
+  // «аптеки», «достопримечательности»: a kind asked for in the plural.
+  const kindTokens = wordTokens.map(t => t.length > 6 ? t.replace(/[иы]$/, '') : t);
   const L = tokens.map(loose), wordL = L.map(t => ' ' + t), looseF = loose(f);
   const ref = isRefQuery(query) ? refKey(query) : '';
   const cos = Math.cos(centre.lat * RAD), saved = savedOnly ? new Set(savedOnly) : null;
@@ -353,7 +356,7 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
     // A kind word («аптека», «заправка», «банкомат») finds every place of that kind, nearest first,
     // whatever it is called; a place merely named «Аптека» gets no head start over them.
     // «парк» is a park first; a «парковка» only matches the start of the word, so it comes later.
-    if (score < 0 && entry.kind && hasAll(entry.kind, wordTokens)) score = hasAll(entry.kind + ' ', wordTokens.map(t => t + ' ')) ? 0.9 : 2;
+    if (score < 0 && entry.kind && hasAll(entry.kind, kindTokens)) score = hasAll(entry.kind + ' ', wordTokens.map(t => t + ' ')) ? 1 : 2;
     if (score < 0) {
       const name = entry.nameKey, alts = entry.alts;
       if (name === f || (alts && (alts.includes(f) || alts.includes(looseF)))) score = 0.2;
@@ -376,7 +379,7 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
     // Nearer is better: every 25 km costs one step, up to six; a town found by its name and a road
     // found by its number are not moved. Inside the town picked at the top a place gets half a step ahead.
     const named = entry.type === 'label' && (tags['atlas:place'] === 'city' || tags['atlas:place'] === 'town');
-    if (!named && !(ref && score <= 1.5)) score += Math.min(6, gap * 111 / 25) - (city && inCity(city, place.lat, place.lon) ? 0.5 : 0);
+    if (!named && !((ref || entry.type === 'route') && score <= 1.5)) score += Math.min(6, gap * 111 / 25) - (city && inCity(city, place.lat, place.lon) ? 0.5 : 0);
     found.push({ entry, score, gap });
   }
   found.sort((a, b) => a.score - b.score || a.gap - b.gap);

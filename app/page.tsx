@@ -1,3 +1,5 @@
+import {bringBack} from '@/lib/account-data';
+import {useUser} from '@/lib/user-auth';
 import {readMapUrl, mapPath, mapCitySlug} from '../lib/map-url';
 'use client';
 import {siteUrl} from '@/lib/site-url';
@@ -87,7 +89,7 @@ function placeKind(p:Place){
  if(type==='house'){const kind=p.tags['atlas:house']?'Дом':'Здание',exact=Number(p.tags['building:levels'])||0,n=exact||Number(p.tags['atlas:levels-approx'])||0;return n?`${kind} · ${exact?'':'≈ '}${floorsLabel(n)}`:kind}
  if(type==='label')return placeKinds[p.tags['atlas:place']]||'Место';
  if(type==='street')return 'Улица';
- if(type==='route')return p.tags['atlas:ref-status']==='project'?'Дорога · проектный номер':'Дорога';
+ if(type==='route')return p.tags['atlas:ref-status']==='project'?'Дорога · проектный номер':p.tags['atlas:old-ref']?`Дорога · старый номер ${p.tags['atlas:old-ref']}`:'Дорога';
  if(type==='district')return 'Микрорайон';
  if(type==='business')return BUSINESS_KINDS[p.tags['atlas:category']]||'Организация';
  if(p.id.startsWith('point:'))return 'Место на карте';
@@ -153,6 +155,18 @@ if(node.current){atlas.current=createAtlasGL(node.current,setError,{plots:true})
   if(prefs.start3d)atlas.current.map.jumpTo({pitch:60,zoom:Math.max(atlas.current.map.getZoom(),17)})}
  setReady(true);atlas.current.ready.catch(()=>{if(!cancelled)setError('Не удалось загрузить карту. Обновите страницу.')})}
 return()=>{cancelled=true;destinationMarker.current?.remove();locationMarker.current?.remove();atlas.current?.destroy();atlas.current=null}},[]);
+useEffect(()=>{if(!ready||EMBED||!navigator.geolocation)return;
+ let first=false;try{first=!localStorage.getItem('cavi:located')&&!readMapUrl()&&!readPrefs().openInHomeCity}catch{}
+ const find=()=>navigator.geolocation.getCurrentPosition(position=>{const instance=atlas.current,{longitude:lon,latitude:lat}=position.coords;
+  if(!instance||lon<66||lon>76.5||lat<35.5||lat>42)return;
+  setHere({lat,lon});locationMarker.current?.remove();locationMarker.current=instance.marker('<span class="here-dot"></span>','here-marker','center').setLngLat([lon,lat]).addTo(instance.map);
+  if(first&&!touched.current)instance.map.jumpTo({center:[lon,lat],zoom:15});
+  try{localStorage.setItem('cavi:located','1')}catch{}},()=>{},{timeout:15000,maximumAge:60000});
+ if(first)find();else navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='granted')find()}).catch(()=>{});
+},[ready]);
+// What the account put aside at sign-out comes back when it signs in again.
+const {user:account}=useUser();
+useEffect(()=>{if(account&&bringBack(account.uid))location.reload()},[account]);
 useEffect(()=>{const restore=()=>{const shared=readMapUrl();if(shared)atlas.current?.map.jumpTo(shared)};window.addEventListener('popstate',restore);return()=>window.removeEventListener('popstate',restore)},[]);
 useEffect(()=>{const parentOrigin=new URLSearchParams(location.search).get('parentOrigin');if(!ready||!parentOrigin||window.parent===window)return;
  const receive=(event:MessageEvent)=>{if(event.source!==window.parent||event.origin!==parentOrigin||event.data?.type!=='cavi:route')return;
@@ -379,7 +393,7 @@ async function copyLink(href:string){
  if(done){setShareTo(null);setNotice('Ссылка на место скопирована')}
  else setShareTo(prev=>prev&&{...prev,manual:true});
 }
-useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),4000);return()=>clearTimeout(t)},[notice]);
+useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),6000);return()=>clearTimeout(t)},[notice]);
 const hadSelected=useRef(false);
 // Leaving the search tab (the bottom menu on a wide screen) puts the card away.
 useEffect(()=>{if(tab!=='search')setSelected(null)},[tab]);
@@ -459,7 +473,8 @@ const peek=navigating?0:plannerOpen?0:tab==='profile'?0:placeOpen?280:tab==='rou
 const phone=selected?(selected.tags.phone||selected.tags['contact:phone']):undefined;
 const siteRaw=selected?(selectedBusiness?.website||selected.tags.website||selected.tags['contact:website']):undefined,website=siteRaw&&/^https?:\/\//i.test(siteRaw)?siteRaw:undefined;
 // Stars and reviews: for named places, not for a bare point, a street or an organisation that switched reviews off.
-const rateKey=selected&&!/^(point|label):/.test(selected.id)&&!selected.tags['atlas:road-id']&&!(selectedBusiness&&!selectedBusiness.reviewsEnabled)?selected.id.replace(/\//g,'~').slice(0,150):'';
+const roadLike=!!selected&&(!!selected.tags['atlas:road-id']||['street','route'].includes(selected.tags['atlas:type']));
+const rateKey=selected&&!roadLike&&!/^(point|label):/.test(selected.id)&&!selected.tags['atlas:road-id']&&!(selectedBusiness&&!selectedBusiness.reviewsEnabled)?selected.id.replace(/\//g,'~').slice(0,150):'';
 const commentsId=selectedBusiness?selectedBusiness.id:'place:'+rateKey;
 const [social,setSocial]=useState<{key:string;votes:{uid:string;rating:number}[];reviews:Review[];uid:string}>({key:'',votes:[],reviews:[],uid:''});
 useEffect(()=>{if(!rateKey||!live.ready)return;return live.watchPlace(rateKey,commentsId,data=>setSocial({key:rateKey,...data}))},[rateKey,commentsId,live.ready]);
@@ -495,7 +510,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  <div className="cv-sheet-body">
   <div className="cv-search-row">
    {sheet!=='peek'&&<button type="button" className="cv-round-sm" aria-label="Вернуться к карте" onPointerDown={e=>e.preventDefault()} onClick={()=>{searchRef.current?.blur();setKb(false);setQuery('');setOnlySaved(false);setSheet('peek')}}><Icon name="back" size={20}/></button>}
-   <label className="cv-searchbar" onPointerDown={()=>{touched.current=true}}><Icon name="search" size={19}/><input ref={searchRef} placeholder="Место, адрес или организация" value={query} onFocus={()=>{setKb(true);if(EMBED&&!touched.current)return;setSheet(sheet==='peek'?'half':sheet)}} onBlur={()=>{touched.current=false;setKb(false,220)}} enterKeyHint="search" onKeyDown={e=>{if(e.key==='Enter'&&results[0]){e.currentTarget.blur();open(results[0])}}} onChange={e=>{setQuery(e.target.value);if(sheet==='peek')setSheet('half')}}/>{query&&<button className="cv-sb-btn" aria-label="Очистить поиск" onClick={()=>setQuery('')}><Icon name="x" size={17}/></button>}</label>
+   <label className="cv-searchbar" onPointerDown={()=>{touched.current=true}}><Icon name="search" size={19}/><input ref={searchRef} placeholder="Место, адрес или организация" value={query} onFocus={e=>{e.currentTarget.select();setKb(true);if(EMBED&&!touched.current)return;setSheet(sheet==='peek'?'half':sheet)}} onBlur={()=>{touched.current=false;setKb(false,220)}} enterKeyHint="search" onKeyDown={e=>{if(e.key==='Enter'&&results[0]){e.currentTarget.blur();open(results[0])}}} onChange={e=>{setQuery(e.target.value);if(sheet==='peek')setSheet('half')}}/>{query&&<button className="cv-sb-btn" aria-label="Очистить поиск" onClick={()=>setQuery('')}><Icon name="x" size={17}/></button>}</label>
   </div>
   <div className="cv-city"><span>Город</span><Select value={viewCity} onValueChange={v=>v&&chooseCity(v)}><SelectTrigger aria-label="Выбрать город" className="cv-city-trigger"><SelectValue/></SelectTrigger><SelectContent className="city-list"><SelectItem value={COUNTRY_NAME}>{COUNTRY_NAME}</SelectItem>{TOWN_REGIONS.map(region=><SelectGroup key={region}><SelectLabel>{region}</SelectLabel>{CITIES.filter(c=>c.region===region).map(c=><SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}</SelectGroup>)}</SelectContent></Select></div>
   <div className="cv-cats">{cats.map(([id,label,CatIcon])=><button key={id} className={'cv-cat'+(cat===id?' on':'')} aria-pressed={cat===id} onClick={()=>setCat(id)}><span className="ci" style={{background:CHIP_COLORS[id]}}><CatIcon size={22}/></span>{label}</button>)}</div>
@@ -532,8 +547,8 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  <div className="cv-sheet-body">
   <div className="cv-stats">
    {rateKey?<button className="cv-stat" onClick={()=>setCardView({id:selected.id,tab:'reviews'})}>{rating?<><b>{rating.toFixed(1)} <span className="cv-stars" aria-label={`${rating.toFixed(1)} из 5`}>{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span></b><small>{stars.length} {plural(stars.length,'оценка','оценки','оценок')}</small></>:<><b><span className="cv-stars none">☆☆☆☆☆</span></b><small>Оценить первым</small></>}</button>
-   :<div className="cv-stat"><b>{here?distanceLabel(metersBetween(here,selected)):'—'}</b><small>{here?'от вас':'включите геолокацию'}</small></div>}
-   <div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):selected.tags.opening_hours||'Не указаны'}</b><small>{hours?hours.note:'Часы работы'}</small></div>
+   :roadLike&&!here?null:<div className="cv-stat"><b>{here?distanceLabel(metersBetween(here,selected)):'—'}</b><small>{here?'от вас':'включите геолокацию'}</small></div>}
+   {!roadLike&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):selected.tags.opening_hours||'Не указаны'}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
   </div>
   <div className="cv-round-acts">
    {phone?<a className="cv-ra" href={'tel:'+phone}><span><Icon name="phone"/></span>Позвонить</a>:<button className="cv-ra" onClick={()=>setCardView({id:selected.id,tab:'near'})}><span><Icon name="pin"/></span>Рядом</button>}
