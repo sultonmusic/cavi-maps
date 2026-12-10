@@ -123,9 +123,24 @@ export function isRefQuery(query: string): boolean {
   return /^[a-zа-яӣӯҳқғҷ]{1,3}\s*-?\s*\d{1,4}[a-zа-я]?$/i.test(query.trim());
 }
 
+/** A Google or Yandex Maps link, or degrees with minutes and seconds, as a plain pair; anything else as it is. */
+function plainCoordinates(text: string): string {
+  if (/^https?:\/\//i.test(text)) {
+    let url = text; try { url = decodeURIComponent(text) } catch {}
+    const yandex = /[?&](?:ll|pt)=(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/.exec(url);
+    if (yandex && /yandex/i.test(url)) return `${yandex[2]}, ${yandex[1]}`;
+    const found = /(?:@|[?&](?:q|query|destination|ll)=|!3d)(-?\d{1,3}\.\d+)(?:,|!4d)(-?\d{1,3}\.\d+)/.exec(url);
+    return found ? `${found[1]}, ${found[2]}` : text;
+  }
+  const dms = [...text.matchAll(/(\d{1,3})\s*°\s*(\d{1,2})\s*['′’]\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:["″”]|'')?/g)];
+  if (dms.length !== 2) return text;
+  const [lat, lon] = dms.map(m => (Number(m[1]) + Number(m[2]) / 60 + Number(m[3].replace(',', '.')) / 3600).toFixed(6));
+  return `${lat}, ${lon}`;
+}
+
 /** '40.2824, 69.6227' (or the other way round) → {lat, lon}; null when it is not coordinates. */
 export function coordinateQuery(query: string): { lat: number; lon: number } | null {
-  const m = /^(-?\d{1,3}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)$/.exec(query.trim());
+  const m = /^(-?\d{1,3}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)$/.exec(plainCoordinates(query.trim()));
   if (!m) return null;
   let lat = Number(m[1]), lon = Number(m[2]);
   // Tajikistan lies at 36.7–41.1 N and 67.3–75.2 E, so a pair written longitude first is swapped.
@@ -310,6 +325,22 @@ export function prepareSearch(entries: readonly SearchEntry[], limit = Infinity)
   return built;
 }
 
+const spellings = new Map<string, string>();
+/** A name with the vowels Tajik and Russian write differently made one, and the endings dropped. */
+function spelling(text: string) {
+  let found = spellings.get(text);
+  if (found === undefined) {
+    found = ' ' + text.replace(/о/g, 'а').replace(/ӣ/g, 'и').split(' ').map(w => w.length > 4 ? w.replace(/[аяиы]$/, '') : w).join(' ');
+    spellings.set(text, found);
+  }
+  return found;
+}
+
+/** The town was typed by its name (or nearly all of it), not just the first letters of another word. */
+function isCityWord(entry: SearchEntry, query: string) {
+  return [entry.nameKey, ...(entry.alts ?? [])].some(name => name.startsWith(query) && query.length >= name.length - 2);
+}
+
 function hasAll(hay: string, needles: readonly string[]) {
   for (let i = 0; i < needles.length; i++) if (!hay.includes(needles[i])) return false;
   return true;
@@ -368,6 +399,7 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
         // Every word starts a word of the text, in either alphabet; failing that, sits inside one.
         if (eachWord(text, latin, wordTokens, wordL, 2, 3)) score = 3;
         else if (eachWord(text, latin, tokens, L, 3, 3)) score = 4;
+        else if (f.length >= 6 && name && hasAll(spelling(name), spelling(f).trim().split(' ').map(w => ' ' + w))) score = 4.5;
       }
     }
     if (score < 0) continue;
@@ -378,7 +410,7 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
     const gap = gapTo(centre, cos, place);
     // Nearer is better: every 25 km costs one step, up to six; a town found by its name and a road
     // found by its number are not moved. Inside the town picked at the top a place gets half a step ahead.
-    const named = entry.type === 'label' && (tags['atlas:place'] === 'city' || tags['atlas:place'] === 'town');
+    const named = entry.type === 'label' && (tags['atlas:place'] === 'city' || tags['atlas:place'] === 'town') && isCityWord(entry, f);
     if (!named && !((ref || entry.type === 'route') && score <= 1.5)) score += Math.min(6, gap * 111 / 25) - (city && inCity(city, place.lat, place.lon) ? 0.5 : 0);
     found.push({ entry, score, gap });
   }
@@ -393,6 +425,10 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
     }
     list.push(entry.place);
     if (list.length + head.length >= MAX_RESULTS) break;
+  }
+  if (!list.length && !head.length && tokens.length > 1) {
+    const goods = tokens.filter(t => !['рынок', 'базар', 'магазин', 'бозор', 'магоза'].includes(t));
+    if (goods.length && goods.length < tokens.length) return searchPlaces(entries, { ...options, query: goods.map(t => t.replace(/(ов|ами|ы|и)$/, '')).join(' ') });
   }
   return [...head, ...list];
 }

@@ -155,8 +155,9 @@ if(node.current){atlas.current=createAtlasGL(node.current,setError,{plots:true})
   if(prefs.start3d)atlas.current.map.jumpTo({pitch:60,zoom:Math.max(atlas.current.map.getZoom(),17)})}
  setReady(true);atlas.current.ready.catch(()=>{if(!cancelled)setError('Не удалось загрузить карту. Обновите страницу.')})}
 return()=>{cancelled=true;destinationMarker.current?.remove();locationMarker.current?.remove();atlas.current?.destroy();atlas.current=null}},[]);
+const openedByLink=useRef(typeof location!=='undefined'&&!!readMapUrl());
 useEffect(()=>{if(!ready||EMBED||!navigator.geolocation)return;
- let first=false;try{first=!localStorage.getItem('cavi:located')&&!readMapUrl()&&!readPrefs().openInHomeCity}catch{}
+ let first=false;try{first=!localStorage.getItem('cavi:located')&&!openedByLink.current&&!readPrefs().openInHomeCity}catch{}
  const find=()=>navigator.geolocation.getCurrentPosition(position=>{const instance=atlas.current,{longitude:lon,latitude:lat}=position.coords;
   if(!instance||lon<66||lon>76.5||lat<35.5||lat>42)return;
   setHere({lat,lon});locationMarker.current?.remove();locationMarker.current=instance.marker('<span class="here-dot"></span>','here-marker','center').setLngLat([lon,lat]).addTo(instance.map);
@@ -309,7 +310,8 @@ useEffect(()=>{const instance=atlas.current,map=instance?.map;if(!instance||!map
  const h=map.getCanvas().clientHeight||700,bottom=sheetNow.current==='peek'?200:Math.round(h*.5),padding={top:70,bottom,left:24,right:24};
  // The town as the profile opens it, or wider when a place of the category lies beyond: all of them on screen, me in the middle.
  const fit=area?townZoom(viewCity):0;let zoom=fit>=8?fit:(town?.zoom??16)-1.6;
- if(pts.length){const dx=Math.max(...pts.map(p=>Math.abs(p.lon-centre[0]))),dy=Math.max(...pts.map(p=>Math.abs(p.lat-centre[1])));
+ const near=[...pts].sort((a,b)=>Math.hypot(a.lon-centre[0],a.lat-centre[1])-Math.hypot(b.lon-centre[0],b.lat-centre[1])).slice(0,8);
+ if(near.length){const dx=Math.max(...near.map(p=>Math.abs(p.lon-centre[0]))),dy=Math.max(...near.map(p=>Math.abs(p.lat-centre[1])));
   if(dx>0||dy>0){const cam=map.cameraForBounds([[centre[0]-dx,centre[1]-dy],[centre[0]+dx,centre[1]+dy]],{padding:{top:padding.top+30,bottom:padding.bottom+30,left:40,right:40}});if(cam?.zoom!=null)zoom=Math.max(zoom-2,Math.min(zoom,cam.zoom))}}
  map.easeTo({center:centre,zoom,bearing:0,pitch:0,duration:600})},[cat,viewCity]);
 useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
@@ -510,7 +512,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  <div className="cv-sheet-body">
   <div className="cv-search-row">
    {sheet!=='peek'&&<button type="button" className="cv-round-sm" aria-label="Вернуться к карте" onPointerDown={e=>e.preventDefault()} onClick={()=>{searchRef.current?.blur();setKb(false);setQuery('');setOnlySaved(false);setSheet('peek')}}><Icon name="back" size={20}/></button>}
-   <label className="cv-searchbar" onPointerDown={()=>{touched.current=true}}><Icon name="search" size={19}/><input ref={searchRef} placeholder="Место, адрес или организация" value={query} onFocus={e=>{e.currentTarget.select();setKb(true);if(EMBED&&!touched.current)return;setSheet(sheet==='peek'?'half':sheet)}} onBlur={()=>{touched.current=false;setKb(false,220)}} enterKeyHint="search" onKeyDown={e=>{if(e.key==='Enter'&&results[0]){e.currentTarget.blur();open(results[0])}}} onChange={e=>{setQuery(e.target.value);if(sheet==='peek')setSheet('half')}}/>{query&&<button className="cv-sb-btn" aria-label="Очистить поиск" onClick={()=>setQuery('')}><Icon name="x" size={17}/></button>}</label>
+   <label className="cv-searchbar" onPointerDown={()=>{touched.current=true}}><Icon name="search" size={19}/><input ref={searchRef} placeholder="Место, адрес или организация" value={query} onFocus={e=>{e.currentTarget.select();setKb(true);if(EMBED&&!touched.current)return;setSheet(sheet==='peek'?'half':sheet)}} onBlur={()=>{touched.current=false;setKb(false,220)}} enterKeyHint="search" onKeyDown={e=>{if(e.key==='Enter'&&results[0]){e.currentTarget.blur();open(results[0])}}} onChange={e=>{if(!query&&e.target.value)setCat('all');setQuery(e.target.value);if(sheet==='peek')setSheet('half')}}/>{query&&<button className="cv-sb-btn" aria-label="Очистить поиск" onClick={()=>setQuery('')}><Icon name="x" size={17}/></button>}</label>
   </div>
   <div className="cv-city"><span>Город</span><Select value={viewCity} onValueChange={v=>v&&chooseCity(v)}><SelectTrigger aria-label="Выбрать город" className="cv-city-trigger"><SelectValue/></SelectTrigger><SelectContent className="city-list"><SelectItem value={COUNTRY_NAME}>{COUNTRY_NAME}</SelectItem>{TOWN_REGIONS.map(region=><SelectGroup key={region}><SelectLabel>{region}</SelectLabel>{CITIES.filter(c=>c.region===region).map(c=><SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}</SelectGroup>)}</SelectContent></Select></div>
   <div className="cv-cats">{cats.map(([id,label,CatIcon])=><button key={id} className={'cv-cat'+(cat===id?' on':'')} aria-pressed={cat===id} onClick={()=>setCat(id)}><span className="ci" style={{background:CHIP_COLORS[id]}}><CatIcon size={22}/></span>{label}</button>)}</div>
@@ -559,7 +561,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   <nav className="cv-tabs" role="tablist">{tabs.map(([id,label])=><button key={id} role="tab" aria-selected={cardTab===id} className={cardTab===id?'on':''} onClick={()=>setCardView({id:selected.id,tab:id})}>{label}</button>)}</nav>
   {cardTab==='info'&&<div className="cv-block">
    <b className="cv-block-h">Информация</b>
-   {row(<Icon name="pin" size={18}/>,placeAddress(selected),'Адрес')}
+   {row(<Icon name="pin" size={18}/>,placeAddress(selected),selected.tags['atlas:type']==='route'?'Страна и длина':'Адрес')}
    {phone&&row(<Icon name="phone" size={18}/>,phone,'Телефон','tel:'+phone)}
    {row(<Icon name="gps" size={18}/>,coords,'Координаты')}
    {selected.tags['atlas:ref-status']==='project'&&<span className="cv-tag a">{selected.tags.ref}: проектный номер Cavi Maps — не официальный</span>}
