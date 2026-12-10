@@ -300,10 +300,12 @@ const findHouses=useCallback((text:string,limit:number)=>{
 },[houseIndex]);
 const houseMatches=useMemo(()=>findHouses(query,40),[query,findHouses]);
 // Browsing lists the town on screen nearest first; a query searches the whole country, best match first.
-const filtered=useMemo<Place[]>(()=>{const options={query,chip:cat,savedOnly:onlySaved?saved:null,city:viewCity===COUNTRY_NAME?null:cityByName(viewCity)??null,centre:{lat:centre[1],lon:centre[0]}};
+const filtered=useMemo<Place[]>(()=>{const options={query,chip:cat,savedOnly:onlySaved?saved:null,city:viewCity===COUNTRY_NAME?null:cityByName(viewCity)??null,
+ // «Рядом» is measured from where I am while the map shows my own area; looking at another town, from there.
+ centre:here&&metersBetween(here,{lat:centre[1],lon:centre[0]})<30000?{lat:here.lat,lon:here.lon}:{lat:centre[1],lon:centre[0]}};
  const found=searchPlaces(searchIndex,options);
  // A chip left on from before («Еда») does not hide a school typed later: then every kind is searched.
- return !found.length&&query.trim()&&cat!=='all'?searchPlaces(searchIndex,{...options,chip:'all'}):found},[searchIndex,query,cat,viewCity,onlySaved,saved,centre]);
+ return !found.length&&query.trim()&&cat!=='all'?searchPlaces(searchIndex,{...options,chip:'all'}):found},[searchIndex,query,cat,viewCity,onlySaved,saved,centre,here]);
 // Streets and places first, then the houses that match the same words.
 const results=useMemo(()=>houseMatches.length?[...filtered,...houseMatches]:filtered,[houseMatches,filtered]);
 // A category picked on the map opens the whole town, centred on me when I am in it, with its places and without street or road numbers.

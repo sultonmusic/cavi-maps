@@ -214,6 +214,12 @@ function CityOptions(){
 
 /** «Аккаунт»: the name (editable), how the person signs in, and signing out. */
 // The phone's WebView often shows no confirm() dialog and answers «no»: the row asks itself, a second tap signs out.
+// One stray tap on the cross must not lose a saved address: it asks first.
+function RemoveAddress({title,onRemove}:{title:string;onRemove():void}){
+ const [asking,setAsking]=useState(false);
+ useEffect(()=>{if(!asking)return;const t=setTimeout(()=>setAsking(false),4000);return()=>clearTimeout(t)},[asking]);
+ return <button type="button" aria-label={`Удалить адрес «${title}»`} onClick={()=>{if(asking)onRemove();setAsking(!asking)}}>{asking?'Удалить?':<Icon name="x" size={14}/>}</button>;
+}
 function SignOutRow({label,uid}:{label:string;uid?:string}){
  const [asking,setAsking]=useState(false);
  useEffect(()=>{if(!asking)return;const t=setTimeout(()=>setAsking(false),4000);return()=>clearTimeout(t)},[asking]);
@@ -371,7 +377,7 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
   if(!p)return <button type="button" className="cv-tile" onClick={()=>onPickHome(slot)}><span className="pt-ic"><Icon name={icon} size={18}/></span><b>{title}</b><small className="blue">Указать</small></button>;
   return <div className="cv-tile">
    <button type="button" className="cv-tile-main" onClick={()=>onOpenPlace(fresh(p))}><span className="pt-ic"><Icon name={icon} size={18}/></span><b>{title}</b><small>{placeTitle(p)}</small></button>
-   <span className="cv-tile-acts"><button type="button" onClick={()=>onRoute(fresh(p))}>Маршрут</button><button type="button" aria-label={`Удалить адрес «${title}»`} onClick={()=>setHomePlace(slot,null)}><Icon name="x" size={14}/></button></span>
+   <span className="cv-tile-acts"><button type="button" onClick={()=>onRoute(fresh(p))}>Маршрут</button><RemoveAddress title={title} onRemove={()=>setHomePlace(slot,null)}/></span>
   </div>;
  }
  const head=(title:string)=><div className="cv-pf-head"><button type="button" className="cv-round" aria-label="Назад" onClick={back}><Icon name="back" size={18}/></button><h2>{title}</h2><span style={{width:38}}/></div>;
