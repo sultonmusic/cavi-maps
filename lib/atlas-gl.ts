@@ -2113,9 +2113,9 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     if (!last) return
     const dx = event.clientX - last.x, dy = event.clientY - last.y
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY })
-    // One finger: sideways turns, up and down tilts. Two fingers are left to the map itself.
+    // One finger: sideways turns (the scene follows the finger), up and down tilts. Two fingers are left to the map itself.
     if (lockMode !== 'orbit' || fingers.size !== 1 || (event.pointerType === 'mouse' && event.buttons !== 1)) return
-    turn -= dx * 0.4
+    turn += dx * 0.4
     tilt -= dy * 0.25
     orbitFrame ||= requestAnimationFrame(() => {
       map.jumpTo({ bearing: map.getBearing() + turn, pitch: Math.max(0, Math.min(70, map.getPitch() + tilt)) })

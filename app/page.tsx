@@ -409,6 +409,22 @@ function view3d(on:boolean){const map=atlas.current?.map;if(!selected)return;set
 useEffect(()=>{setImmersiveId('');if(placeOpen&&selected)framePlace(selected)},[selected?.id,placeOpen]);
 // While the card covers a phone screen the map stays on its place: no other building can be tapped or panned to.
 useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;const lock=placeOpen&&window.innerWidth<=700;cardLock.current=lock;instance.lockView(lock?(immersive?'orbit':'still'):null)},[ready,placeOpen,immersive]);
+// On a phone the card is pulled down to close it, from the picture of the place or from the top of its text.
+useEffect(()=>{if(!placeOpen||immersive||window.innerWidth>700)return;
+ const card=document.querySelector<HTMLElement>('.cv-place');if(!card)return;
+ let start:{x:number;y:number;at:number}|null=null,pull=0;
+ const rest=()=>{start=null;pull=0;card.style.transform='';card.style.transition=''};
+ const down=(e:TouchEvent)=>{rest();const target=e.target as Element,body=target.closest('.cv-sheet-body');
+  if(e.touches.length!==1||!target.closest('.cv-place,.maplibregl-canvas-container')||(body&&body.scrollTop>0))return;
+  start={x:e.touches[0].clientX,y:e.touches[0].clientY,at:e.timeStamp}};
+ const move=(e:TouchEvent)=>{if(!start)return;if(e.touches.length!==1)return rest();
+  const dx=e.touches[0].clientX-start.x,dy=e.touches[0].clientY-start.y;
+  if(!pull){if(dy<-8||Math.abs(dx)>Math.max(12,dy))return rest();if(dy<12)return}
+  if(e.cancelable)e.preventDefault();pull=Math.max(1,dy);card.style.transition='none';card.style.transform=`translateY(${pull}px)`};
+ const up=(e:TouchEvent)=>{const close=!!start&&e.type==='touchend'&&(pull>130||(pull>50&&e.timeStamp-start.at<300));rest();if(close)setSelected(null)};
+ window.addEventListener('touchstart',down,{passive:true});window.addEventListener('touchmove',move,{passive:false});
+ window.addEventListener('touchend',up);window.addEventListener('touchcancel',up);
+ return()=>{rest();window.removeEventListener('touchstart',down);window.removeEventListener('touchmove',move);window.removeEventListener('touchend',up);window.removeEventListener('touchcancel',up)}},[placeOpen,immersive]);
 const browsing=!query.trim()&&cat==='all'&&!onlySaved;
 const NAV_TABS:Tab[]=['search','route','nav','profile'];
 // «Назад» on the phone steps back through what is open, newest first (lib/back.ts).
