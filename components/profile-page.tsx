@@ -6,7 +6,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Bike,Bus,Car,CarTaxiFront,Footprints,Scooter,type LucideIcon} from 'lucide-react';
 import Icon from '@/components/cv-icons';
-import {readTheme,writeTheme,onThemeChange,THEME_LABELS,type Theme} from '@/lib/theme';
+import {readTheme,writeTheme,onThemeChange,THEME_LABELS,readTextSize,writeTextSize,type Theme,type TextSize} from '@/lib/theme';
 import {APP_NAME,APP_BYLINE,APP_VERSION} from '@/lib/brand.mjs';
 import {CITIES,REGIONS,cityAt,cityByName} from '@/lib/cities.mjs';
 import {kindLabel,PLACE_KIND_LABELS} from '@/lib/place-kinds.mjs';
@@ -350,6 +350,8 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
  const planHint=!areaPlan?'Считаем размер…':areaPlan.bytes!==null?`≈ ${formatBytes(areaPlan.bytes)} · ${areaPlan.files} ${plural(areaPlan.files,'файл','файла','файлов')}`:`${areaPlan.files} ${plural(areaPlan.files,'файл','файла','файлов')}`;
  const usageText=usage!==null?formatBytes(usage):'—';
  const theme=useTheme();
+ const [textSize,setTextSize]=useState<TextSize>(readTextSize);
+ useEffect(()=>onThemeChange(()=>setTextSize(readTextSize())),[]);
 
  // Settings open as pages sliding in from the right, one over the other; «Назад» closes the top one.
  const [subs,setSubs]=useState<Sub[]>([]);
@@ -448,7 +450,10 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
    <div className="cv-group"><div className="cv-seg" role="radiogroup" aria-label="Тема">
     {(['light','dark','auto'] as Theme[]).map(t=><button type="button" key={t} role="radio" aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>writeTheme(t)}><Icon name={t==='light'?'sun':t==='dark'?'moon':'auto'} size={16}/>{t==='light'?'Светлая':t==='dark'?'Тёмная':'Авто'}</button>)}
    </div></div>
-   <p className="cv-hint">«Авто» — как в настройках телефона. Тема меняет оформление; сама карта остаётся светлой.</p>
+   <p className="cv-hint">«Авто» — как в настройках телефона. В тёмной теме карта тоже становится тёмной.</p>
+   <div className="cv-group"><div className="cv-seg" role="radiogroup" aria-label="Размер текста">
+    {(['normal','large'] as TextSize[]).map(t=><button type="button" key={t} role="radio" aria-checked={textSize===t} className={textSize===t?'on':''} onClick={()=>writeTextSize(t)}>{t==='normal'?'Обычный текст':'Крупный текст'}</button>)}
+   </div></div>
   </>)}
 
   {sub('lang','Язык',<>
