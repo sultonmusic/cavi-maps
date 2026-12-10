@@ -128,6 +128,9 @@ function plainCoordinates(text: string): string {
   // «40,6725, 70,3611»: decimals written with commas.
   const commas = /^(-?\d{1,3}),(\d{3,})\s*[,; ]\s*(-?\d{1,3}),(\d{3,})$/.exec(text);
   if (commas) return `${commas[1]}.${commas[2]}, ${commas[3]}.${commas[4]}`;
+  // «38.5598° N, 68.7738° E»
+  const degrees = /^(\d{1,2}\.\d+)\s*°?\s*N?\s*[,; ]\s*(\d{1,3}\.\d+)\s*°?\s*E?$/i.exec(text);
+  if (degrees) return `${degrees[1]}, ${degrees[2]}`;
   if (/^https?:\/\//i.test(text)) {
     let url = text; try { url = decodeURIComponent(text) } catch {}
     const yandex = /[?&](?:ll|pt)=(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/.exec(url);
@@ -370,6 +373,7 @@ const SAID: ReadonlyArray<readonly [RegExp, string]> = [
   [/(?:бозори\s+)?масоле[ҳх]и\s+сохтмон|(?:qurilish|қурилиш|курилиш)\s+(?:bozori?|mollari|бозори?|моллари)|строительн\S*\s+(?:рынок|базар|материал\S*)/i, 'стройматериалы'],
   [/\bbozori?\b/i, 'базар'], [/\bdori[xh]ona(?:lar)?\b/i, 'аптека'], [/\bmaktab\b/i, 'школа'], [/\b(?:shifo[xh]ona|kasal[xh]ona)\b/i, 'больница'],
   [/\bmasjid\b|масчит/i, 'мечеть'], [/\bmehmon[xh]ona\b/i, 'гостиница'], [/бонкомат/i, 'банкомат'],
+  [/осорхона/i, 'музей'], [/^маршрутк[аи]$/i, 'остановка'],
   [/[ҷч][ое]й?(?:[ҳх]ои)?\s+тамошобоб/i, 'достопримечательность'],
   // An English kind typed alone; inside a longer query it may be part of a name («Atlas Hotel»).
   [/^pharmacy$/i, 'аптека'], [/^mosque$/i, 'мечеть'], [/^hospital$/i, 'больница'], [/^hotel$/i, 'гостиница'], [/^school$/i, 'школа'], [/^(?:market|bazaar)$/i, 'базар'], [/^atm$/i, 'банкомат'],
