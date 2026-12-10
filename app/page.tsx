@@ -71,13 +71,17 @@ const COUNTRY_NAME=COUNTRY.name;
 const TOWN_REGIONS=REGIONS.filter(region=>region!==COUNTRY.region);
 const CHIP_ICONS:Record<ChipId,typeof MapPin>={all:MapPin,food:Coffee,shop:ShoppingBag,hotel:BedDouble,health:HeartPulse,fuel:Fuel,bank:Landmark,transport:Bus,edu:GraduationCap,tourism:Ticket};
 // The colour of each category's round badge, in the chips and the list.
-// Only plain daily hours ("24/7", "09:00-18:00", "Mo-Su 09:00-18:00") are judged open or closed; anything else is shown as written.
+// Hours of one stretch a day ("24/7", "09:00-18:00", "Tu-Su 08:00-15:00") are judged open or closed; anything else is shown in Russian words.
+const DAYS=['Mo','Tu','We','Th','Fr','Sa','Su'],DAYS_RU=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+function hoursText(hours:string){return hours.replace(/(Mo|Tu|We|Th|Fr|Sa|Su)/g,d=>DAYS_RU[DAYS.indexOf(d)]).replace(/PH/g,'праздники').replace(/(off|closed)/g,'выходной')}
 function openState(hours?:string):{open:boolean;note:string}|null{
  const h=hours?.trim();if(!h)return null;
  if(h==='24/7')return{open:true,note:'Круглосуточно'};
- const m=/^(?:(?:Mo-Su|ежедневно)[,:]?\s*)?(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})$/i.exec(h);if(!m)return null;
- const from=+m[1]*60+ +m[2],to=+m[3]*60+ +m[4],d=new Date(),now=d.getHours()*60+d.getMinutes(),open=to>from?now>=from&&now<to:now>=from||now<to;
- return{open,note:open?`Закроется в ${m[3]}:${m[4]}`:`Откроется в ${m[1]}:${m[2]}`};
+ const m=/^(?:(?:ежедневно|(Mo|Tu|We|Th|Fr|Sa|Su)(?:-(Mo|Tu|We|Th|Fr|Sa|Su))?)[,:]?\s*)?(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})$/i.exec(h);if(!m)return null;
+ const d=new Date(),today=(d.getDay()+6)%7,first=m[1]?DAYS.indexOf(m[1]):0,last=m[2]?DAYS.indexOf(m[2]):m[1]?first:6;
+ if(first>=0&&last>=0&&(today-first+7)%7>(last-first+7)%7)return{open:false,note:`Сегодня выходной · ${hoursText(h)}`};
+ const from=+m[3]*60+ +m[4],to=+m[5]*60+ +m[6],now=d.getHours()*60+d.getMinutes(),open=to>from?now>=from&&now<to:now>=from||now<to;
+ return{open,note:open?`Закроется в ${m[5]}:${m[6]}`:`Откроется в ${m[3]}:${m[4]}`};
 }
 const CHIP_COLORS:Record<ChipId,string>={all:'var(--cv-ink)',food:'#f97316',shop:'#0891b2',hotel:'#7c3aed',health:'#e11d48',fuel:'#2563eb',bank:'#475569',transport:'#16a34a',edu:'#a16207',tourism:'#db2777'};
 const cats=CHIPS.map(([id,label])=>[id,label,CHIP_ICONS[id]] as const);
@@ -224,6 +228,8 @@ function choosePoint(p:Place,label?:LabelHit){
  atlas.current?.reveal(p.lat,p.lon,{top:70,bottom:Math.min(260,(atlas.current.map.getCanvas().clientHeight||500)*.45)})}
 pointHandler.current=choosePoint;
 useEffect(()=>{if(roads.length&&selected?.id.startsWith('point:')&&!plannerOpen)choosePoint(selected)},[streetIndex]);
+// A folded sheet cannot be scrolled, so it must not stay scrolled past its own search field.
+useEffect(()=>{if(sheet==='peek')sheetNode.current?.querySelector('.cv-sheet-body')?.scrollTo(0,0)},[sheet]);
 function beginRoute(p:Place){setSheet('peek');setDestination(p);setSelected(null);setPlannerOpen(true)}
 useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
  // Any touch on the map itself means the reader wants to see the map.
@@ -552,7 +558,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   <div className="cv-stats">
    {rateKey?<button className="cv-stat" onClick={()=>setCardView({id:selected.id,tab:'reviews'})}>{rating?<><b>{rating.toFixed(1)} <span className="cv-stars" aria-label={`${rating.toFixed(1)} из 5`}>{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span></b><small>{stars.length} {plural(stars.length,'оценка','оценки','оценок')}</small></>:<><b><span className="cv-stars none">☆☆☆☆☆</span></b><small>Оценить первым</small></>}</button>
    :roadLike&&!here?null:<div className="cv-stat"><b>{here?distanceLabel(metersBetween(here,selected)):'—'}</b><small>{here?'от вас':'включите геолокацию'}</small></div>}
-   {!roadLike&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):selected.tags.opening_hours||'Не указаны'}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
+   {!roadLike&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):(selected.tags.opening_hours?hoursText(selected.tags.opening_hours):'Не указаны')}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
   </div>
   <div className="cv-round-acts">
    {phone?<a className="cv-ra" href={'tel:'+phone}><span><Icon name="phone"/></span>Позвонить</a>:<button className="cv-ra" onClick={()=>setCardView({id:selected.id,tab:'near'})}><span><Icon name="pin"/></span>Рядом</button>}

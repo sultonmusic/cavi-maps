@@ -363,8 +363,15 @@ function eachWord(text: string, latin: string, words: readonly string[], latinWo
 }
 
 /** The places for the list: nearest first while browsing, best match first while searching. */
+// Words people type in Tajik or Uzbek for what the map calls by its Russian name.
+const SAID: ReadonlyArray<readonly [RegExp, string]> = [
+  [/(?:бозори\s+)?масоле[ҳх]и\s+сохтмон|(?:qurilish|қурилиш|курилиш)\s+(?:bozori?|mollari|бозори?|моллари)|строительн\S*\s+(?:рынок|базар|материал\S*)/i, 'стройматериалы'],
+  [/bozori?/i, 'базар'], [/dorixona/i, 'аптека'], [/maktab/i, 'школа'], [/(?:shifoxona|kasalxona)/i, 'больница'],
+  [/masjid|масчит/i, 'мечеть'], [/mehmonxona/i, 'гостиница'], [/бонкомат/i, 'банкомат'],
+];
+
 export function searchPlaces(entries: readonly SearchEntry[], options: SearchOptions): SearchPlace[] {
-  const query = options.query.trim();
+  const query = SAID.reduce((text, [said, meant]) => text.replace(said, meant), options.query.trim());
   if (!query) return browse(entries, options);
   const { chip, savedOnly, centre, city } = options;
   const head: SearchPlace[] = [];
@@ -430,6 +437,13 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
     if (list.length + head.length >= MAX_RESULTS) break;
   }
   if (!list.length && !head.length && tokens.length > 1) {
+    // «стройматериалы Шайдон»: nothing of that name in the town itself, so the nearest ones to it.
+    const names = (c: City) => [c.name, ...c.aliases].map(fold);
+    const town = CITIES.find(c => names(c).some(n => tokens.includes(n)));
+    if (town) {
+      const rest = tokens.filter(t => !names(town).includes(t)).join(' ');
+      return searchPlaces(entries, { ...options, query: rest, city: town, centre: { lat: town.lat, lon: town.lon } });
+    }
     // …and «улица Кобилова» is the street whatever word is written before its name.
     const goods = tokens.filter(t => !['рынок', 'базар', 'магазин', 'бозор', 'магоза', 'улица', 'ул', 'кучаи', 'куча', 'хиебони', 'проспект'].includes(t));
     if (goods.length && goods.length < tokens.length) return searchPlaces(entries, { ...options, query: goods.map(t => t.replace(/(ов|ами|ы|и)$/, '')).join(' ') });

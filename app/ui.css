@@ -78,7 +78,7 @@ body:has(.cv-app){background:var(--cv-bg);font-family:var(--cv-font);color:var(-
 .cv-place .cv-sheet-body{padding-bottom:16px}
 
 /* search field */
-.cv-search-row{display:flex;gap:8px;align-items:center}
+.cv-search-row{display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:5;background:var(--cv-card)}
 .cv-searchbar{flex:1;display:flex;align-items:center;gap:8px;height:46px;padding:0 6px 0 14px;background:var(--cv-card2);border-radius:15px;color:var(--cv-muted);min-width:0}
 .cv-searchbar input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font-size:16px;font-weight:500;color:var(--cv-text)}
 .cv-searchbar input::placeholder{color:var(--cv-muted);font-weight:450}
