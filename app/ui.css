@@ -439,3 +439,19 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-place-cta{flex:none;padding:10px 16px calc(12px);background:linear-gradient(to top,var(--cv-card) 70%,transparent)}
 .cv-cta{width:100%;height:54px;border-radius:999px;background:var(--cv-blue)!important;color:#fff!important;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 8px 22px -8px rgba(47,107,255,.7);transition:transform .15s}
 .cv-cta:active{transform:scale(.97)}
+
+/* Place card, closer to the full-screen reference: no bottom bar, taller hero, tabs */
+.cv-app.place-open .cv-nav{display:none}
+.cv-app.place-open .cv-place{bottom:0;max-height:calc(100% - var(--cv-safe-t) - 28px)}
+.cv-place .cv-hero{min-height:210px}
+.cv-hero-x.left{left:12px;right:auto}
+.cv-place .cv-hero .cv-title{padding-right:0;font-size:32px;font-weight:700}
+.cv-stat b.open{color:var(--cv-green)}
+.cv-stat b.closed{color:var(--cv-red)}
+.cv-stars{color:var(--cv-amber);font-size:14px;letter-spacing:1px;vertical-align:3px}
+.cv-tabs{display:flex;gap:2px;padding:4px;margin:14px 0 10px;border-radius:999px;background:var(--cv-card2)}
+.cv-tabs button{flex:1;height:36px;border-radius:999px;font-size:14px;font-weight:600;color:var(--cv-text);white-space:nowrap;padding:0 8px}
+.cv-tabs button.on{background:var(--cv-ink)!important;color:var(--cv-ink-text)!important}
+.cv-place .cv-more-info{margin-top:0}
+.cv-place-cta{padding-bottom:calc(14px + var(--cv-safe-b))}
+.cv-place button.cv-ra,.cv-place a.cv-ra{font-size:12.5px!important;font-weight:550!important}

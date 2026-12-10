@@ -68,6 +68,14 @@ const COUNTRY_NAME=COUNTRY.name;
 const TOWN_REGIONS=REGIONS.filter(region=>region!==COUNTRY.region);
 const CHIP_ICONS:Record<ChipId,typeof MapPin>={all:MapPin,food:Coffee,shop:ShoppingBag,hotel:BedDouble,health:HeartPulse,fuel:Fuel,bank:Landmark,transport:Bus,edu:GraduationCap,tourism:Ticket};
 // The colour of each category's round badge, in the chips and the list.
+// Only plain daily hours ("24/7", "09:00-18:00", "Mo-Su 09:00-18:00") are judged open or closed; anything else is shown as written.
+function openState(hours?:string):{open:boolean;note:string}|null{
+ const h=hours?.trim();if(!h)return null;
+ if(h==='24/7')return{open:true,note:'Круглосуточно'};
+ const m=/^(?:(?:Mo-Su|ежедневно)[,:]?\s*)?(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})$/i.exec(h);if(!m)return null;
+ const from=+m[1]*60+ +m[2],to=+m[3]*60+ +m[4],d=new Date(),now=d.getHours()*60+d.getMinutes(),open=to>from?now>=from&&now<to:now>=from||now<to;
+ return{open,note:open?`Закроется в ${m[3]}:${m[4]}`:`Откроется в ${m[1]}:${m[2]}`};
+}
 const CHIP_COLORS:Record<ChipId,string>={all:'var(--cv-ink)',food:'#f97316',shop:'#0891b2',hotel:'#7c3aed',health:'#e11d48',fuel:'#2563eb',bank:'#475569',transport:'#16a34a',edu:'#a16207',tourism:'#db2777'};
 const cats=CHIPS.map(([id,label])=>[id,label,CHIP_ICONS[id]] as const);
 function category(p:Place):ChipId{return chipOf(p.tags)}
@@ -100,6 +108,7 @@ const roads=useMemo(()=>baseRoads.map(road=>{const edit=roadEdits[road.id];retur
 const districts=useMemo(()=>baseDistricts.map(d=>live.state.districts[d.id]?.name?{...d,name:live.state.districts[d.id].name}:d),[baseDistricts,live.state.districts]);
 const businessPlaces=useMemo<Place[]>(()=>live.state.businesses.filter(b=>b.published).map(businessPlace),[live.state.businesses]);
 const visiblePlaces=useMemo<Place[]>(()=>[...places,...businessPlaces],[places,businessPlaces]);
+const [cardView,setCardView]=useState<{id:string;tab:'info'|'near'|'about'}>({id:'',tab:'info'});
 const selectedBusiness=selected?.tags['atlas:business-id']?live.state.businesses.find(b=>b.id===selected.tags['atlas:business-id']&&b.published):undefined;
 
 const streetIndex=useMemo(()=>createStreetIndex(roads),[roads]);
@@ -406,6 +415,10 @@ const navTab:Tab=tab==='search'&&plannerOpen?'route':tab;
 // The sheet that stands above the bottom menu: its visible height moves the locate button and the chips.
 const peek=navigating?0:plannerOpen?0:tab==='profile'?0:placeOpen?280:tab==='route'||tab==='nav'?132:sheet==='peek'?74:0;
 const phone=selected?(selected.tags.phone||selected.tags['contact:phone']):undefined;
+const siteRaw=selected?(selectedBusiness?.website||selected.tags.website||selected.tags['contact:website']):undefined,website=siteRaw&&/^https?:\/\//i.test(siteRaw)?siteRaw:undefined;
+const placeReviews=selectedBusiness?.reviewsEnabled?live.state.reviews.filter(r=>r.businessId===selectedBusiness.id&&r.status==='approved'):[],rating=placeReviews.length?placeReviews.reduce((sum,r)=>sum+r.rating,0)/placeReviews.length:0;
+const cardTab=selected&&cardView.id===selected.id?cardView.tab:'info';
+const nearby=selected&&cardTab==='near'?places.filter(p=>p.id!==selected.id&&(p.tags.name||p.tags['name:ru'])).map(p=>({p,m:metersBetween(selected,p)})).sort((a,b)=>a.m-b.m).slice(0,8):[];
 function goSearch(){setTab('search');setPlannerOpen(false);setSelected(null);setSheet('half');setTimeout(()=>searchRef.current?.focus(),80)}
 return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(plannerOpen?" route-planning":"")+(navigating?" is-navigating":"")+(placeOpen?" place-open":"")+(kb?" kb-open":"")+(kbSnap?" kb-snap":"")+(sheet==='full'&&searchTab&&!placeOpen?" sheet-tall":"")} data-tab={navTab} style={{'--sheet-peek':peek+'px'} as React.CSSProperties}>
 <section className="map-wrap" aria-label="Интерактивная карта"><div ref={node} className="map"/><RoutePlanner atlasRef={atlas} ready={ready} places={allPlaces} saved={saved} destination={destination} open={plannerOpen} onClose={()=>setPlannerOpen(false)} onDestinationChange={setDestination} onNavigationChange={setNavigating} pickRef={routePick} findHouses={findHouses}/></section>
@@ -452,29 +465,35 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  <div className="cv-hero" style={{['--hero' as string]:hue}}>
   <button className="cv-handle" aria-label="Закрыть карточку" onPointerDown={e=>{placeDrag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const from=placeDrag.current;placeDrag.current=null;if(from!==null&&e.clientY-from>50)setSelected(null)}}/>
   {PIcon&&<span className="cv-hero-ic" aria-hidden="true"><PIcon size={120}/></span>}
-  <button className="cv-x cv-hero-x" aria-label="Закрыть" onClick={()=>setSelected(null)}><Icon name="x" size={18}/></button>
+  <button className="cv-x cv-hero-x left" aria-label="Закрыть" onClick={()=>setSelected(null)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button className="cv-x cv-hero-x" aria-label="Поделиться местом" onClick={()=>void share(selected)}><Icon name="share" size={18}/></button>
   <div className="cv-hero-tx"><h2 className="cv-title">{name(selected)}</h2><div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={14}/>}{placeKind(selected)}</span>{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div></div>
  </div>
  <div className="cv-sheet-body">
   <div className="cv-stats">
-   <div className="cv-stat"><b>{here?distanceLabel(metersBetween(here,selected)):'—'}</b><small>{here?'от вас':'включите геолокацию'}</small></div>
-   <div className="cv-stat"><b className={selected.tags.opening_hours?'':'dim'}>{selected.tags.opening_hours||'Часы не указаны'}</b><small>Часы работы</small></div>
+   {rating?<div className="cv-stat"><b>{rating.toFixed(1)} <span className="cv-stars">{'★'.repeat(Math.round(rating))}</span></b><small>{placeReviews.length} {plural(placeReviews.length,'отзыв','отзыва','отзывов')}{here?` · ${distanceLabel(metersBetween(here,selected))}`:''}</small></div>
+   :<div className="cv-stat"><b className={here?'':'dim'}>{here?distanceLabel(metersBetween(here,selected)):'Расстояние'}</b><small>{here?'от вас':'включите геолокацию'}</small></div>}
+   {(()=>{const h=openState(selected.tags.opening_hours);return <div className="cv-stat"><b className={h?(h.open?'open':'closed'):selected.tags.opening_hours?'dim':'dim'}>{h?(h.open?'Открыто':'Закрыто'):selected.tags.opening_hours||'Не указаны'}</b><small>{h?h.note:'Часы работы'}</small></div>})()}
   </div>
   <div className="cv-round-acts">
    <button className={'cv-ra'+(saved.includes(selected.id)?' on':'')} aria-pressed={saved.includes(selected.id)} onClick={()=>save(selected)}><span><Icon name="bookmark"/></span>{saved.includes(selected.id)?'Сохранено':'Сохранить'}</button>
    <button className="cv-ra" onClick={()=>void share(selected)}><span><Icon name="share"/></span>Поделиться</button>
    {phone&&<a className="cv-ra" href={'tel:'+phone}><span><Icon name="phone"/></span>Позвонить</a>}
+   {website&&<a className="cv-ra" href={website} target="_blank" rel="noreferrer"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></span>Сайт</a>}
   </div>
   {selected.tags['atlas:ref-status']==='project'&&<span className="cv-tag a">{selected.tags.ref}: проектный номер Cavi Maps — не официальный</span>}
   {selected.tags['atlas:ref-status']==='old'&&<span className="cv-tag a">{selected.tags.ref}: обозначение Cavi Maps для прежнего номера {selected.tags['atlas:old-ref']} — не официальное</span>}
-  <div className="cv-list cv-gap">
+  <div className="cv-tabs" role="tablist">{([['info','Обзор'],['near','Рядом'],...(selectedBusiness?[['about','Меню и отзывы']]:[])] as ['info'|'near'|'about',string][]).map(([id,label])=><button key={id} role="tab" aria-selected={cardTab===id} className={cardTab===id?'on':''} onClick={()=>setCardView({id:selected.id,tab:id})}>{label}</button>)}</div>
+  {cardTab==='near'&&<div className="cv-list">{nearby.map(({p,m})=>{const c=cats.find(c=>c[0]===category(p))!;const CatIcon=c[2];return <button className="cv-row" key={p.id} onClick={()=>open(p)}><span className="ic" style={{color:CHIP_COLORS[c[0]]}}><CatIcon size={20}/></span><span className="tx"><b>{name(p)}</b><small>{placeKind(p)}</small></span><span className="end">{distanceLabel(m)}</span></button>})}</div>}
+  {cardTab==='info'&&<><div className="cv-list">
    <div className="cv-row"><span className="ic"><Icon name="pin" size={20}/></span><span className="tx"><b className="wrap">{placeAddress(selected)}</b><small>Адрес</small></span></div>
    {phone&&<a className="cv-row" href={'tel:'+phone}><span className="ic"><Icon name="phone" size={20}/></span><span className="tx"><b>{phone}</b><small>Телефон</small></span></a>}
    <div className="cv-row"><span className="ic"><Icon name="gps" size={20}/></span><span className="tx"><b>{selected.lat.toFixed(6)}, {selected.lon.toFixed(6)}</b><small>Координаты</small></span></div>
   </div>
   {selected.tags['atlas:naming']==='proposed'&&<p className="cv-hint">Авторское название Cavi Maps. {selected.tags['atlas:type']==='district'?'Границы зоны приблизительные. ':''}Официальное название не подтверждено.</p>}
-  {selectedBusiness&&<details className="cv-more-info" open><summary>Информация, меню и отзывы</summary><BusinessDetails key={selectedBusiness.id} business={selectedBusiness} reviews={live.state.reviews} submitReview={live.submitReview}/></details>}
   {(selected.tags['atlas:road-id']||/^(node|way|relation)\//.test(selected.id))&&<a className="cv-link" target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/'+(selected.tags['atlas:road-id']||selected.id)}>Данные источника ↗</a>}
+  </>}
+  {cardTab==='about'&&selectedBusiness&&<div className="cv-more-info"><BusinessDetails key={selectedBusiness.id} business={selectedBusiness} reviews={live.state.reviews} submitReview={live.submitReview}/></div>}
  </div>
  <div className="cv-place-cta"><button className="cv-cta" onClick={()=>beginRoute(selected)}><Icon name="route" size={20}/>Маршрут</button></div>
  </>})()}
