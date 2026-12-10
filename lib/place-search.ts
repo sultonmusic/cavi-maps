@@ -368,8 +368,8 @@ function eachWord(text: string, latin: string, words: readonly string[], latinWo
 // Words people type in Tajik or Uzbek for what the map calls by its Russian name.
 const SAID: ReadonlyArray<readonly [RegExp, string]> = [
   [/(?:бозори\s+)?масоле[ҳх]и\s+сохтмон|(?:qurilish|қурилиш|курилиш)\s+(?:bozori?|mollari|бозори?|моллари)|строительн\S*\s+(?:рынок|базар|материал\S*)/i, 'стройматериалы'],
-  [/bozori?/i, 'базар'], [/dorixona/i, 'аптека'], [/maktab/i, 'школа'], [/(?:shifoxona|kasalxona)/i, 'больница'],
-  [/masjid|масчит/i, 'мечеть'], [/mehmonxona/i, 'гостиница'], [/бонкомат/i, 'банкомат'],
+  [/\bbozori?\b/i, 'базар'], [/\bdori[xh]ona(?:lar)?\b/i, 'аптека'], [/\bmaktab\b/i, 'школа'], [/\b(?:shifo[xh]ona|kasal[xh]ona)\b/i, 'больница'],
+  [/\bmasjid\b|масчит/i, 'мечеть'], [/\bmehmon[xh]ona\b/i, 'гостиница'], [/бонкомат/i, 'банкомат'],
   // An English kind typed alone; inside a longer query it may be part of a name («Atlas Hotel»).
   [/^pharmacy$/i, 'аптека'], [/^mosque$/i, 'мечеть'], [/^hospital$/i, 'больница'], [/^hotel$/i, 'гостиница'], [/^school$/i, 'школа'], [/^(?:market|bazaar)$/i, 'базар'], [/^atm$/i, 'банкомат'],
 ];

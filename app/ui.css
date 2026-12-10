@@ -527,3 +527,4 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-cat{width:auto;min-width:76px;white-space:nowrap}
 .cv-app .route-planner .mode-chips{flex-wrap:wrap;overflow:visible}
 [data-text=large] .cv-nav button{font-size:14px}
+[data-text=large] .cv-app .route-planner .mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
