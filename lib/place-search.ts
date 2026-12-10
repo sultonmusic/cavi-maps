@@ -331,7 +331,7 @@ function eachWord(text: string, latin: string, words: readonly string[], latinWo
 export function searchPlaces(entries: readonly SearchEntry[], options: SearchOptions): SearchPlace[] {
   const query = options.query.trim();
   if (!query) return browse(entries, options);
-  const { chip, savedOnly, centre } = options;
+  const { chip, savedOnly, centre, city } = options;
   const head: SearchPlace[] = [];
   const point = coordinateQuery(query);
   if (point) head.push({ id: `coord:${point.lat.toFixed(6)},${point.lon.toFixed(6)}`, lat: point.lat, lon: point.lon, tags: { name: `Точка ${point.lat.toFixed(5)}, ${point.lon.toFixed(5)}` } });
@@ -352,7 +352,8 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
     }
     // A kind word («аптека», «заправка», «банкомат») finds every place of that kind, nearest first,
     // whatever it is called; a place merely named «Аптека» gets no head start over them.
-    if (score < 0 && entry.kind && hasAll(entry.kind, wordTokens)) score = 1;
+    // «парк» is a park first; a «парковка» only matches the start of the word, so it comes later.
+    if (score < 0 && entry.kind && hasAll(entry.kind, wordTokens)) score = hasAll(entry.kind + ' ', wordTokens.map(t => t + ' ')) ? 0.9 : 2;
     if (score < 0) {
       const name = entry.nameKey, alts = entry.alts;
       if (name === f || (alts && (alts.includes(f) || alts.includes(looseF)))) score = 0.2;
@@ -371,7 +372,12 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
     // A town beats a shop named after it; a whole road beats each of its stretches.
     if (entry.type === 'label' && (tags['atlas:place'] === 'city' || tags['atlas:place'] === 'town')) score -= 0.5;
     else if (entry.type === 'route' && score <= 1.5) score -= 0.6;
-    found.push({ entry, score, gap: gapTo(centre, cos, place) });
+    const gap = gapTo(centre, cos, place);
+    // Nearer is better: every 25 km costs one step, up to six; a town found by its name and a road
+    // found by its number are not moved. Inside the town picked at the top a place gets half a step ahead.
+    const named = entry.type === 'label' && (tags['atlas:place'] === 'city' || tags['atlas:place'] === 'town');
+    if (!named && !(ref && score <= 1.5)) score += Math.min(6, gap * 111 / 25) - (city && inCity(city, place.lat, place.lon) ? 0.5 : 0);
+    found.push({ entry, score, gap });
   }
   found.sort((a, b) => a.score - b.score || a.gap - b.gap);
   // One row per street: a road cut into many stretches is listed once per town.

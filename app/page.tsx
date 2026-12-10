@@ -98,6 +98,7 @@ function placeKind(p:Place){
 function name(p:Place){return p.tags['name:ru']||p.tags.name||p.tags['name:en']||'Без названия'}
 function address(p:Place){return [p.tags['addr:city'],p.tags['atlas:street']||p.tags['addr:street'],p.tags['addr:housenumber']].filter(Boolean).join(', ')}
 export default function Home(){
+const [shareTo,setShareTo]=useState<{title:string,url:string}|null>(null);
 const [places,setPlaces]=useState<Place[]>([]),[query,setQuery]=useState(''),[cat,setCat]=useState<ChipId>('all'),[pickHome,setPickHome]=useState<HomeSlot|null>(null),[here,setHere]=useState<{lat:number;lon:number}|null>(null),[locating,setLocating]=useState(false),[notice,setNotice]=useState(''),[selected,setSelected]=useState<Place|null>(null),[error,setError]=useState(''),[ready,setReady]=useState(false),[saved,setSaved]=useState<string[]>([]),[onlySaved,setOnlySaved]=useState(false),[limit,setLimit]=useState(60),[destination,setDestination]=useState<Place|null>(null),[plannerOpen,setPlannerOpen]=useState(false),[navigating,setNavigating]=useState(false);
 const live=useLiveMap();
 const [baseRoads,setRoads]=useState<Road[]>([]),[baseDistricts,setDistricts]=useState<District[]>([]),[buildingData,setBuildingData]=useState<BuildingData|null>(null),[modelBuildings,setModelBuildings]=useState<Building[]>([]),[modelCity,setModelCity]=useState<CityShape[]>([]),[shippedLabels,setShippedLabels]=useState<AtlasLabel[]>([]),[viewCity,setViewCity]=useState('Шайдон'),[centre,setCentre]=useState<[number,number]>([70.3597068,40.6601966]);
@@ -273,7 +274,10 @@ const findHouses=useCallback((text:string,limit:number)=>{
 },[houseIndex]);
 const houseMatches=useMemo(()=>findHouses(query,40),[query,findHouses]);
 // Browsing lists the town on screen nearest first; a query searches the whole country, best match first.
-const filtered=useMemo<Place[]>(()=>searchPlaces(searchIndex,{query,chip:cat,savedOnly:onlySaved?saved:null,city:viewCity===COUNTRY_NAME?null:cityByName(viewCity)??null,centre:{lat:centre[1],lon:centre[0]}}),[searchIndex,query,cat,viewCity,onlySaved,saved,centre]);
+const filtered=useMemo<Place[]>(()=>{const options={query,chip:cat,savedOnly:onlySaved?saved:null,city:viewCity===COUNTRY_NAME?null:cityByName(viewCity)??null,centre:{lat:centre[1],lon:centre[0]}};
+ const found=searchPlaces(searchIndex,options);
+ // A chip left on from before («Еда») does not hide a school typed later: then every kind is searched.
+ return !found.length&&query.trim()&&cat!=='all'?searchPlaces(searchIndex,{...options,chip:'all'}):found},[searchIndex,query,cat,viewCity,onlySaved,saved,centre]);
 // Streets and places first, then the houses that match the same words.
 const results=useMemo(()=>houseMatches.length?[...filtered,...houseMatches]:filtered,[houseMatches,filtered]);
 // A category picked on the map opens the whole town, centred on me when I am in it, with its places and without street or road numbers.
@@ -365,7 +369,9 @@ function pickedHome(p:Place){const slot=pickHome;if(!slot)return false;setPickHo
 /** A link to this spot on the map: the phone's share sheet, or the clipboard where there is none. */
 async function share(p:Place){const url=new URL(mapPath(p.lat,p.lon,cityAt(p.lat,p.lon)?.name??COUNTRY_NAME),location.origin);url.searchParams.set('z',String(focusZoom(p.tags)));
  try{if(navigator.share){await navigator.share({title:name(p),text:`${name(p)} — Cavi Maps`,url:url.href});return}}catch(e){if((e as Error)?.name==='AbortError')return}
- try{await navigator.clipboard.writeText(url.href);setNotice('Ссылка на место скопирована')}catch{setNotice(url.href)}}
+ // Without the phone's own share sheet: Telegram, WhatsApp or the link, as a small sheet of our own.
+ setShareTo({title:name(p),url:url.href})}
+async function copyLink(href:string){setShareTo(null);try{await navigator.clipboard.writeText(href);setNotice('Ссылка на место скопирована')}catch{setNotice('Не удалось скопировать ссылку')}}
 useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),4000);return()=>clearTimeout(t)},[notice]);
 const hadSelected=useRef(false);
 // Leaving the search tab (the bottom menu on a wide screen) puts the card away.
@@ -557,6 +563,10 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
 </div></div></section>
 
 {pickHome&&<div className="cv-banner" role="status"><span>Адрес «{pickHome==='home'?'Дом':'Работа'}»: нажмите на карту или найдите место в поиске.</span><button onClick={()=>setPickHome(null)}>Отмена</button></div>}
+{shareTo&&<div className="cv-share" role="dialog" aria-label="Поделиться местом" onClick={e=>{if(e.target===e.currentTarget)setShareTo(null)}}><div><b>Поделиться</b><span>{shareTo.title}</span>
+ <a href={`https://t.me/share/url?url=${encodeURIComponent(shareTo.url)}&text=${encodeURIComponent(shareTo.title)}`} target="_blank" rel="noreferrer" onClick={()=>setShareTo(null)}>Telegram</a>
+ <a href={`https://wa.me/?text=${encodeURIComponent(shareTo.title+' '+shareTo.url)}`} target="_blank" rel="noreferrer" onClick={()=>setShareTo(null)}>WhatsApp</a>
+ <button onClick={()=>void copyLink(shareTo.url)}>Скопировать ссылку</button><button className="cancel" onClick={()=>setShareTo(null)}>Отмена</button></div></div>}
 {notice&&!error&&<div role="status" className="cv-toast"><Icon name="check" size={18}/><span>{notice}</span><button onClick={()=>setNotice('')} aria-label="Закрыть сообщение"><Icon name="x" size={16}/></button></div>}
 {error&&<div role="alert" className="cv-toast err"><span>{error}</span><button onClick={()=>setError('')} aria-label="Закрыть сообщение"><Icon name="x" size={16}/></button></div>}
 

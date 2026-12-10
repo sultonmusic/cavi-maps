@@ -486,3 +486,34 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-rv header span{color:#fbbc04;letter-spacing:1px}
 .cv-rv p{margin:6px 0 4px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .cv-rv small{color:var(--cv-muted);font-size:12px}
+/* The place card in the light theme: the same layout on white, as the testers on a sunny street asked. */
+[data-theme=light] .cv-sheet.cv-place{--cv-card:#fff;--cv-card2:#f0f1f3;--cv-text:#1f1f1f;--cv-muted:#5f6368;--cv-faint:#80868b;--cv-line:rgba(0,0,0,.1);--cv-ink:#1f1f1f;--cv-ink-text:#fff;color-scheme:light}
+[data-theme=light] .cv-place :is(.cv-hpill,.cv-stat,.cv-ra span,.cv-block){background:#f0f1f3!important;color:#1f1f1f}
+[data-theme=light] .cv-place :is(button.cv-stat,.cv-line-item,.cv-hpill){color:#1f1f1f}
+[data-theme=light] .cv-place :is(button.cv-ra,a.cv-ra){color:#3c4043!important}
+[data-theme=light] .cv-ra:active span{background:#e2e4e8!important}
+[data-theme=light] .cv-ra.on span{background:#1a6fe8!important;color:#fff}
+[data-theme=light] .cv-tabs{background:#eceef1}
+[data-theme=light] .cv-place .cv-tabs button{color:#3c4043!important}
+[data-theme=light] .cv-place .cv-tabs button.on{background:#1f1f1f!important;color:#fff!important}
+[data-theme=light] .cv-line-item .ci{background:#e8f0fe;color:#1a6fe8}
+[data-theme=light] .cv-stat b.open{color:#188038}
+[data-theme=light] .cv-stat b.closed{color:#c5221f}
+[data-theme=light] .cv-place-cta,[data-theme=light] .cv-place .cv-sheet-body{background:#fff}
+[data-theme=light] .cv-hero{background:linear-gradient(180deg,color-mix(in srgb,var(--hero,#2f6bff) 70%,#fff) 0%,#fff 100%)}
+[data-theme=light] .cv-place .cv-hero .cv-title{color:#1f1f1f;text-shadow:0 1px 10px rgba(255,255,255,.9)}
+[data-theme=light] .cv-place .cv-iv{background:rgba(255,255,255,.85)!important;border-color:rgba(0,0,0,.12)!important;color:#1f1f1f}
+[data-theme=light] .cv-place .cv-round{background:rgba(255,255,255,.85)!important;color:#1f1f1f}
+[data-theme=light] .cv-menu>div{background:#fff}
+[data-theme=light] .cv-menu>div>*{color:#1f1f1f!important}
+@media (max-width:700px){
+ [data-theme=light] .cv-place .cv-hero{background:linear-gradient(180deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.6) 58%,rgba(255,255,255,.95) 88%,#fff 100%)}
+ [data-theme=light] .cv-place.immersive .cv-hero{background:linear-gradient(180deg,rgba(255,255,255,0) 70%,rgba(255,255,255,.8) 92%,#fff 100%)}
+}
+.cv-share{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+.cv-share>div{width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px;padding:18px 16px calc(16px + var(--cv-safe-b));border-radius:24px 24px 0 0;background:var(--cv-card);color:var(--cv-text)}
+.cv-share b{font-size:18px}.cv-share span{color:var(--cv-muted);font-size:14px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-share :is(a,button){height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--cv-card2)!important;color:var(--cv-text)!important;font-size:16px;font-weight:600;text-decoration:none}
+.cv-share .cancel{background:transparent!important;color:var(--cv-muted)!important}
+/* Over a bright map the dark zoom buttons still have to stand out. */
+[data-theme=dark] :is(.cv-zbtn,.cv-fab-group){background:#1b1c20;border-color:rgba(255,255,255,.22)!important;box-shadow:0 4px 14px rgba(0,0,0,.45)}
