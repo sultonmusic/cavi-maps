@@ -110,6 +110,7 @@ const businessPlaces=useMemo<Place[]>(()=>live.state.businesses.filter(b=>b.publ
 const visiblePlaces=useMemo<Place[]>(()=>[...places,...businessPlaces],[places,businessPlaces]);
 const [cardView,setCardView]=useState<{id:string;tab:'info'|'near'|'about'}>({id:'',tab:'info'});
 const [immersiveId,setImmersiveId]=useState('');
+const cardLock=useRef(false),flatBearing=useRef(0);
 const selectedBusiness=selected?.tags['atlas:business-id']?live.state.businesses.find(b=>b.id===selected.tags['atlas:business-id']&&b.published):undefined;
 
 const streetIndex=useMemo(()=>createStreetIndex(roads),[roads]);
@@ -212,7 +213,7 @@ useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
  const collapse=()=>setSheet('peek');
  const surface=instance.map.getCanvasContainer();
  surface.addEventListener('pointerdown',collapse);
- const handler=(event:any)=>{const hit=instance.pick(event);
+ const handler=(event:any)=>{if(cardLock.current)return;const hit=instance.pick(event);
   if(hit.kind==='point'){const known=pointIndex.current.get(hit.id)??landmarkPlace(hit.id);if(known){pointHandler.current(known);return}}
   if(hit.kind==='house'){houseShape.current=hit.shape;pointHandler.current(housePlace(hit));return}
   const p:Place={id:`point:${event.lngLat.lat.toFixed(7)},${event.lngLat.lng.toFixed(7)}`,lat:event.lngLat.lat,lon:event.lngLat.lng,tags:{name:'Точка на карте'}};
@@ -403,8 +404,11 @@ const immersive=placeOpen&&immersiveId===selected!.id;
 function framePlace(p:Place){const map=atlas.current?.map;if(!map||window.innerWidth>700)return;const zoom=focusZoom(p.tags);if(zoom<15)return;
  map.easeTo({center:[p.lon,p.lat],zoom:Math.max(zoom,map.getZoom()),pitch:0,offset:[0,130-map.getCanvas().clientHeight/2],duration:400})}
 function view3d(on:boolean){const map=atlas.current?.map;if(!selected)return;setImmersiveId(on?selected.id:'');if(!map)return;
- if(on)map.easeTo({center:[selected.lon,selected.lat],zoom:Math.max(18,map.getZoom()),pitch:60,offset:[0,-40],duration:700});else framePlace(selected)}
+ if(on){flatBearing.current=map.getBearing();map.easeTo({center:[selected.lon,selected.lat],zoom:Math.min(19,Math.max(17.6,map.getZoom())),pitch:60,duration:700})}
+ else{map.stop();map.setBearing(flatBearing.current);framePlace(selected)}}
 useEffect(()=>{setImmersiveId('');if(placeOpen&&selected)framePlace(selected)},[selected?.id,placeOpen]);
+// While the card covers a phone screen the map stays on its place: no other building can be tapped or panned to.
+useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;const lock=placeOpen&&window.innerWidth<=700;cardLock.current=lock;instance.lockView(lock?(immersive?'orbit':'still'):null)},[ready,placeOpen,immersive]);
 const browsing=!query.trim()&&cat==='all'&&!onlySaved;
 const NAV_TABS:Tab[]=['search','route','nav','profile'];
 // «Назад» on the phone steps back through what is open, newest first (lib/back.ts).

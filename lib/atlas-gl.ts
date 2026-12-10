@@ -2099,10 +2099,51 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     else map.once('idle', apply)
   }
 
+  // A place card holds the camera on its place: 'still' ignores every gesture, 'orbit' only turns, tilts and
+  // zooms a little around the middle of the screen, so the reader cannot wander off to other buildings.
+  let lockMode: 'still' | 'orbit' | null = null
+  let lockLimits: (() => void) | null = null
+  const surface = map.getCanvasContainer()
+  const fingers = new Map<number, { x: number; y: number }>()
+  let turn = 0, tilt = 0, orbitFrame = 0
+  surface.addEventListener('pointerdown', event => { fingers.set(event.pointerId, { x: event.clientX, y: event.clientY }) })
+  for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, event => { fingers.delete(event.pointerId) })
+  surface.addEventListener('pointermove', event => {
+    const last = fingers.get(event.pointerId)
+    if (!last) return
+    const dx = event.clientX - last.x, dy = event.clientY - last.y
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    // One finger: sideways turns, up and down tilts. Two fingers are left to the map itself.
+    if (lockMode !== 'orbit' || fingers.size !== 1 || (event.pointerType === 'mouse' && event.buttons !== 1)) return
+    turn -= dx * 0.4
+    tilt -= dy * 0.25
+    orbitFrame ||= requestAnimationFrame(() => {
+      map.jumpTo({ bearing: map.getBearing() + turn, pitch: Math.max(0, Math.min(70, map.getPitch() + tilt)) })
+      turn = 0; tilt = 0; orbitFrame = 0
+    })
+  })
+
+  function lockView(mode: 'still' | 'orbit' | null) {
+    if (mode === lockMode) return
+    lockMode = mode
+    if (lockLimits) { map.off('moveend', lockLimits); lockLimits = null }
+    map.setMinZoom(6); map.setMaxZoom(19)
+    const allow = (handler: { enable: () => void; disable: () => void }, on: boolean) => { if (on) handler.enable(); else handler.disable() }
+    for (const handler of [map.dragPan, map.boxZoom, map.keyboard, map.doubleClickZoom]) allow(handler, !mode)
+    for (const handler of [map.dragRotate, map.touchPitch]) allow(handler, mode !== 'still')
+    map.scrollZoom.disable(); map.touchZoomRotate.disable()
+    if (mode !== 'still') { map.scrollZoom.enable(mode ? { around: 'center' } : undefined); map.touchZoomRotate.enable({ around: 'center' }) }
+    surface.style.touchAction = mode ? 'none' : ''
+    if (mode === 'orbit') {
+      const limit = () => { lockLimits = null; const zoom = map.getZoom(); map.setMinZoom(Math.max(6, zoom - 1.5)); map.setMaxZoom(Math.min(19, zoom + 1)) }
+      if (map.isMoving()) { lockLimits = limit; map.once('moveend', limit) } else limit()
+    }
+  }
+
   function destroy() { map.off('render', drawLabels); text.remove(); map.remove() }
 
   return {
-    map, ready, labelAt, pick, houseAt, houseRing, fit, reveal, marker, destroy, setDrivingView,
+    map, ready, labelAt, pick, houseAt, houseRing, fit, reveal, marker, destroy, setDrivingView, lockView,
     /** Screen pixels from a ground point to the same point `metres` up, to stand a pin on a roof. */
     liftOffset: (lon: number, lat: number, metres: number) => liftOffset(map, lon, lat, metres),
     setLabels, setTidy, setRoadRoutes, setPoints, setPointFocus, setSelection, setRoutes, setLiveRoads, setBuildings, setOsmBuildings, setBuildingInfo, setAdminBuildings, setCityObjects,
