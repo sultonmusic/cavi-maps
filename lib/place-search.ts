@@ -125,6 +125,9 @@ export function isRefQuery(query: string): boolean {
 
 /** A Google or Yandex Maps link, or degrees with minutes and seconds, as a plain pair; anything else as it is. */
 function plainCoordinates(text: string): string {
+  // «40,6725, 70,3611»: decimals written with commas.
+  const commas = /^(-?\d{1,3}),(\d{3,})\s*[,; ]\s*(-?\d{1,3}),(\d{3,})$/.exec(text);
+  if (commas) return `${commas[1]}.${commas[2]}, ${commas[3]}.${commas[4]}`;
   if (/^https?:\/\//i.test(text)) {
     let url = text; try { url = decodeURIComponent(text) } catch {}
     const yandex = /[?&](?:ll|pt)=(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/.exec(url);
@@ -427,7 +430,8 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
     if (list.length + head.length >= MAX_RESULTS) break;
   }
   if (!list.length && !head.length && tokens.length > 1) {
-    const goods = tokens.filter(t => !['рынок', 'базар', 'магазин', 'бозор', 'магоза'].includes(t));
+    // …and «улица Кобилова» is the street whatever word is written before its name.
+    const goods = tokens.filter(t => !['рынок', 'базар', 'магазин', 'бозор', 'магоза', 'улица', 'ул', 'кучаи', 'куча', 'хиебони', 'проспект'].includes(t));
     if (goods.length && goods.length < tokens.length) return searchPlaces(entries, { ...options, query: goods.map(t => t.replace(/(ов|ами|ы|и)$/, '')).join(' ') });
   }
   return [...head, ...list];

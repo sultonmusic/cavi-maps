@@ -122,7 +122,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
    if(!alive.current)return;
    if(typeof data?.progress==='number'){setGraphProgress(data.progress);return}
    if(data.id!==request.current)return;setBusy(false);
-   if(data.error){setError(data.error);setStatus('');return}
+   if(data.error){setError(/fetch|network|load/i.test(String(data.error))&&!/[а-я]/i.test(String(data.error))?'Нет интернета, а дороги этого района ещё не сохранены. Подключитесь и повторите.':data.error);setStatus('');return}
    const next:Route[]=data.routes;spoken.current=null;setGraphProgress(1);setSnapGaps({start:data.startGap||0,end:data.endGap||0});setRoutes(next);setActive(0);
    // The Profile's «Недавнее» lists the routes that were built (not the re-routes while driving).
    if(!recalculating&&next[0])rememberRoute({to:end,fromName:pointName(start),mode:current.current.mode,meters:next[0].meters,seconds:next[0].seconds,at:Date.now()});setStepsOpen(false);setStatus(recalculating?'Маршрут перестроен':next.length===1?'Найден один подходящий маршрут':`Найдено вариантов: ${next.length}`);progress.current=undefined;offRouteCount.current=0;

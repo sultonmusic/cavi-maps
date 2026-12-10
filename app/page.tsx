@@ -369,6 +369,8 @@ useEffect(()=>{window.addEventListener('pointermove',gripMove);window.addEventLi
 function placeAddress(p:Place){
  // A town or a village is told apart by its region, not by the street nearest to its label.
  if(p.tags['atlas:type']==='label'||p.tags['atlas:type']==='city'){const region=p.tags['atlas:region']||nearestCity(p.lat,p.lon)?.city.region;return region||`${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`}
+ // A street is told from its namesakes by the town it is in, or the nearest one.
+ if(p.tags['atlas:type']==='street'&&(!p.tags['addr:city']||p.tags['addr:city']==='Таджикистан')){const town=cityAt(p.lat,p.lon)?.name,near=town?null:nearestCity(p.lat,p.lon)?.city.name;if(town||near)return town||`около г. ${near}`}
  const known=address(p);
  // A building off Shaydon's numbered streets still stands on a street: its town and the nearest one.
  if(known&&(p.tags['atlas:type']!=='house'||p.tags['atlas:street']))return known;
@@ -504,7 +506,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
 {/* Categories over the map, above the search sheet. Embedded, the last places and searches take their place. */}
 <div className="cv-chips" aria-label="Категории">{EMBED&&!query&&recents.length>0
  ?recents.map(r=><button className="cv-chip" key={r.k+(r.k==='p'?r.id:r.name)} onClick={()=>{if(r.k==='p')open(r.place);else{setQuery(r.name);setSheet('half')}}}><span className="dot" style={{background:'var(--cv-ink)'}}>{r.k==='p'?<MapPin size={14}/>:<Search size={14}/>}</span>{r.name}</button>)
- :cats.map(([id,label,CatIcon])=><button key={id} className={'cv-chip'+(cat===id?' on':'')} aria-pressed={cat===id} onClick={()=>setCat(id)}><span className="dot" style={{background:CHIP_COLORS[id]}}><CatIcon size={14}/></span>{label}</button>)}</div>
+ :cats.map(([id,label,CatIcon])=><button key={id} className={'cv-chip'+(cat===id?' on':'')} aria-pressed={cat===id} onClick={()=>{setCat(id);if(id!=='all')setSheet('half')}}><span className="dot" style={{background:CHIP_COLORS[id]}}><CatIcon size={14}/></span>{label}</button>)}</div>
 
 {/* Search: a sheet that peeks with its field and opens over the map. */}
 <section className={'cv-sheet cv-search'+(searchTab&&!placeOpen?'':' gone')+(sheet==='full'?' open':sheet==='half'?' half':'')} ref={sheetNode} aria-label="Поиск" onPointerDown={e=>{const t=e.target as HTMLElement;if(t.closest(".cv-handle"))return;if(sheet==="peek"||t.closest(".cv-search-row,.cv-city,.cv-cats"))gripDown(e,false)}}>
@@ -512,7 +514,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  <div className="cv-sheet-body">
   <div className="cv-search-row">
    {sheet!=='peek'&&<button type="button" className="cv-round-sm" aria-label="Вернуться к карте" onPointerDown={e=>e.preventDefault()} onClick={()=>{searchRef.current?.blur();setKb(false);setQuery('');setOnlySaved(false);setSheet('peek')}}><Icon name="back" size={20}/></button>}
-   <label className="cv-searchbar" onPointerDown={()=>{touched.current=true}}><Icon name="search" size={19}/><input ref={searchRef} placeholder="Место, адрес или организация" value={query} onFocus={e=>{e.currentTarget.select();setKb(true);if(EMBED&&!touched.current)return;setSheet(sheet==='peek'?'half':sheet)}} onBlur={()=>{touched.current=false;setKb(false,220)}} enterKeyHint="search" onKeyDown={e=>{if(e.key==='Enter'&&results[0]){e.currentTarget.blur();open(results[0])}}} onChange={e=>{if(!query&&e.target.value)setCat('all');setQuery(e.target.value);if(sheet==='peek')setSheet('half')}}/>{query&&<button className="cv-sb-btn" aria-label="Очистить поиск" onClick={()=>setQuery('')}><Icon name="x" size={17}/></button>}</label>
+   <label className="cv-searchbar" onPointerDown={()=>{touched.current=true}}><Icon name="search" size={19}/><input ref={searchRef} placeholder="Место, адрес или организация" value={query} onFocus={e=>{e.currentTarget.select();setKb(true);if(EMBED&&!touched.current)return;setSheet(sheet==='peek'?'half':sheet)}} onBlur={()=>{touched.current=false;setKb(false,220)}} enterKeyHint="search" onKeyDown={e=>{if(e.key==='Enter'&&results[0]){e.currentTarget.blur();open(results[0])}}} onChange={e=>{if(!query&&e.target.value){setCat('all');setOnlySaved(false)}setQuery(e.target.value);if(sheet==='peek')setSheet('half')}}/>{query&&<button className="cv-sb-btn" aria-label="Очистить поиск" onClick={()=>setQuery('')}><Icon name="x" size={17}/></button>}</label>
   </div>
   <div className="cv-city"><span>Город</span><Select value={viewCity} onValueChange={v=>v&&chooseCity(v)}><SelectTrigger aria-label="Выбрать город" className="cv-city-trigger"><SelectValue/></SelectTrigger><SelectContent className="city-list"><SelectItem value={COUNTRY_NAME}>{COUNTRY_NAME}</SelectItem>{TOWN_REGIONS.map(region=><SelectGroup key={region}><SelectLabel>{region}</SelectLabel>{CITIES.filter(c=>c.region===region).map(c=><SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}</SelectGroup>)}</SelectContent></Select></div>
   <div className="cv-cats">{cats.map(([id,label,CatIcon])=><button key={id} className={'cv-cat'+(cat===id?' on':'')} aria-pressed={cat===id} onClick={()=>setCat(id)}><span className="ci" style={{background:CHIP_COLORS[id]}}><CatIcon size={22}/></span>{label}</button>)}</div>
