@@ -299,11 +299,13 @@ function browse(entries: readonly SearchEntry[], { chip, savedOnly, city, centre
   for (const entry of entries) {
     if (chip !== 'all' && entry.chip !== chip) continue;
     if (saved ? !saved.has(entry.place.id) : NOT_BROWSED.has(entry.type)) continue;
-    const scored = { entry, score: 0, gap: gapTo(centre, cos, entry.place) };
+    // «Транспорт» is asked for a way to ride: stops and stations before car parks and car washes.
+    const ride = chip === 'transport' && !/bus_stop|bus_station|=station|=halt|aerodrome|platform/.test(kindKey(entry.place.tags));
+    const scored = { entry, score: ride ? 1 : 0, gap: gapTo(centre, cos, entry.place) };
     if (saved || !city || inCity(city, entry.place.lat, entry.place.lon)) inside.push(scored);
     else outside.push(scored);
   }
-  const byGap = (a: Scored, b: Scored) => a.gap - b.gap;
+  const byGap = (a: Scored, b: Scored) => a.score - b.score || a.gap - b.gap;
   inside.sort(byGap);
   // A village with a handful of places still shows a useful list: the nearest ones around it.
   if (!saved && city && inside.length < 20 && outside.length) {
@@ -368,6 +370,8 @@ const SAID: ReadonlyArray<readonly [RegExp, string]> = [
   [/(?:бозори\s+)?масоле[ҳх]и\s+сохтмон|(?:qurilish|қурилиш|курилиш)\s+(?:bozori?|mollari|бозори?|моллари)|строительн\S*\s+(?:рынок|базар|материал\S*)/i, 'стройматериалы'],
   [/bozori?/i, 'базар'], [/dorixona/i, 'аптека'], [/maktab/i, 'школа'], [/(?:shifoxona|kasalxona)/i, 'больница'],
   [/masjid|масчит/i, 'мечеть'], [/mehmonxona/i, 'гостиница'], [/бонкомат/i, 'банкомат'],
+  // An English kind typed alone; inside a longer query it may be part of a name («Atlas Hotel»).
+  [/^pharmacy$/i, 'аптека'], [/^mosque$/i, 'мечеть'], [/^hospital$/i, 'больница'], [/^hotel$/i, 'гостиница'], [/^school$/i, 'школа'], [/^(?:market|bazaar)$/i, 'базар'], [/^atm$/i, 'банкомат'],
 ];
 
 export function searchPlaces(entries: readonly SearchEntry[], options: SearchOptions): SearchPlace[] {

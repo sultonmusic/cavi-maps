@@ -230,6 +230,11 @@ pointHandler.current=choosePoint;
 useEffect(()=>{if(roads.length&&selected?.id.startsWith('point:')&&!plannerOpen)choosePoint(selected)},[streetIndex]);
 // A folded sheet cannot be scrolled, so it must not stay scrolled past its own search field.
 useEffect(()=>{if(sheet==='peek')sheetNode.current?.querySelector('.cv-sheet-body')?.scrollTo(0,0)},[sheet]);
+// The night filter dims the whole canvas, so the route takes colours that survive it.
+useEffect(()=>{const map=atlas.current?.map;if(!ready||!map)return;
+ const paint=()=>{const dark=document.documentElement.dataset.theme==='dark';for(const [id,day,night] of [['route-active','#12ad50','#00ffff'],['route-remaining','#12ad50','#00ffff'],['route-connector','#12ad50','#00ffff'],['route-outline','#ffffff','#000000']])if(map.getLayer(id))map.setPaintProperty(id,'line-color',dark?night:day)};
+ paint();map.once('idle',paint);const watch=new MutationObserver(paint);watch.observe(document.documentElement,{attributeFilter:['data-theme']});
+ return()=>{watch.disconnect();map.off('idle',paint)}},[ready]);
 function beginRoute(p:Place){setSheet('peek');setDestination(p);setSelected(null);setPlannerOpen(true)}
 useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
  // Any touch on the map itself means the reader wants to see the map.
@@ -527,6 +532,10 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   {browsing&&recents.some(r=>r.k==='p')&&<><div className="cv-sec-h"><h3>Недавнее</h3><button onClick={()=>{setRecents([]);try{localStorage.removeItem(RECENTS_KEY)}catch{}}}>Очистить</button></div>
    <div className="cv-list">{recents.filter((r):r is Extract<Recent,{k:'p'}>=>r.k==='p').slice(0,4).map(r=><button className="cv-row" key={r.id} onClick={()=>open(r.place)}><span className="ic"><Icon name="clock" size={20}/></span><span className="tx"><b>{r.name}</b><small>{placeKind(r.place)}</small></span>{here&&<span className="end">{distanceLabel(metersBetween(here,r.place))}</span>}</button>)}</div></>}
   <div className="cv-sec-h"><h3>{onlySaved?'Избранные места':query.trim()?'Результаты поиска':'Места рядом'}</h3>{onlySaved?<button onClick={()=>setOnlySaved(false)}>Все места</button>:<span>{results.length.toLocaleString('ru-RU')} {plural(results.length,'место','места','мест')}</span>}</div>
+  {(()=>{ // Nothing of the kind close by is said aloud, so a place 60 km off is not taken for the shop next door.
+   if(onlySaved||(!query.trim()&&cat==='all')||!results.length||results[0].tags['atlas:type']==='label'||results[0].tags['atlas:type']==='city')return null;
+   const from=here??{lat:centre[1],lon:centre[0]},nearest=Math.min(...results.slice(0,40).map(p=>metersBetween(from,p)));
+   return nearest>15000?<p className="cv-hint">Поблизости такого на карте нет. Ближайшее — {distanceLabel(nearest)}.</p>:null})()}
   {!places.length&&!error?<p className="cv-hint">Загружаем места…</p>:results.length===0?<div className="cv-empty"><div className="big"><Icon name="search" size={28}/></div><b>{onlySaved&&!query.trim()&&cat==='all'?'В избранном пока пусто':'Ничего не найдено'}</b>{onlySaved&&!query.trim()&&cat==='all'?<p>Откройте место на карте и нажмите «Сохранить».</p>:<p>Проверьте написание: поиск понимает «Рудаки» и «rudaki». Ищите по виду места — «аптека», «заправка», дорогу по номеру — «R-303», точку по координатам — «40.2824, 69.6227».</p>}<div className="cv-btn-row">{cat!=='all'&&<button className="cv-btn soft" onClick={()=>setCat('all')}>Все категории</button>}<button className="cv-btn primary" onClick={()=>{setQuery('');setCat('all');setOnlySaved(false)}}>Показать все места</button></div></div>
   :<div className="cv-list">{results.slice(0,limit).map(p=>{const c=cats.find(c=>c[0]===category(p))!;const CatIcon=c[2];return <button className="cv-row" key={p.id} onClick={()=>open(p)}><span className="ic" style={{color:CHIP_COLORS[c[0]]}}><CatIcon size={20}/></span><span className="tx"><b>{name(p)}</b><small>{placeKind(p)} · {placeAddress(p)}</small></span>{here&&<span className="end">{distanceLabel(metersBetween(here,p))}</span>}</button>})}</div>}
   {results.length>limit&&<button className="cv-btn soft cv-more" onClick={()=>setLimit(limit+60)}>Показать ещё</button>}
