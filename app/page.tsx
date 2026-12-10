@@ -13,7 +13,8 @@ import {createStreetIndex,type Road} from '@/lib/street-index';
 import {roadPlace,districtPlace,districtAt,type District} from '@/lib/map-places';
 import {useRoadRoutes} from '@/lib/use-road-routes';
 import RoutePlanner from '@/components/route-planner';
-import {useLiveMap,type RoadEdit,type Building} from '@/lib/live-store';
+import {useLiveMap,type RoadEdit,type Building,type Review} from '@/lib/live-store';
+import PlaceReviews from '@/components/place-reviews';
 import {createAtlasGL, composeLabels, baseLabels, type AtlasGL, type AtlasLabel, type BuildingData, type SelectionGeometry, type CityShape} from '@/lib/atlas-gl';
 import {isLanes,isOneway} from '@/lib/lanes.mjs';
 import {landmarkPlace,landmarkPlaces} from '@/lib/landmarks.mjs';
@@ -108,7 +109,7 @@ const roads=useMemo(()=>baseRoads.map(road=>{const edit=roadEdits[road.id];retur
 const districts=useMemo(()=>baseDistricts.map(d=>live.state.districts[d.id]?.name?{...d,name:live.state.districts[d.id].name}:d),[baseDistricts,live.state.districts]);
 const businessPlaces=useMemo<Place[]>(()=>live.state.businesses.filter(b=>b.published).map(businessPlace),[live.state.businesses]);
 const visiblePlaces=useMemo<Place[]>(()=>[...places,...businessPlaces],[places,businessPlaces]);
-const [cardView,setCardView]=useState<{id:string;tab:'info'|'near'|'about'}>({id:'',tab:'info'});
+const [cardView,setCardView]=useState<{id:string;tab:'info'|'near'|'reviews'|'about'}>({id:'',tab:'info'});
 const [immersiveId,setImmersiveId]=useState('');
 const cardLock=useRef(false),flatBearing=useRef(0);
 const selectedBusiness=selected?.tags['atlas:business-id']?live.state.businesses.find(b=>b.id===selected.tags['atlas:business-id']&&b.published):undefined;
@@ -444,7 +445,15 @@ const navTab:Tab=tab==='search'&&plannerOpen?'route':tab;
 const peek=navigating?0:plannerOpen?0:tab==='profile'?0:placeOpen?280:tab==='route'||tab==='nav'?132:sheet==='peek'?74:0;
 const phone=selected?(selected.tags.phone||selected.tags['contact:phone']):undefined;
 const siteRaw=selected?(selectedBusiness?.website||selected.tags.website||selected.tags['contact:website']):undefined,website=siteRaw&&/^https?:\/\//i.test(siteRaw)?siteRaw:undefined;
-const placeReviews=selectedBusiness?.reviewsEnabled?live.state.reviews.filter(r=>r.businessId===selectedBusiness.id&&r.status==='approved'):[],rating=placeReviews.length?placeReviews.reduce((sum,r)=>sum+r.rating,0)/placeReviews.length:0;
+// Stars and reviews: for named places, not for a bare point, a street or an organisation that switched reviews off.
+const rateKey=selected&&!/^(point|label):/.test(selected.id)&&!selected.tags['atlas:road-id']&&!(selectedBusiness&&!selectedBusiness.reviewsEnabled)?selected.id.replace(/\//g,'~').slice(0,150):'';
+const commentsId=selectedBusiness?selectedBusiness.id:'place:'+rateKey;
+const [social,setSocial]=useState<{key:string;votes:{uid:string;rating:number}[];reviews:Review[];uid:string}>({key:'',votes:[],reviews:[],uid:''});
+useEffect(()=>{if(!rateKey||!live.ready)return;return live.watchPlace(rateKey,commentsId,data=>setSocial({key:rateKey,...data}))},[rateKey,commentsId,live.ready]);
+const seen=social.key===rateKey?social:{votes:[],reviews:[] as Review[],uid:''};
+// Older reviews of organisations carry their own stars; they count unless the same device has rated since.
+const stars=[...seen.votes.map(v=>v.rating),...seen.reviews.filter(r=>!seen.votes.some(v=>v.uid===r.authorUid)&&!r.businessId.startsWith('place:')).map(r=>r.rating)];
+const rating=stars.length?stars.reduce((sum,n)=>sum+n,0)/stars.length:0,myRating=seen.votes.find(v=>v.uid===seen.uid)?.rating??0;
 const cardTab=selected&&cardView.id===selected.id?cardView.tab:'info';
 const nearby=selected&&cardTab==='near'?places.filter(p=>p.id!==selected.id&&(p.tags.name||p.tags['name:ru'])).map(p=>({p,m:metersBetween(selected,p)})).sort((a,b)=>a.m-b.m).slice(0,8):[];
 function goSearch(){setTab('search');setPlannerOpen(false);setSelected(null);setSheet('half');setTimeout(()=>searchRef.current?.focus(),80)}
@@ -492,7 +501,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  {selected&&(()=>{const pc=cats.find(c=>c[0]===category(selected));const PIcon=pc?pc[2]:null;const hue=pc?CHIP_COLORS[pc[0]]:'#2f6bff';
  const hours=openState(selected.tags.opening_hours),isSaved=saved.includes(selected.id),coords=`${selected.lat.toFixed(6)}, ${selected.lon.toFixed(6)}`,source=selected.tags['atlas:road-id']||(/^(node|way|relation)\//.test(selected.id)?selected.id:'');
  const copyCoords=async()=>{try{await navigator.clipboard.writeText(coords);setNotice('Координаты скопированы')}catch{setNotice(coords)}};
- const tabs=[['info','Обзор'],['near','Рядом'],...(selectedBusiness?[['about','Меню и отзывы']]:[])] as ['info'|'near'|'about',string][];
+ const tabs=[['info','Обзор'],['near','Рядом'],...(rateKey?[['reviews','Отзывы']]:[]),...(selectedBusiness?[['about','Меню']]:[])] as ['info'|'near'|'reviews'|'about',string][];
  const row=(icon:React.ReactNode,title:string,sub:string,href?:string)=>{const inner=<><span className="ci">{icon}</span><span className="tx">{title}<small>{sub}</small></span></>;return href?<a className="cv-line-item" href={href}>{inner}</a>:<div className="cv-line-item">{inner}</div>};
  return <>
  <div className="cv-hero" style={{['--hero' as string]:hue}}>
@@ -504,12 +513,12 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   <div className="cv-hero-tx">
    <button className="cv-iv" aria-pressed={immersive} onClick={()=>view3d(!immersive)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>{immersive?'Назад':'3D-вид'}</button>
    <h2 className="cv-title">{name(selected)}</h2>
-   <div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={15}/>}{placeKind(selected)}</span>{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div>
+   <div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={15}/>}{placeKind(selected)}</span>{here&&rateKey&&<span className="cv-hpill">{distanceLabel(metersBetween(here,selected))}</span>}{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div>
   </div>
  </div>
  <div className="cv-sheet-body">
   <div className="cv-stats">
-   {rating?<div className="cv-stat"><b>{rating.toFixed(1)} <span className="cv-stars" aria-label={`${rating.toFixed(1)} из 5`}>{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span></b><small>{placeReviews.length} {plural(placeReviews.length,'отзыв','отзыва','отзывов')}</small></div>
+   {rateKey?<button className="cv-stat" onClick={()=>setCardView({id:selected.id,tab:'reviews'})}>{rating?<><b>{rating.toFixed(1)} <span className="cv-stars" aria-label={`${rating.toFixed(1)} из 5`}>{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span></b><small>{stars.length} {plural(stars.length,'оценка','оценки','оценок')}</small></>:<><b><span className="cv-stars none">☆☆☆☆☆</span></b><small>Оценить первым</small></>}</button>
    :<div className="cv-stat"><b>{here?distanceLabel(metersBetween(here,selected)):'—'}</b><small>{here?'от вас':'включите геолокацию'}</small></div>}
    <div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):selected.tags.opening_hours||'Не указаны'}</b><small>{hours?hours.note:'Часы работы'}</small></div>
   </div>
@@ -530,7 +539,8 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
    {selected.tags['atlas:naming']==='proposed'&&<p className="cv-hint">Авторское название Cavi Maps. {selected.tags['atlas:type']==='district'?'Границы зоны приблизительные. ':''}Официальное название не подтверждено.</p>}
   </div>}
   {cardTab==='near'&&<div className="cv-block"><b className="cv-block-h">Рядом</b>{nearby.map(({p,m})=>{const c=cats.find(c=>c[0]===category(p))!;const CatIcon=c[2];return <button className="cv-line-item" key={p.id} onClick={()=>open(p)}><span className="ci" style={{color:CHIP_COLORS[c[0]]}}><CatIcon size={18}/></span><span className="tx">{name(p)}<small>{placeKind(p)}</small></span><span className="end">{distanceLabel(m)}</span></button>})}</div>}
-  {cardTab==='about'&&selectedBusiness&&<div className="cv-block"><BusinessDetails key={selectedBusiness.id} business={selectedBusiness} reviews={live.state.reviews} submitReview={live.submitReview}/></div>}
+  {cardTab==='about'&&selectedBusiness&&<div className="cv-block"><BusinessDetails key={selectedBusiness.id} business={{...selectedBusiness,reviewsEnabled:false}} reviews={live.state.reviews} submitReview={live.submitReview}/></div>}
+  {cardTab==='reviews'&&rateKey&&<div className="cv-block"><PlaceReviews key={selected.id} mine={myRating} reviews={seen.reviews} onRate={n=>live.ratePlace(rateKey,n)} onComment={(who,text,n)=>live.commentPlace(commentsId,name(selected),who,text,n)} onSignIn={()=>{setTab('profile');setSheet('peek')}}/></div>}
  </div>
  <div className="cv-place-cta"><button className="cv-cta" onClick={()=>beginRoute(selected)}><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="4.2" width="15.6" height="15.6" rx="3" transform="rotate(45 12 12)" fill="#fff"/><path d="M8.5 15v-3a1.5 1.5 0 0 1 1.5-1.5h5M13.2 8.4l2.4 2.1-2.4 2.1" fill="none" stroke="#1a6fe8" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"/></svg>Маршрут</button></div>
  </>})()}

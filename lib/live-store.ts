@@ -31,7 +31,10 @@ export type CityObject = {
   | { kind: 'square' | 'lawn'; geometry: { type: 'LineString'; coordinates: number[][] } | { type: 'Polygon'; coordinates: number[][][] } }
   | { kind: 'fountain'; geometry: { type: 'Polygon'; coordinates: number[][][] } })
 export type CityKind = CityObject['kind']
-export type Review = { id: string; businessId: string; name: string; rating: number; text: string; status: 'pending' | 'approved' | 'rejected'; createdAt: number; authorUid?: string; updatedAt?: number }
+export type Review = { id: string; businessId: string; name: string; rating: number; text: string; status: 'pending' | 'approved' | 'rejected'; createdAt: number; authorUid?: string; updatedAt?: number; place?: string }
+/** Stars one device gave a place; they count at once, without moderation. */
+export type PlaceVote = { uid: string; rating: number }
+export type PlaceSocial = { votes: PlaceVote[]; reviews: Review[]; uid: string }
 export type ReviewInput = Pick<Review, 'businessId' | 'name' | 'rating' | 'text'>
 export type LiveState = { roads: Record<string, RoadEdit>; districts: Record<string, DistrictEdit>; businesses: Business[]; buildings: Building[]; buildingInfo: Record<string, BuildingInfo>; cityObjects: CityObject[]; reviews: Review[] }
 export type LiveSession = { username: string; admin: boolean; uid?: string } | null
@@ -89,7 +92,9 @@ export function useLiveMap(admin = false) {
       app ??= initializeApp(config.firebase, 'atlas-live')
       const db = getFirestore(app), auth = getAuth(app)
       runtime.current = { config, db, auth }
-      stopAuth = onAuthStateChanged(auth, user => { const revision = ++generation; const current = () => !cancelled && revision === generation; void (async () => {
+      // Rating a place signs in anonymously; that changes nothing about what is read, so the feeds stay as they are.
+      let publicFeed = false
+      stopAuth = onAuthStateChanged(auth, user => { if (publicFeed && (!user || user.isAnonymous)) return; publicFeed = !user || user.isAnonymous; const revision = ++generation; const current = () => !cancelled && revision === generation; void (async () => {
         const token = user && !user.isAnonymous ? await user.getIdTokenResult() : null
         if (!current()) return
         const allowed = !!user && (token?.claims.admin === true || (!!config.adminUid && user.uid === config.adminUid))
@@ -179,6 +184,36 @@ export function useLiveMap(admin = false) {
       await setDoc(ref, { ...clean(input), id: ref.id, status: 'pending', createdAt: serverTimestamp(), authorUid: user.uid })
     } else await api('reviews', 'POST', input)
   }), [perform])
+  /** Live stars and published reviews of one place, for as long as its card is open. */
+  const watchPlace = useCallback((placeKey: string, commentsId: string, listener: (social: PlaceSocial) => void) => {
+    const db = runtime.current?.db, auth = runtime.current?.auth
+    if (!db || !auth) return () => {}
+    let votes: PlaceVote[] = [], reviews: Review[] = []
+    const emit = () => listener({ votes, reviews, uid: auth.currentUser?.uid ?? '' })
+    const stops = [
+      onSnapshot(query(collection(db, 'placeRatings'), where('placeKey', '==', placeKey)), snap => { votes = snap.docs.map(doc => ({ uid: String(doc.data().authorUid), rating: Number(doc.data().rating) })); emit() }, () => {}),
+      onSnapshot(query(collection(db, 'reviews'), where('businessId', '==', commentsId), where('status', '==', 'approved')), snap => { reviews = snap.docs.map(doc => { const data = doc.data(); return { ...data, createdAt: data.createdAt?.toMillis?.() ?? data.createdAt ?? Date.now() } as Review }).sort((a, b) => b.createdAt - a.createdAt); emit() }, () => {}),
+      onAuthStateChanged(auth, emit),
+    ]
+    return () => stops.forEach(stop => stop())
+  }, [])
+  const voter = async () => {
+    const db = runtime.current?.db, auth = runtime.current?.auth
+    if (!db || !auth) throw new Error('Оценки доступны только онлайн')
+    await auth.authStateReady()
+    return { db, uid: (auth.currentUser ?? (await signInAnonymously(auth)).user).uid }
+  }
+  const ratePlace = useCallback(async (placeKey: string, rating: number) => {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error('Выберите оценку от 1 до 5')
+    const { db, uid } = await voter()
+    await setDoc(doc(db, 'placeRatings', `${placeKey}_${uid}`), { placeKey, rating, authorUid: uid, updatedAt: serverTimestamp() })
+  }, [])
+  const commentPlace = useCallback(async (commentsId: string, place: string, name: string, text: string, rating: number) => {
+    validName(name, 100); validName(text, 2000)
+    const { db, uid } = await voter()
+    const ref = doc(collection(db, 'reviews'))
+    await setDoc(ref, { id: ref.id, businessId: commentsId, place: place.replace(/[<>]/g, '').slice(0, 200), name, text, rating, status: 'pending', createdAt: serverTimestamp(), authorUid: uid })
+  }, [])
   const moderateReview = useCallback((id: string, status: Review['status']) => perform(async () => { if (!sessionRef.current?.admin) throw new Error('Войдите в панель администратора'); if (!['pending', 'approved', 'rejected'].includes(status)) throw new Error('Некорректный статус'); if (runtime.current?.db) await updateDoc(doc(runtime.current.db, 'reviews', firebaseId(id)), { status, updatedAt: Date.now() }); else await api('reviews/moderate', 'PUT', { id, status }) }), [perform])
-  return { state, ready, connected, error, session, login, logout, saveRoad, deleteRoad, saveDistrict, saveBusiness, deleteBusiness, saveBuilding, deleteBuilding, saveBuildingInfo, deleteBuildingInfo, saveCityObject, deleteCityObject, submitReview, moderateReview }
+  return { state, ready, connected, error, session, login, logout, saveRoad, deleteRoad, saveDistrict, saveBusiness, deleteBusiness, saveBuilding, deleteBuilding, saveBuildingInfo, deleteBuildingInfo, saveCityObject, deleteCityObject, submitReview, moderateReview, watchPlace, ratePlace, commentPlace }
 }

@@ -472,3 +472,17 @@ button.cv-tile:active{transform:scale(.97)}
  .cv-place.immersive .cv-sheet-body{display:none}
  .cv-place.immersive .cv-hero{flex:1;height:auto;background:linear-gradient(180deg,rgba(17,18,20,0) 70%,rgba(17,18,20,.8) 92%,#111214 100%)}
 }
+.cv-place button.cv-stat{display:block;width:100%;text-align:left;color:#fff;border-radius:22px}
+.cv-stat b .cv-stars.none{color:#6b6e72;font-size:22px;vertical-align:baseline}
+.cv-place .cv-rv-stars{display:flex;gap:6px;margin-top:12px}
+.cv-place .cv-rv-stars button{flex:1;height:48px;font-size:34px;line-height:1;color:#5b5e62}
+.cv-place .cv-rv-stars button.on{color:#fbbc04}
+.cv-place .cv-block textarea{width:100%;margin-top:10px;padding:12px 14px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:#1e1f21;color:#fff;font:inherit;font-size:16px;resize:vertical}
+.cv-place .cv-rv-send{width:100%;height:46px;margin-top:10px;border-radius:23px;background:#2f3a4e!important;color:#d3e3fd!important;font-size:15px;font-weight:500}
+.cv-place .cv-rv-send:disabled{opacity:.5}
+.cv-rv-note{margin:12px 0 0;font-size:14px;color:var(--cv-muted);line-height:1.45}
+.cv-rv{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.09)}
+.cv-rv header{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.cv-rv header span{color:#fbbc04;letter-spacing:1px}
+.cv-rv p{margin:6px 0 4px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.cv-rv small{color:var(--cv-muted);font-size:12px}

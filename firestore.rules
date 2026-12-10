@@ -6,6 +6,14 @@ service cloud.firestore {
     function optionalText(value, maximum) { return value is string && value.size() <= maximum && !value.matches('.*[<>].*'); }
     function location(data) { return data.lat is number && data.lon is number && data.lat >= 35.5 && data.lat <= 42 && data.lon >= 66 && data.lon <= 76.5; }
     function businessVisible(businessId) { let business = get(/databases/$(database)/documents/businesses/$(businessId)); return business.data.published == true && business.data.reviewsEnabled == true; }
+    // Reviews of any map place (not a registered organisation) carry 'place:<place key>' as their businessId.
+    function placeReview(businessId) { return businessId.matches('place:[^/]{1,150}'); }
+    match /placeRatings/{id} {
+      allow read: if true;
+      // One document per place and per signed-in device: its id is fixed by both, so a second vote replaces the first.
+      allow create, update: if request.auth != null && request.resource.data.keys().hasOnly(['placeKey','rating','authorUid','updatedAt']) && nonempty(request.resource.data.placeKey,150) && id == request.resource.data.placeKey + '_' + request.auth.uid && request.resource.data.authorUid == request.auth.uid && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5 && request.resource.data.updatedAt == request.time;
+      allow delete: if admin() || (request.auth != null && resource.data.authorUid == request.auth.uid);
+    }
     match /roadEdits/{id} {
       allow read: if true;
       // 'route/<route id>' documents edit a whole road: ref (number, '' hides it) and name ('' hides it), never asphalt.
@@ -38,8 +46,8 @@ service cloud.firestore {
       allow delete: if admin();
     }
     match /reviews/{id} {
-      allow read: if admin() || (resource.data.status == 'approved' && businessVisible(resource.data.businessId));
-      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['id','businessId','name','rating','text','status','createdAt','authorUid']) && request.resource.data.id == id && request.resource.data.authorUid == request.auth.uid && nonempty(request.resource.data.businessId,150) && businessVisible(request.resource.data.businessId) && nonempty(request.resource.data.name,100) && nonempty(request.resource.data.text,2000) && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5 && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time;
+      allow read: if admin() || (resource.data.status == 'approved' && (placeReview(resource.data.businessId) || businessVisible(resource.data.businessId)));
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['id','businessId','name','rating','text','status','createdAt','authorUid','place']) && (!('place' in request.resource.data) || optionalText(request.resource.data.place,200)) && request.resource.data.id == id && request.resource.data.authorUid == request.auth.uid && nonempty(request.resource.data.businessId,160) && (placeReview(request.resource.data.businessId) || businessVisible(request.resource.data.businessId)) && nonempty(request.resource.data.name,100) && nonempty(request.resource.data.text,2000) && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5 && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time;
       allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) && request.resource.data.status in ['pending','approved','rejected'] && request.resource.data.updatedAt is number;
       allow delete: if admin();
     }
