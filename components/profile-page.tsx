@@ -212,6 +212,12 @@ function CityOptions(){
 }
 
 /** «Аккаунт»: the name (editable), how the person signs in, and signing out. */
+// The phone's WebView often shows no confirm() dialog and answers «no»: the row asks itself, a second tap signs out.
+function SignOutRow({label}:{label:string}){
+ const [asking,setAsking]=useState(false);
+ useEffect(()=>{if(!asking)return;const t=setTimeout(()=>setAsking(false),4000);return()=>clearTimeout(t)},[asking]);
+ return <button type="button" className="cv-row danger" onClick={()=>{if(asking){setAsking(false);void signOutUser()}else setAsking(true)}}><span className="ic"><Icon name="logout" size={18}/></span><span className="tx"><b>{asking?'Нажмите ещё раз, чтобы выйти':label}</b></span></button>;
+}
 function AccountBody({user,onSaved}:{user:User;onSaved():void}){
  const [name,setValue]=useState(user.displayName??'');const [note,setNote]=useState('');
  useEffect(()=>setValue(user.displayName??''),[user.uid,user.displayName]);
@@ -224,7 +230,7 @@ function AccountBody({user,onSaved}:{user:User;onSaved():void}){
   {note&&<p className="cv-hint" role="status">{note}</p>}
   <p className="cv-hint">Один аккаунт для Cavi Maps и Cavi Go. Избранное, история и сохранённые карты хранятся на этом устройстве.</p>
   <div className="cv-group cv-gap12">
-   <button type="button" className="cv-row danger" onClick={()=>{if(window.confirm('Выйти из аккаунта?'))void signOutUser()}}><span className="ic"><Icon name="logout" size={18}/></span><span className="tx"><b>Выйти из аккаунта</b></span></button>
+   <SignOutRow label="Выйти из аккаунта"/>
   </div>
  </>;
 }
@@ -401,7 +407,7 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
     </div>
 
     <div className="cv-group cv-gap12">
-     <button type="button" className="cv-row danger" onClick={()=>{if(window.confirm('Выйти из аккаунта?'))void signOutUser()}}><span className="ic"><Icon name="logout" size={18}/></span><span className="tx"><b>Выйти</b></span></button>
+     <SignOutRow label="Выйти"/>
     </div>
     <Foot/>
    </div>

@@ -98,7 +98,7 @@ function placeKind(p:Place){
 function name(p:Place){return p.tags['name:ru']||p.tags.name||p.tags['name:en']||'Без названия'}
 function address(p:Place){return [p.tags['addr:city'],p.tags['atlas:street']||p.tags['addr:street'],p.tags['addr:housenumber']].filter(Boolean).join(', ')}
 export default function Home(){
-const [shareTo,setShareTo]=useState<{title:string,url:string}|null>(null);
+const [shareTo,setShareTo]=useState<{title:string,url:string,manual?:boolean}|null>(null);
 const [places,setPlaces]=useState<Place[]>([]),[query,setQuery]=useState(''),[cat,setCat]=useState<ChipId>('all'),[pickHome,setPickHome]=useState<HomeSlot|null>(null),[here,setHere]=useState<{lat:number;lon:number}|null>(null),[locating,setLocating]=useState(false),[notice,setNotice]=useState(''),[selected,setSelected]=useState<Place|null>(null),[error,setError]=useState(''),[ready,setReady]=useState(false),[saved,setSaved]=useState<string[]>([]),[onlySaved,setOnlySaved]=useState(false),[limit,setLimit]=useState(60),[destination,setDestination]=useState<Place|null>(null),[plannerOpen,setPlannerOpen]=useState(false),[navigating,setNavigating]=useState(false);
 const live=useLiveMap();
 const [baseRoads,setRoads]=useState<Road[]>([]),[baseDistricts,setDistricts]=useState<District[]>([]),[buildingData,setBuildingData]=useState<BuildingData|null>(null),[modelBuildings,setModelBuildings]=useState<Building[]>([]),[modelCity,setModelCity]=useState<CityShape[]>([]),[shippedLabels,setShippedLabels]=useState<AtlasLabel[]>([]),[viewCity,setViewCity]=useState('Шайдон'),[centre,setCentre]=useState<[number,number]>([70.3597068,40.6601966]);
@@ -371,7 +371,14 @@ async function share(p:Place){const url=new URL(mapPath(p.lat,p.lon,cityAt(p.lat
  try{if(navigator.share){await navigator.share({title:name(p),text:`${name(p)} — Cavi Maps`,url:url.href});return}}catch(e){if((e as Error)?.name==='AbortError')return}
  // Without the phone's own share sheet: Telegram, WhatsApp or the link, as a small sheet of our own.
  setShareTo({title:name(p),url:url.href})}
-async function copyLink(href:string){setShareTo(null);try{await navigator.clipboard.writeText(href);setNotice('Ссылка на место скопирована')}catch{setNotice('Не удалось скопировать ссылку')}}
+async function copyLink(href:string){
+ let done=false;
+ try{await navigator.clipboard.writeText(href);done=true}catch{
+  // Older WebViews: copy through a hidden field.
+  try{const field=document.createElement('textarea');field.value=href;field.style.cssText='position:fixed;opacity:0';document.body.appendChild(field);field.select();done=document.execCommand('copy');field.remove()}catch{}}
+ if(done){setShareTo(null);setNotice('Ссылка на место скопирована')}
+ else setShareTo(prev=>prev&&{...prev,manual:true});
+}
 useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),4000);return()=>clearTimeout(t)},[notice]);
 const hadSelected=useRef(false);
 // Leaving the search tab (the bottom menu on a wide screen) puts the card away.
@@ -566,7 +573,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
 {shareTo&&<div className="cv-share" role="dialog" aria-label="Поделиться местом" onClick={e=>{if(e.target===e.currentTarget)setShareTo(null)}}><div><b>Поделиться</b><span>{shareTo.title}</span>
  <a href={`https://t.me/share/url?url=${encodeURIComponent(shareTo.url)}&text=${encodeURIComponent(shareTo.title)}`} target="_blank" rel="noreferrer" onClick={()=>setShareTo(null)}>Telegram</a>
  <a href={`https://wa.me/?text=${encodeURIComponent(shareTo.title+' '+shareTo.url)}`} target="_blank" rel="noreferrer" onClick={()=>setShareTo(null)}>WhatsApp</a>
- <button onClick={()=>void copyLink(shareTo.url)}>Скопировать ссылку</button><button className="cancel" onClick={()=>setShareTo(null)}>Отмена</button></div></div>}
+ {shareTo.manual?<label className="cv-share-manual">Скопируйте ссылку вручную<input readOnly value={shareTo.url} onFocus={e=>e.currentTarget.select()} autoFocus/></label>:<button onClick={()=>void copyLink(shareTo.url)}>Скопировать ссылку</button>}<button className="cancel" onClick={()=>setShareTo(null)}>Отмена</button></div></div>}
 {notice&&!error&&<div role="status" className="cv-toast"><Icon name="check" size={18}/><span>{notice}</span><button onClick={()=>setNotice('')} aria-label="Закрыть сообщение"><Icon name="x" size={16}/></button></div>}
 {error&&<div role="alert" className="cv-toast err"><span>{error}</span><button onClick={()=>setError('')} aria-label="Закрыть сообщение"><Icon name="x" size={16}/></button></div>}
 

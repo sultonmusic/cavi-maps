@@ -520,4 +520,6 @@ button.cv-tile:active{transform:scale(.97)}
 /* Night map: the same map, turned dark, so it does not glare at night. */
 [data-theme=dark] .maplibregl-canvas{filter:invert(.92) hue-rotate(180deg) saturate(.75) brightness(.95)}
 /* Larger text: the panels grow, the map stays as it is. */
-[data-text=large] :is(.cv-sheet-body,.cv-sheet-head,.cv-place-cta,.cv-cats,.cv-app .route-planner>*,.cv-share>div,.cv-toast,.cv-nav button span){zoom:1.15}
+[data-text=large] :is(.cv-sheet-body,.cv-sheet-head,.cv-place-cta,.cv-cats,.cv-app .route-planner>*,.cv-share>div,.cv-toast){zoom:1.15}
+.cv-share-manual{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--cv-muted)}
+.cv-share-manual input{height:46px;border-radius:12px;padding:0 12px;background:var(--cv-card2);color:var(--cv-text);border:1px solid var(--cv-line);font-size:14px}
