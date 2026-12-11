@@ -92,7 +92,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   lines.current=next;atlas.setRoutes(next);
   // Right padding clears the zoom controls, so point Б never hides under them.
   // The panel's real height is read once it has drawn, so neither А nor Б ends up behind it.
-  const framing=started?0:window.setTimeout(()=>{const box=atlas.map.getCanvas().getBoundingClientRect(),height=box.height||500;
+  const framing=started?0:window.setTimeout(()=>{if(atlas.map.getPitch()>0)atlas.map.jumpTo({pitch:0,bearing:0});const box=atlas.map.getCanvas().getBoundingClientRect(),height=box.height||500;
    const panel=document.querySelector('.route-planner')?.getBoundingClientRect(),narrow=!panel||panel.width>box.width*.7;
    const bottom=narrow?Math.min(height*.68,Math.max(height*.3,panel?box.bottom-panel.top+28:340)):45;
    atlas.fit(toLngLat([...(origin?[[origin.lat,origin.lon] as LatLng]:[]),...route.path,...(destination?[[destination.lat,destination.lon] as LatLng]:[])]),{top:65,bottom,left:narrow?45:panel.right-box.left+30,right:90},17)},180);

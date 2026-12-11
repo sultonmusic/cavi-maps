@@ -1181,7 +1181,11 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   showBearing()
   map.touchZoomRotate.enable({ around: 'center' })
   map.touchPitch.enable()
-  map.on('error', event => { onError?.(event.error?.message || 'Не удалось отрисовать карту') })
+  // The library words its errors in English; a person without internet must read why the map is blank.
+  map.on('error', event => {
+    const text = event.error?.message || ''
+    onError?.(!navigator.onLine || /fetch|network|load/i.test(text) ? 'Нет интернета: эта часть карты не сохранена на телефоне.' : /[а-яё]/i.test(text) ? text : 'Не удалось отрисовать карту')
+  })
   // The paving pattern and the place discs are drawn here rather than shipped in a sprite the offline map would need.
   map.on('styleimagemissing', event => {
     if (addPoiImage(map, event.id)) return

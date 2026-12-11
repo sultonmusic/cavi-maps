@@ -532,3 +532,4 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-app .cv-ambulance svg{color:#fff}
 /* The «Все» badge is ink, which is white at night: its pin turns dark there. */
 [data-theme=dark] .cv-app .cv-chip .dot[style*="--cv-ink"] svg{color:#111}
+[data-theme=light] .cv-place .cv-block textarea{background:#fff;color:#1f1f1f;border-color:rgba(0,0,0,.18)}
