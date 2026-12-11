@@ -22,7 +22,7 @@ export default function PlaceReviews({place,mine,reviews,onRate,onComment,onSign
   {user===null&&<><p className="cv-rv-note">Войдите, чтобы поставить оценку и написать отзыв.</p><button type="button" className="cv-rv-send" onClick={onSignIn}>Войти</button></>}
   {user&&<form onSubmit={send}>
    <div className="cv-rv-stars" role="radiogroup" aria-label="Ваша оценка">{[1,2,3,4,5].map(n=><button type="button" key={n} role="radio" aria-checked={mine===n} aria-label={`${n} из 5`} className={n<=mine?'on':''} onClick={()=>rate(n)}>★</button>)}</div>
-   <textarea value={text} onChange={e=>setText(e.target.value)} maxLength={2000} rows={3} placeholder="Расскажите об этом месте" aria-label="Текст отзыва"/>
+   <textarea onFocus={e=>{const form=e.currentTarget.form;window.setTimeout(()=>form?.scrollIntoView({block:'center',behavior:'smooth'}),300)}} value={text} onChange={e=>setText(e.target.value)} maxLength={2000} rows={3} placeholder="Расскажите об этом месте" aria-label="Текст отзыва"/>
    <button className="cv-rv-send" disabled={busy||!text.trim()}>{busy?'Отправляем…':'Отправить отзыв'}</button>
   </form>}
   {note&&<p className="cv-rv-note" role="status">{note}</p>}

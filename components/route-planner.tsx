@@ -71,8 +71,8 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  // The status line announces a change, then gets out of the way of the road.
  useEffect(()=>{if(!started&&nav!=='arrived')return;setBannerShown(true);const id=setTimeout(()=>setBannerShown(false),3500);return()=>clearTimeout(id)},[status,nav,started]);
  useEffect(()=>{const atlas=atlasRef.current;if(!ready||!atlas)return;const handler=()=>{if(current.current.nav!=='idle')setFollowing(false)};atlas.map.on('dragstart',handler);return()=>{atlas.map.off('dragstart',handler)}},[ready,atlasRef]);
- useEffect(()=>{originMarker.current?.remove();originMarker.current=null;const atlas=atlasRef.current;if(!open||!origin||!ready||!atlas)return;
-  originMarker.current=atlas.marker('<span class="route-pin route-pin-a">А</span>','route-pin-wrap').setLngLat([origin.lon,origin.lat]).addTo(atlas.map)},[origin,open,ready,atlasRef]);
+ useEffect(()=>{originMarker.current?.remove();originMarker.current=null;const atlas=atlasRef.current;if(!open||!origin||started||!ready||!atlas)return;
+  originMarker.current=atlas.marker('<span class="route-pin route-pin-a">А</span>','route-pin-wrap').setLngLat([origin.lon,origin.lat]).addTo(atlas.map)},[origin,open,started,ready,atlasRef]);
  useEffect(()=>{
   const atlas=atlasRef.current;
   if(!open||!ready||!atlas||!route){atlas?.setRoutes(null);lines.current=null;return}
