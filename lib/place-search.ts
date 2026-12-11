@@ -376,7 +376,7 @@ const SAID: ReadonlyArray<readonly [RegExp, string]> = [
   // An emergency asked for by name or number leads to the hospital, whose card calls 103.
   [/^(?:103|скорая(?:\s+помощь)?|скорой\s+помощи|[её]рии\s+таъҷил[ӣи]|tez\s+yordam|тез\s+[ёе]рдам|ambulance)$/i, 'больница'],
   [/^(?:шифохона|беморхонаҳо)$/i, 'больница'], [/^(?:д[уӯ]кон(?:ҳо)?|do['‘’ʻ]?kon(?:lar)?|дўкон)$/i, 'магазин'],
-  [/осорхона/i, 'музей'], [/^маршрутк[аи]$/i, 'остановка'],
+  [/осорхона/i, 'музей'], [/^маршрутк[аи]$/i, 'остановка'], [/^маршрутк[аи]\s*[№#]?\s*(\d+)$/i, 'маршрутки $1'], [/^бо[ғг]$/i, 'парк'],
   [/[ҷч][ое]й?(?:[ҳх]ои)?\s+тамошобоб/i, 'достопримечательность'],
   // An English kind typed alone; inside a longer query it may be part of a name («Atlas Hotel»).
   [/^pharmacy$/i, 'аптека'], [/^mosque$/i, 'мечеть'], [/^hospital$/i, 'больница'], [/^hotel$/i, 'гостиница'], [/^school$/i, 'школа'], [/^(?:market|bazaar)$/i, 'базар'], [/^atm$/i, 'банкомат'],
