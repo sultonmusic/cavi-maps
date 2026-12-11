@@ -17,6 +17,7 @@ import {readPrefs,writePrefs,readVoice,writeVoice,readBuildingDetail,writeBuildi
 import {offlineSupported,offlineStatus,planArea,planGraph,saveUrls,clearSavedMaps,savedAreas,rememberArea,forgetAreas,buildInfo,type OfflineStatus,type SavedArea} from '@/lib/offline-maps';
 import {cityArea,viewArea,formatBytes,type OfflineArea} from '@/lib/offline-areas.mjs';
 import {siteUrl,SITE_ROOT} from '@/lib/site-url';
+import SupportChat from '@/components/support-chat';
 import type {Update} from '@/lib/update';
 import {useBackLayer} from '@/lib/back';
 import {LANGS,readLang,writeLang} from '@/lib/i18n';
@@ -110,7 +111,7 @@ function SwitchRow({icon,title,hint,on,disabled,onToggle}:{icon:string;title:str
   <span className="ic"><Icon name={icon} size={18}/></span><span className="tx"><b>{title}</b><small>{hint}</small></span><i className={'cv-tgl'+(on?' on':'')} aria-hidden="true"/>
  </button>;
 }
-type Sub='login'|'help'|'map'|'navi'|'look'|'lang'|'offline'|'about'|'account';
+type Sub='login'|'help'|'chat'|'map'|'navi'|'look'|'lang'|'offline'|'about'|'account';
 
 /** Sign-in: phone → SMS code → name, or Google. Telegram comes later. On a dark, slowly moving background. */
 function AuthView({online,checking,onBack}:{online:boolean;checking:boolean;onBack():void}){
@@ -178,7 +179,7 @@ function AuthView({online,checking,onBack}:{online:boolean;checking:boolean;onBa
    {!online&&<p className="cv-auth-err">Для входа нужен интернет.</p>}
    {error&&<p className="cv-auth-err" role="alert">{error}</p>}
   </div>}
-  <p className="cv-terms">Продолжая, вы принимаете условия использования и политику конфиденциальности</p>
+  <p className="cv-terms">Продолжая, вы принимаете <a href={siteUrl('/terms.html')} target="_blank" rel="noreferrer">условия использования</a> и <a href={siteUrl('/privacy.html')} target="_blank" rel="noreferrer">политику конфиденциальности</a></p>
  </div>;
 }
 
@@ -363,7 +364,7 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
  useEffect(()=>setSubs([]),[reset]);
  useEffect(()=>{if(loginAsk)setSubs(['login'])},[loginAsk]);
  // Back where the reader was before the page reloaded.
- useEffect(()=>{if(!open)return;try{const to=sessionStorage.getItem('cavi:back-to');if(!to)return;sessionStorage.removeItem('cavi:back-to');if(to==='lang')setSubs(['lang'])}catch{}},[open]);
+ useEffect(()=>{if(!open)return;try{const to=sessionStorage.getItem('cavi:back-to');if(!to)return;sessionStorage.removeItem('cavi:back-to');if(to==='lang')setSubs(['lang']);if(to==='chat')setSubs(['help','chat'])}catch{}},[open]);
  const openSub=(id:Sub)=>setSubs(list=>[...list.filter(x=>x!==id),id]);
  const back=()=>setSubs(list=>list.slice(0,-1));
  const [scrolled,setScrolled]=useState(false);
@@ -399,7 +400,7 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
      {row('lang','globe','c-blue','Язык',<span data-keep="">{LANGS.find(l=>l[0]===readLang())![1]}</span>)}
     </div>
     <div className="cv-group cv-gap12">
-     {row('help','help','c-green','Помощь','Маршрут, GPS, без интернета')}
+     {row('help','help','c-green','Помощь','Чат с оператором, GPS, маршрут')}
      {row('about','info','c-gray','О приложении','Версия, обновления')}
     </div>
     <Foot/>
@@ -414,8 +415,11 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
    {subs.includes('login')&&!me&&<AuthView online={online} checking={user===undefined} onBack={back}/>}
   </section>
 
+  {sub('chat','Чат с оператором',<SupportChat open={open&&subs.includes('chat')} name={me?.displayName||''} contact={me?signInLabel(me):''}/>)}
+
   {sub('help','Помощь',<>
-   <div className="cv-group cv-faq">
+   <div className="cv-group">{row('chat','help','c-blue','Чат с оператором','Вопрос, ошибка на карте, удаление данных')}</div>
+   <div className="cv-group cv-faq cv-gap12">
     <details><summary>Как построить маршрут</summary><p>Найдите место или нажмите на него на карте, затем кнопку «Маршрут». Выберите, как поедете, и нажмите «В путь».</p></details>
     <details><summary>Как включить GPS</summary><p>Включите местоположение на телефоне и разрешите его для Cavi Maps. Под открытым небом точность появляется за несколько секунд.</p></details>
     <details><summary>Как пользоваться без интернета</summary><p>Профиль → «Карта без интернета»: сохраните свой город и «Маршруты без интернета». Делайте это по Wi‑Fi.</p></details>
@@ -485,11 +489,12 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
    <div className="cv-about-logo"><b>CAVI MAPS</b><small>{APP_BYLINE} · версия {APP_VERSION}</small></div>
    <div className="cv-group">
     {!update.available&&<button type="button" className="cv-row" disabled={update.checking} onClick={()=>void update.check()}><span className="ic"><Icon name="refresh" size={18}/></span><span className="tx"><b>Проверить обновление</b><small>{update.checking?'Проверяем…':'Установлена последняя версия'}</small></span></button>}
-    {!standalone&&!embedded&&<button type="button" className="cv-row" onClick={()=>void install()}><span className="ic"><Icon name="phoneApp" size={18}/></span><span className="tx"><b>Установить на телефон</b><small>{APP_NAME} на главном экране, как обычное приложение</small></span></button>}
+    {!standalone&&!embedded&&!('CaviNative' in window)&&<button type="button" className="cv-row" onClick={()=>void install()}><span className="ic"><Icon name="phoneApp" size={18}/></span><span className="tx"><b>Установить на телефон</b><small>{APP_NAME} на главном экране, как обычное приложение</small></span></button>}
     <button type="button" className="cv-row" onClick={()=>void share()}><span className="ic"><Icon name="share" size={18}/></span><span className="tx"><b>Поделиться картой</b><small>Отправить ссылку на {APP_NAME}</small></span></button>
     <a className="cv-row" href={siteUrl('/gps-help.html')} target="_blank" rel="noreferrer"><span className="ic"><Icon name="gps" size={18}/></span><span className="tx"><b>Как включить GPS</b><small>Если навигатор не видит местоположение</small></span><Icon name="chev" size={16} className="chev"/></a>
     <button type="button" className="cv-row" onClick={onAbout}><span className="ic"><Icon name="info" size={18}/></span><span className="tx"><b>О карте и данных</b><small>Источники, лицензии, точность</small></span><Icon name="chev" size={16} className="chev"/></button>
-    <a className="cv-row" href={siteUrl('/street-sources.html')} target="_blank" rel="noreferrer"><span className="ic"><Icon name="sign" size={18}/></span><span className="tx"><b>Названия улиц Шайдона</b><small>Источники и проектные названия</small></span><Icon name="chev" size={16} className="chev"/></a>
+    <a className="cv-row" href={siteUrl('/privacy.html')} target="_blank" rel="noreferrer"><span className="ic"><Icon name="shield" size={18}/></span><span className="tx"><b>Политика конфиденциальности</b></span><Icon name="chev" size={16} className="chev"/></a>
+    <a className="cv-row" href={siteUrl('/terms.html')} target="_blank" rel="noreferrer"><span className="ic"><Icon name="info" size={18}/></span><span className="tx"><b>Условия использования</b></span><Icon name="chev" size={16} className="chev"/></a>
    </div>
    {appNote&&<p className="cv-hint" role="status">{appNote}</p>}
    <Foot/>

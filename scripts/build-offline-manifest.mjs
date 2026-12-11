@@ -13,7 +13,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=process.argv[2]?path.resolve(process.argv[2]):fileURLToPath(new URL('../dist/',import.meta.url));
-const urls=['/','/index.html','/route-worker.js','/route-rules.js','/road-graph.json','/places.json','/atlas-data/index.json','/favicon.svg','/manifest.webmanifest','/icon-192.png','/icon-512.png','/icon-maskable-512.png','/gps-help.html','/streets.json','/districts.json','/shaydon-buildings.json','/shaydon-osm-buildings.json','/cavi-buildings.json','/cavi-city.json','/atlas-houses/index.json','/atlas-roads/index.json','/atlas-things/index.json','/atlas-walks/index.json','/street-sources.html','/atlas-data/LICENSE.txt','/atlas-data/index.json?names=3'];
+const urls=['/','/index.html','/route-worker.js','/route-rules.js','/road-graph.json','/places.json','/atlas-data/index.json','/favicon.svg','/manifest.webmanifest','/icon-192.png','/icon-512.png','/icon-maskable-512.png','/gps-help.html','/privacy.html','/terms.html','/streets.json','/districts.json','/shaydon-buildings.json','/shaydon-osm-buildings.json','/cavi-buildings.json','/cavi-city.json','/atlas-houses/index.json','/atlas-roads/index.json','/atlas-things/index.json','/atlas-walks/index.json','/street-sources.html','/atlas-data/LICENSE.txt','/atlas-data/index.json?names=3'];
 // Saved on install when the build has them. road-routes.json is made by scripts/build-road-routes.py;
 // until then the map loads without road numbers, so a build without it must still install offline.
 const optional=['/cavimaps-wordmark.png','/road-routes.json','/road-project-refs.json','/city-boundaries.json','/admin-roads.json','/cavi-sdk.js'];

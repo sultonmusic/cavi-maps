@@ -51,6 +51,19 @@ service cloud.firestore {
       allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) && request.resource.data.status in ['pending','approved','rejected'] && request.resource.data.updatedAt is number;
       allow delete: if admin();
     }
+    // Chat with the operator: one per anonymous identity, read by its owner and the administrator.
+    match /supportChats/{chat} {
+      function own() { return request.auth != null && request.auth.uid == chat; }
+      allow read: if own() || admin();
+      allow create, update: if own() && request.resource.data.keys().hasOnly(['uid','name','contact','last','lastFrom','updatedAt']) && request.resource.data.uid == chat && nonempty(request.resource.data.name,100) && optionalText(request.resource.data.contact,200) && request.resource.data.last is string && request.resource.data.last.size() <= 200 && request.resource.data.lastFrom == 'user' && request.resource.data.updatedAt == request.time;
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last','lastFrom','updatedAt']) && request.resource.data.last is string && request.resource.data.last.size() <= 200 && request.resource.data.lastFrom == 'operator' && request.resource.data.updatedAt == request.time;
+      allow delete: if admin();
+      match /messages/{message} {
+        allow read: if own() || admin();
+        allow create: if request.resource.data.keys().hasOnly(['from','text','at']) && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000 && request.resource.data.at == request.time && ((own() && request.resource.data.from == 'user') || (admin() && request.resource.data.from == 'operator'));
+        allow delete: if admin();
+      }
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }
