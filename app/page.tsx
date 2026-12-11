@@ -230,6 +230,7 @@ pointHandler.current=choosePoint;
 useEffect(()=>{if(roads.length&&selected?.id.startsWith('point:')&&!plannerOpen)choosePoint(selected)},[streetIndex]);
 // A folded sheet cannot be scrolled, so it must not stay scrolled past its own search field.
 useEffect(()=>{if(sheet==='peek')sheetNode.current?.querySelector('.cv-sheet-body')?.scrollTo(0,0)},[sheet]);
+useEffect(()=>{sheetNode.current?.querySelector('.cv-sheet-body')?.scrollTo(0,0)},[query,cat]);
 // The night filter dims the whole canvas, so the route takes colours that survive it.
 useEffect(()=>{const map=atlas.current?.map;if(!ready||!map)return;
  const paint=()=>{const dark=document.documentElement.dataset.theme==='dark';for(const [id,day,night] of [['route-active','#12ad50','#00ffff'],['route-remaining','#12ad50','#00ffff'],['route-connector','#12ad50','#00ffff'],['route-outline','#ffffff','#000000']])if(map.getLayer(id))map.setPaintProperty(id,'line-color',dark?night:day)};
@@ -307,7 +308,9 @@ const filtered=useMemo<Place[]>(()=>{const options={query,chip:cat,savedOnly:onl
  // A chip left on from before («Еда») does not hide a school typed later: then every kind is searched.
  return !found.length&&query.trim()&&cat!=='all'?searchPlaces(searchIndex,{...options,chip:'all'}):found},[searchIndex,query,cat,viewCity,onlySaved,saved,centre,here]);
 // Streets and places first, then the houses that match the same words.
-const results=useMemo(()=>houseMatches.length?[...filtered,...houseMatches]:filtered,[houseMatches,filtered]);
+const streetOnly=useMemo<Place[]>(()=>{const street=query.trim().replace(/[\s,]+\d+\s*[а-яa-z]?$/i,'');
+ return filtered.length||houseMatches.length||!street||street===query.trim()?[]:searchPlaces(searchIndex,{query:street,chip:'all',savedOnly:null,city:viewCity===COUNTRY_NAME?null:cityByName(viewCity)??null,centre:{lat:centre[1],lon:centre[0]}}).filter(p=>p.tags['atlas:type']==='street')},[searchIndex,query,filtered,houseMatches,viewCity,centre]);
+const results=useMemo(()=>streetOnly.length?streetOnly:houseMatches.length?[...filtered,...houseMatches]:filtered,[streetOnly,houseMatches,filtered]);
 // A category picked on the map opens the whole town, centred on me when I am in it, with its places and without street or road numbers.
 const filteredNow=useRef(filtered);filteredNow.current=filtered;
 const sheetNow=useRef(sheet),hereNow=useRef(here);sheetNow.current=sheet;hereNow.current=here;
@@ -534,6 +537,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   {browsing&&recents.some(r=>r.k==='p')&&<><div className="cv-sec-h"><h3>Недавнее</h3><button onClick={()=>{setRecents([]);try{localStorage.removeItem(RECENTS_KEY)}catch{}}}>Очистить</button></div>
    <div className="cv-list">{recents.filter((r):r is Extract<Recent,{k:'p'}>=>r.k==='p').slice(0,4).map(r=><button className="cv-row" key={r.id} onClick={()=>open(r.place)}><span className="ic"><Icon name="clock" size={20}/></span><span className="tx"><b>{r.name}</b><small>{placeKind(r.place)}</small></span>{here&&<span className="end">{distanceLabel(metersBetween(here,r.place))}</span>}</button>)}</div></>}
   <div className="cv-sec-h"><h3>{onlySaved?'Избранные места':query.trim()?'Результаты поиска':'Места рядом'}</h3>{onlySaved?<button onClick={()=>setOnlySaved(false)}>Все места</button>:<span>{results.length.toLocaleString('ru-RU')} {plural(results.length,'место','места','мест')}</span>}</div>
+  {streetOnly.length>0&&<p className="cv-hint">Дом с таким номером на карте не отмечен — показываем улицу.</p>}
   {(()=>{ // Nothing of the kind close by is said aloud, so a place 60 km off is not taken for the shop next door.
    if(onlySaved||(!query.trim()&&cat==='all')||!results.length||results[0].tags['atlas:type']==='label'||results[0].tags['atlas:type']==='city')return null;
    const from=here??{lat:centre[1],lon:centre[0]},nearest=Math.min(...results.slice(0,40).map(p=>metersBetween(from,p)));

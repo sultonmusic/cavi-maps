@@ -426,7 +426,7 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-menu>div>*{padding:11px 12px;border-radius:10px;font-size:14px;text-align:left;color:#fff!important;text-decoration:none}
 .cv-hero-tx{position:absolute;left:16px;right:16px;bottom:6px;z-index:2}
 .cv-place .cv-iv{height:36px;padding:0 15px 0 12px;border-radius:18px;border:1px solid rgba(255,255,255,.22)!important;background:rgba(48,49,52,.78)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:inline-flex;align-items:center;gap:8px;color:#fff;font-size:14px;font-weight:500}
-.cv-place .cv-hero .cv-title{margin:10px 0 0;font-size:38px;line-height:1.12;font-weight:400;letter-spacing:-.4px;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+.cv-place .cv-hero .cv-title{margin:10px 0 0;font-size:38px;line-height:1.12;font-weight:400;letter-spacing:-.4px;color:#fff;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 2px 12px rgba(0,0,0,.45)}
 .cv-chips-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
 .cv-hpill{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:16px;background:#26272a!important;font-size:14px;color:#fff}
 .cv-place .cv-sheet-body{padding:6px 16px 4px}
