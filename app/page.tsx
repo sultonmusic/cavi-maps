@@ -7,10 +7,11 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Search,MapPin,Coffee,BedDouble,ShoppingBag,HeartPulse,Landmark,Fuel,Bus,GraduationCap,Ticket} from 'lucide-react';
 import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem,SelectGroup,SelectLabel} from '@/components/ui/select';
 import ProfilePage from '@/components/profile-page';
+import MyPlaces from '@/components/my-places';
 import {indexPlaces,searchPlaces,prepareSearch,settlementPlaces,plural,distanceLabel,metersBetween} from '@/lib/place-search';
 import {CHIPS,chipOf,kindLabel,focusZoom,type ChipId} from '@/lib/place-kinds.mjs';
 import {CITIES,REGIONS,COUNTRY,cityByName,nearestCity} from '@/lib/cities.mjs';
-import {readPrefs,rememberPlace,setHomePlace,type HomeSlot} from '@/lib/profile-store';
+import {readPrefs,rememberPlace,setHomePlace,type HomeSlot,homePlace,recentPlaces} from '@/lib/profile-store';
 import {createStreetIndex,type Road} from '@/lib/street-index';
 import {roadPlace,districtPlace,districtAt,type District} from '@/lib/map-places';
 import {useRoadRoutes} from '@/lib/use-road-routes';
@@ -56,7 +57,7 @@ function housePlace(hit:HouseHit):Place{
    // The height the walls are drawn at, stated or not, so the selection can light up the whole house.
    ...(hit.height?{'atlas:drawn-height':String(hit.height)}:{})}};
 }
-type Tab='search'|'route'|'nav'|'profile';
+type Tab='search'|'route'|'places'|'profile';
 // Inside Cavi Go the map is embedded with ?embed=1: only the search card and category chips, over a full-screen map.
 const EMBED=typeof location!=='undefined'&&new URLSearchParams(location.search).get('embed')==='1';
 if(EMBED&&typeof document!=='undefined')document.documentElement.classList.add('embed');
@@ -214,7 +215,7 @@ function choosePoint(p:Place,label?:LabelHit){
  // The name of a town with an outline, or a tap inside the outline from town-wide zoom: the town fits the screen with its border.
  const zoomNow=atlas.current?.map.getZoom()||16;
  if(p.id.startsWith('point:')||label){const named=label&&label.kind!=='road'&&label.kind!=='house'&&cityAreas.current[label.name]?label.name:null,here=!named&&p.id.startsWith('point:')&&!label?cityHere(p.lat,p.lon):null,inside=here&&zoomNow<=townZoom(here)+.35?here:null,city=cityPlace(named||inside||'');
-  if(city&&!pickedHome(city)&&!routePick.current?.(city)){setSheet('peek');setDestination(city);if(tab==='route'||plannerOpen){setSelected(null);setPlannerOpen(true)}else{setPlannerOpen(false);setSelected(city)}
+  if(city&&!pickedHome(city)&&!routePick.current?.(city)){setSheet('peek');setDestination(city);if(tab==='route'||plannerOpen||wantRoute.current){wantRoute.current=false;setTab('route');setSelected(null);setPlannerOpen(true)}else{setPlannerOpen(false);setSelected(city)}
    const box=areaBox(cityAreas.current[city.tags.name] as SelectionGeometry),h=atlas.current?.map.getCanvas().clientHeight||700;
    atlas.current?.map.fitBounds(box,{padding:{top:90,left:24,right:24,bottom:Math.min(300,h*.42)},maxZoom:16,duration:600});return}}
  if(label?.kind==='route'&&label.owner){const route=roadRoutes.place(label.owner,undefined,{lat:p.lat,lon:p.lon});if(route)p=route}
@@ -224,7 +225,7 @@ function choosePoint(p:Place,label?:LabelHit){
  }
  else if(p.id.startsWith('point:')&&!saved.includes(p.id)&&(atlas.current?.map.getZoom()||16)>=12.5){const metersPerPixel=156543*Math.cos(p.lat*Math.PI/180)/2**(atlas.current?.map.getZoom()||16);const hit=streetIndex.nearest(p.lat,p.lon,Math.max(8,Math.min(45,metersPerPixel*18)));if(hit){p=roadPlace(hit.road,{lat:p.lat,lon:p.lon})!}else{const district=districtAt(districts,p.lat,p.lon);if(district)p=districtPlace(district,{lat:p.lat,lon:p.lon})}}if(!pickedHome(p)&&routePick.current?.(p))return;setSheet('peek');setDestination(p);
  // On the route tab, or while a route is being planned, a tap names point B and planning carries on.
- if(tab==='route'||plannerOpen){setSelected(null);setPlannerOpen(true)}else{setPlannerOpen(false);setSelected(p)}
+ if(tab==='route'||plannerOpen||wantRoute.current){wantRoute.current=false;setTab('route');setSelected(null);setPlannerOpen(true)}else{setPlannerOpen(false);setSelected(p)}
  atlas.current?.reveal(p.lat,p.lon,{top:70,bottom:Math.min(260,(atlas.current.map.getCanvas().clientHeight||500)*.45)})}
 pointHandler.current=choosePoint;
 useEffect(()=>{if(roads.length&&selected?.id.startsWith('point:')&&!plannerOpen)choosePoint(selected)},[streetIndex]);
@@ -476,7 +477,12 @@ useEffect(()=>{if(!placeOpen||immersive||window.innerWidth>700)return;
  window.addEventListener('touchend',up);window.addEventListener('touchcancel',up);
  return()=>{rest();window.removeEventListener('touchstart',down);window.removeEventListener('touchmove',move);window.removeEventListener('touchend',up);window.removeEventListener('touchcancel',up)}},[placeOpen,immersive]);
 const browsing=!query.trim()&&cat==='all'&&!onlySaved;
-const NAV_TABS:Tab[]=['search','route','nav','profile'];
+const [profileReset,setProfileReset]=useState(0),[loginAsk,setLoginAsk]=useState(0);
+// A reload after a language change or signing out comes back to «Профиль».
+useEffect(()=>{try{if(sessionStorage.getItem('cavi:back-to'))setTab('profile')}catch{}},[]);
+// A folded search card shows its field, not a scrolled list.
+useEffect(()=>{if(sheet==='peek')document.querySelector('.cv-search .cv-sheet-body')?.scrollTo(0,0)},[sheet]);
+const NAV_TABS:Tab[]=['search','route','places','profile'];
 // «Назад» on the phone steps back through what is open, newest first (lib/back.ts).
 const narrow=typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches;
 // While the search field has the keyboard, the bottom bar is hidden; for a moment on each change nothing animates, so the card does not slide.
@@ -491,7 +497,7 @@ useBackLayer(!!pickHome,()=>setPickHome(null));
 useBackLayer(aboutOpen,()=>setAboutOpen(false));
 const navTab:Tab=tab==='search'&&plannerOpen?'route':tab;
 // The sheet that stands above the bottom menu: its visible height moves the locate button and the chips.
-const peek=navigating?0:plannerOpen?0:tab==='profile'?0:placeOpen?280:tab==='route'||tab==='nav'?132:sheet==='peek'?74:0;
+const peek=navigating?0:plannerOpen?0:tab==='profile'||tab==='places'?0:placeOpen?280:tab==='route'?260:sheet==='peek'?74:0;
 const phone=selected?(selected.tags.phone||selected.tags['contact:phone']):undefined;
 const siteRaw=selected?(selectedBusiness?.website||selected.tags.website||selected.tags['contact:website']):undefined,website=siteRaw&&/^https?:\/\//i.test(siteRaw)?siteRaw:undefined;
 // Stars and reviews: for named places, not for a bare point, a street or an organisation that switched reviews off.
@@ -506,6 +512,8 @@ const stars=[...seen.votes.map(v=>v.rating),...seen.reviews.filter(r=>!seen.vote
 const rating=stars.length?stars.reduce((sum,n)=>sum+n,0)/stars.length:0,myRating=seen.votes.find(v=>v.uid===seen.uid)?.rating??0;
 const cardTab=selected&&cardView.id===selected.id?cardView.tab:'info';
 const nearby=selected&&cardTab==='near'?places.filter(p=>p.id!==selected.id&&(p.tags.name||p.tags['name:ru'])).map(p=>({p,m:metersBetween(selected,p)})).sort((a,b)=>a.m-b.m).slice(0,8):[];
+// «Куда?» on the route tab: the next place picked becomes point B.
+const wantRoute=useRef(false);
 function goSearch(){setTab('search');setPlannerOpen(false);setSelected(null);setSheet('half');setTimeout(()=>searchRef.current?.focus(),80)}
 return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(plannerOpen?" route-planning":"")+(navigating?" is-navigating":"")+(placeOpen?" place-open":"")+(kb?" kb-open":"")+(kbSnap?" kb-snap":"")+(sheet==='full'&&searchTab&&!placeOpen?" sheet-tall":"")} data-tab={navTab} style={{'--sheet-peek':peek+'px'} as React.CSSProperties}>
 <section className="map-wrap" aria-label="Интерактивная карта"><div ref={node} className="map"/><RoutePlanner atlasRef={atlas} ready={ready} places={allPlaces} saved={saved} destination={destination} open={plannerOpen} onClose={()=>setPlannerOpen(false)} onDestinationChange={setDestination} onNavigationChange={setNavigating} pickRef={routePick} findHouses={findHouses}/></section>
@@ -547,7 +555,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   {!places.length&&!error?<p className="cv-hint">Загружаем места…</p>:results.length===0?<div className="cv-empty"><div className="big"><Icon name="search" size={28}/></div><b>{onlySaved&&!query.trim()&&cat==='all'?'В избранном пока пусто':'Ничего не найдено'}</b>{onlySaved&&!query.trim()&&cat==='all'?<p>Откройте место на карте и нажмите «Сохранить».</p>:<p>Проверьте написание: поиск понимает «Рудаки» и «rudaki». Ищите по виду места — «аптека», «заправка», дорогу по номеру — «R-303», точку по координатам — «40.2824, 69.6227».</p>}<div className="cv-btn-row">{cat!=='all'&&<button className="cv-btn soft" onClick={()=>setCat('all')}>Все категории</button>}<button className="cv-btn primary" onClick={()=>{setQuery('');setCat('all');setOnlySaved(false)}}>Показать все места</button></div></div>
   :<div className="cv-list">{results.slice(0,limit).map(p=>{const c=cats.find(c=>c[0]===category(p))!;const CatIcon=c[2];return <button className="cv-row" key={p.id} onClick={()=>open(p)}><span className="ic" style={{color:CHIP_COLORS[c[0]]}}><CatIcon size={20}/></span><span className="tx"><b>{name(p)}</b><small>{placeKind(p)} · {placeAddress(p)}</small></span>{here&&<span className="end">{distanceLabel(metersBetween(here,p))}</span>}</button>})}</div>}
   {results.length>limit&&<button className="cv-btn soft cv-more" onClick={()=>setLimit(limit+60)}>Показать ещё</button>}
-  <div className="cv-foot"><span title={live.error||'Изменения администратора появляются автоматически'}>{live.connected?'● Карта обновляется онлайн':live.ready?'○ Нет связи с обновлениями':'Подключение…'}</span> · <button onClick={()=>setAboutOpen(true)}>О карте</button></div>
+  {live.ready&&!live.connected&&<div className="cv-foot"><span title={live.error||''}>○ Без связи — показаны сохранённые данные</span></div>}
  </div>
 </section>
 
@@ -562,9 +570,8 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  <div className="cv-hero" style={{['--hero' as string]:hue}}>
   <button className="cv-handle" aria-label="Закрыть карточку" onPointerDown={e=>{placeDrag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const from=placeDrag.current;placeDrag.current=null;if(from!==null&&e.clientY-from>50)setSelected(null)}}/>
   <button className="cv-round close" aria-label={immersive?'Вернуться к карточке':'Закрыть'} onClick={()=>{if(immersive)view3d(false);else setSelected(null)}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={immersive?'M6 15l6-6 6 6':'M6 9l6 6 6-6'}/></svg></button>
-  <button className="cv-round share" aria-label="Поделиться местом" onClick={()=>void share(selected)}><Icon name="share" size={18}/></button>
   <details className="cv-menu" key={selected.id}><summary className="cv-round" aria-label="Ещё"><svg width="18" height="4" viewBox="0 0 18 4" aria-hidden="true"><circle cx="2" cy="2" r="1.6" fill="currentColor"/><circle cx="9" cy="2" r="1.6" fill="currentColor"/><circle cx="16" cy="2" r="1.6" fill="currentColor"/></svg></summary>
-   <div onClick={e=>(e.currentTarget.parentElement as HTMLDetailsElement).open=false}><button onClick={()=>void copyCoords()}>Скопировать координаты</button>{source&&<a target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/'+source}>Данные источника ↗</a>}</div></details>
+   <div onClick={e=>(e.currentTarget.parentElement as HTMLDetailsElement).open=false}><button onClick={()=>{setHomePlace('home',selected);setNotice('Адрес «Дом» сохранён')}}>Сделать домом</button><button onClick={()=>{setHomePlace('work',selected);setNotice('Адрес «Работа» сохранён')}}>Сделать работой</button>{source&&<a target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/'+source}>Данные источника ↗</a>}</div></details>
   <div className="cv-hero-tx">
    <button className="cv-iv" aria-pressed={immersive} onClick={()=>view3d(!immersive)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>{immersive?'Назад':'3D-вид'}</button>
    <h2 className="cv-title">{name(selected)}</h2>
@@ -574,43 +581,42 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  <div className="cv-sheet-body">
   <div className="cv-stats">
    {rateKey?<button className="cv-stat" onClick={()=>setCardView({id:selected.id,tab:'reviews'})}>{rating?<><b>{rating.toFixed(1)} <span className="cv-stars" aria-label={`${rating.toFixed(1)} из 5`}>{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span></b><small>{stars.length} {plural(stars.length,'оценка','оценки','оценок')}</small></>:<><b><span className="cv-stars none">☆☆☆☆☆</span></b><small>Оценить первым</small></>}</button>
-   :roadLike&&!here?null:<div className="cv-stat"><b>{here?distanceLabel(metersBetween(here,selected)):'—'}</b><small>{here?'от вас':'включите геолокацию'}</small></div>}
-   {!roadLike&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):(selected.tags.opening_hours?hoursText(selected.tags.opening_hours):'Не указаны')}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
+   :roadLike&&!here?null:here?<div className="cv-stat"><b>{distanceLabel(metersBetween(here,selected))}</b><small>от вас</small></div>:<button type="button" className="cv-stat" onClick={locate}><b>—</b><small>Включить геолокацию</small></button>}
+   {!roadLike&&!selected.id.startsWith('point:')&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):(selected.tags.opening_hours?hoursText(selected.tags.opening_hours):'Не указаны')}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
   </div>
   {category(selected)==='health'&&selected.tags.amenity!=='pharmacy'&&<a className="cv-ambulance" href="tel:103"><Icon name="phone" size={18}/>Вызвать скорую — 103</a>}
   <div className="cv-round-acts">
-   {phone?<a className="cv-ra" href={'tel:'+phone}><span><Icon name="phone"/></span>Позвонить</a>:<button className="cv-ra" onClick={()=>setCardView({id:selected.id,tab:'near'})}><span><Icon name="pin"/></span>Рядом</button>}
+   {phone?<a className="cv-ra" href={'tel:'+phone}><span><Icon name="phone"/></span>Позвонить</a>:null}
    <button className={'cv-ra'+(isSaved?' on':'')} aria-pressed={isSaved} onClick={()=>save(selected)}><span><Icon name="bookmark"/></span>{isSaved?'Сохранено':'Сохранить'}</button>
    <button className="cv-ra" onClick={()=>void share(selected)}><span><Icon name="share"/></span>Поделиться</button>
-   {website?<a className="cv-ra" href={website} target="_blank" rel="noreferrer"><span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fff"/><path d="M2.5 12h19M12 2.5c-3.2 3.4-3.2 15.6 0 19M12 2.5c3.2 3.4 3.2 15.6 0 19" fill="none" stroke="#262626" strokeWidth="1.6"/></svg></span>Сайт</a>:<button className="cv-ra" onClick={()=>void copyCoords()}><span><Icon name="gps"/></span>Координаты</button>}
+   {website?<a className="cv-ra" href={website} target="_blank" rel="noreferrer"><span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fff"/><path d="M2.5 12h19M12 2.5c-3.2 3.4-3.2 15.6 0 19M12 2.5c3.2 3.4 3.2 15.6 0 19" fill="none" stroke="#262626" strokeWidth="1.6"/></svg></span>Сайт</a>:null}
   </div>
   <nav className="cv-tabs" role="tablist">{tabs.map(([id,label])=><button key={id} role="tab" aria-selected={cardTab===id} className={cardTab===id?'on':''} onClick={()=>setCardView({id:selected.id,tab:id})}>{label}</button>)}</nav>
   {cardTab==='info'&&<div className="cv-block">
    <b className="cv-block-h">Информация</b>
    {row(<Icon name="pin" size={18}/>,placeAddress(selected),selected.tags['atlas:type']==='route'?'Страна и длина':'Адрес')}
    {phone&&row(<Icon name="phone" size={18}/>,phone,'Телефон','tel:'+phone)}
-   {row(<Icon name="gps" size={18}/>,coords,'Координаты')}
+   <button type="button" className="cv-line-item" onClick={()=>void copyCoords()}><span className="ci"><Icon name="gps" size={18}/></span><span className="tx">{coords}<small>Координаты · нажмите, чтобы скопировать</small></span></button>
    {selected.tags['atlas:ref-status']==='project'&&<span className="cv-tag a">{selected.tags.ref}: проектный номер Cavi Maps — не официальный</span>}
    {selected.tags['atlas:ref-status']==='old'&&<span className="cv-tag a">{selected.tags.ref}: обозначение Cavi Maps для прежнего номера {selected.tags['atlas:old-ref']} — не официальное</span>}
    {selected.tags['atlas:naming']==='proposed'&&<p className="cv-hint">Авторское название Cavi Maps. {selected.tags['atlas:type']==='district'?'Границы зоны приблизительные. ':''}Официальное название не подтверждено.</p>}
   </div>}
   {cardTab==='near'&&<div className="cv-block"><b className="cv-block-h">Рядом</b>{nearby.map(({p,m})=>{const c=cats.find(c=>c[0]===category(p))!;const CatIcon=c[2];return <button className="cv-line-item" key={p.id} onClick={()=>open(p)}><span className="ci" style={{color:CHIP_COLORS[c[0]]}}><CatIcon size={18}/></span><span className="tx">{name(p)}<small>{placeKind(p)}</small></span><span className="end">{distanceLabel(m)}</span></button>})}</div>}
   {cardTab==='about'&&selectedBusiness&&<div className="cv-block"><BusinessDetails key={selectedBusiness.id} business={{...selectedBusiness,reviewsEnabled:false}} reviews={live.state.reviews} submitReview={live.submitReview}/></div>}
-  {cardTab==='reviews'&&rateKey&&<div className="cv-block"><PlaceReviews key={selected.id} place={rateKey} mine={myRating} reviews={seen.reviews} onRate={n=>live.ratePlace(rateKey,n)} onComment={(who,text,n)=>live.commentPlace(commentsId,name(selected),who,text,n)} onSignIn={()=>{setTab('profile');setSheet('peek')}}/></div>}
+  {cardTab==='reviews'&&rateKey&&<div className="cv-block"><PlaceReviews key={selected.id} place={rateKey} mine={myRating} reviews={seen.reviews} onRate={n=>live.ratePlace(rateKey,n)} onComment={(who,text,n)=>live.commentPlace(commentsId,name(selected),who,text,n)} onSignIn={()=>{setTab('profile');setSheet('peek');setLoginAsk(n=>n+1)}}/></div>}
  </div>
  <div className="cv-place-cta"><button className="cv-cta" onClick={()=>beginRoute(selected)}><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="4.2" width="15.6" height="15.6" rx="3" transform="rotate(45 12 12)" fill="#fff"/><path d="M8.5 15v-3a1.5 1.5 0 0 1 1.5-1.5h5M13.2 8.4l2.4 2.1-2.4 2.1" fill="none" stroke="#1a6fe8" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"/></svg>Маршрут</button></div>
  </>})()}
 </section>
 
-{/* «Проезд» and «Навигатор» before a route exists. */}
-<section className={'cv-sheet cv-small'+(tab==='route'&&!plannerOpen?'':' gone')} aria-label="Проезд"><div className="cv-sheet-body"><div className="cv-empty row">
- <div className="big"><Icon name="route" size={20}/></div><div className="nt"><h2 className="cv-title">Проезд</h2><p>{destination?'Точка Б выбрана — постройте маршрут.':'Выберите точку Б: нажмите место на карте или найдите его в поиске.'}</p></div>
- <div className="cv-btn-row">{destination?<button className="cv-btn primary" onClick={()=>setPlannerOpen(true)}><Icon name="route" size={18}/>Маршрут до «{name(destination)}»</button>:<button className="cv-btn primary" onClick={goSearch}><Icon name="search" size={18}/>Найти место</button>}</div>
-</div></div></section>
-<section className={'cv-sheet cv-small'+(tab==='nav'&&!navigating?'':' gone')} aria-label="Навигатор"><div className="cv-sheet-body"><div className="cv-empty row">
- <div className="big"><Icon name="navi" size={20}/></div><div className="nt"><h2 className="cv-title">Навигатор</h2><p>{destination?'Постройте маршрут в разделе «Проезд», затем нажмите «В путь».':'Выберите точку Б и постройте маршрут.'}</p></div>
- <div className="cv-btn-row"><button className="cv-btn primary" onClick={()=>{setTab('route');setSheet('peek');if(destination)setPlannerOpen(true)}}><Icon name="route" size={18}/>Построить маршрут</button><button className="cv-btn soft" aria-busy={locating} onClick={locate}><Icon name="locate" size={18}/>Я здесь</button></div>
-</div></div></section>
+{/* «Маршрут» before there is a route: where to, home, work and the last places. */}
+<section className={'cv-sheet cv-small'+(tab==='route'&&!plannerOpen?'':' gone')} aria-label="Маршрут"><div className="cv-sheet-body">
+ <h2 className="cv-title">Маршрут</h2>
+ <button type="button" className="cv-where" onClick={()=>{wantRoute.current=true;goSearch()}}><Icon name="search" size={18}/>Куда?</button>
+ <div className="cv-btn-row">{(['home','work'] as const).map(slot=>{const p=tab==='route'?homePlace(slot):null;return <button type="button" className="cv-btn soft" key={slot} onClick={()=>{if(p){beginRoute(p);return}setPickHome(slot);setTab('search');setSheet('peek')}}><Icon name={slot} size={18}/>{slot==='home'?'Дом':'Работа'}</button>})}</div>
+ {destination&&<button type="button" className="cv-btn primary cv-w" onClick={()=>setPlannerOpen(true)}><Icon name="route" size={18}/>Маршрут до «{name(destination)}»</button>}
+ {tab==='route'&&recentPlaces().slice(0,2).map(p=><button type="button" className="cv-row" key={p.id} onClick={()=>beginRoute(p)}><span className="ic"><Icon name="clock" size={18}/></span><span className="tx"><b>{name(p)}</b></span></button>)}
+</div></section>
 
 {pickHome&&<div className="cv-banner" role="status"><span>Адрес «{pickHome==='home'?'Дом':'Работа'}»: нажмите на карту или найдите место в поиске.</span><button onClick={()=>setPickHome(null)}>Отмена</button></div>}
 {shareTo&&<div className="cv-share" role="dialog" aria-label="Поделиться местом" onClick={e=>{if(e.target===e.currentTarget)setShareTo(null)}}><div><b>Поделиться</b><span>{shareTo.title}</span>
@@ -624,20 +630,20 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
 <span className="cv-nav-pill" style={{transform:`translateX(${NAV_TABS.indexOf(navTab)*100}%)`}}/>
 <button className={'cv-tab'+(navTab==='search'?' on':'')} aria-current={navTab==='search'?'page':undefined} onPointerDown={()=>{cardAtDown.current=!!selected}} onClick={()=>{
  // Embedded: the first tap shows the bare search card, a second tap in a row opens the keyboard.
+ wantRoute.current=false;
  const hadCard=cardAtDown.current||Date.now()-cardClosedAt.current<1200;cardAtDown.current=false;
  if(EMBED&&tab==='search'&&!plannerOpen&&!selected&&!hadCard&&sheet==='peek'){setSheet('half');searchRef.current?.focus();return}
  setTab('search');setPlannerOpen(false);setSelected(null);if(EMBED){searchRef.current?.blur();setSheet('peek')}else setSheet(tab==='search'&&!selected&&!plannerOpen?(sheet==='peek'?'half':'peek'):'peek')}}><span className="tic"><Icon name="search" size={21}/></span>Поиск</button>
-<button className={'cv-tab'+(navTab==='route'?' on':'')} aria-current={navTab==='route'?'page':undefined} onClick={()=>{setTab('route');setSheet('peek');if(destination)setPlannerOpen(true)}}><span className="tic"><Icon name="route" size={21}/></span>Проезд</button>
-<button className={'cv-tab'+(navTab==='nav'?' on':'')} aria-current={navTab==='nav'?'page':undefined} onClick={()=>{setTab('nav');setSheet('peek')}}><span className="tic"><Icon name="navi" size={21}/></span>Навигатор</button>
-<button className={'cv-tab'+(navTab==='profile'?' on':'')} aria-current={navTab==='profile'?'page':undefined} onClick={()=>{setTab('profile');setSheet('peek')}}><span className="tic"><Icon name="user" size={21}/>{update.available&&<i className="cv-dot" aria-label="Есть обновление"/>}</span>Профиль</button>
+<button className={'cv-tab'+(navTab==='route'?' on':'')} aria-current={navTab==='route'?'page':undefined} onClick={()=>{setTab('route');setSheet('peek');if(destination)setPlannerOpen(true)}}><span className="tic"><Icon name="route" size={21}/></span>Маршрут</button>
+<button className={'cv-tab'+(navTab==='places'?' on':'')} aria-current={navTab==='places'?'page':undefined} onClick={()=>{wantRoute.current=false;setPlannerOpen(false);setSelected(null);setTab('places');setSheet('peek')}}><span className="tic"><Icon name="bookmark" size={21}/></span>Мои места</button>
+<button className={'cv-tab'+(navTab==='profile'?' on':'')} aria-current={navTab==='profile'?'page':undefined} onClick={()=>{if(tab==='profile')setProfileReset(n=>n+1);wantRoute.current=false;setTab('profile');setSheet('peek')}}><span className="tic"><Icon name="user" size={21}/>{update.available&&<i className="cv-dot" aria-label="Есть обновление"/>}</span>Профиль</button>
 </nav>
-<ProfilePage update={update} embedded={EMBED} open={tab==='profile'} onClose={()=>setTab('search')} saved={saved} placeById={id=>placeById.get(id)}
+<MyPlaces open={tab==='places'} saved={saved} placeById={id=>placeById.get(id)}
  onOpenPlace={p=>{setTab('search');setPlannerOpen(false);open(p)}} onRoute={p=>{setTab('route');beginRoute(p)}} onToggleSaved={save}
- onShowFavourites={()=>{setOnlySaved(true);setQuery('');setCat('all');setTab('search');setSheet('half')}}
- onShowHistory={()=>{setOnlySaved(false);setQuery('');setCat('all');setTab('search');setSheet('half')}}
- onPickHome={slot=>{setPickHome(slot);setSelected(null);setPlannerOpen(false);setTab('search');setSheet('peek')}}
- viewCity={viewCity} mapCentre={centre} onAbout={()=>{setTab('search');setAboutOpen(true)}} live={live}/>
-<Sheet open={aboutOpen} onOpenChange={setAboutOpen}><SheetContent className="detail cv-about"><SheetHeader><SheetTitle className="detail-title">О Cavi Maps</SheetTitle><SheetDescription>Карта Таджикистана · by Hamrivo</SheetDescription></SheetHeader><div className="detail-body"><p><b>Cavi Maps</b> — карта Таджикистана от Capline Group: объёмные дома, поиск мест, улиц и дорог, маршруты и навигатор. Карта работает и без интернета.</p><p>Изображение карты рисуется в браузере из векторных данных: карту можно поворачивать двумя пальцами и наклонять, дома показаны объёмом. Карта, поиск и маршруты используют собственную копию данных. Изменения администратора поступают в реальном времени через Firebase.</p><p>Названия существующих улиц взяты из открытых данных. Проектные названия Cavi Maps и приблизительные зоны микрорайонов отмечены в карточках; они не являются официальным реестром.</p><a href={siteUrl('/street-sources.html')} target="_blank" rel="noreferrer">Источники названий Шайдона ↗</a><p>Контуры зданий Шайдона — <a href="https://github.com/microsoft/GlobalMLBuildingFootprints" target="_blank" rel="noreferrer">Microsoft Global ML Building Footprints</a>, лицензия ODbL. По остальной стране дома взяты из OpenStreetMap, а где там зданий нет — из того же набора Microsoft (выпуск 3 февраля 2026 года). Это машинное распознавание по спутниковым снимкам, а не официальный кадастр: часть домов в наборе отсутствует. Высота съёмкой не измерена: дом показан условной высотой 4 м, если OpenStreetMap не указывает его высоту или этажность, а в Шайдоне — пока этажность не указал администратор. Асфальт и полосы улиц по стране тоже взяты из OpenStreetMap: асфальтом показана улица с твёрдым покрытием в данных, а магистраль без указанного покрытия считается асфальтированной; полосы — из тегов lanes, иначе по одной в каждую сторону. Администратор может изменить любую улицу. Остановки, светофоры, деревья, скамейки, фонтаны, памятники и флагштоки по стране поставлены по данным OpenStreetMap; их объёмные модели упрощённые и повёрнуты к ближайшей улице. Пешеходные дорожки, тротуары, тропы и полевые дороги вблизи тоже нарисованы в масштабе по OpenStreetMap; газоны показаны там, где они отмечены в данных, а недостающие администратор может нарисовать сам. Дорожки, площади, газоны и флагштоки рисует администратор Cavi Maps по наблюдениям на месте; это не официальная схема благоустройства. Номера домов присвоены Cavi Maps по ближайшей улице и официальным адресом не являются.</p><p>Срез данных: 6 сентября 2026 года, дома по стране — 12 сентября 2026 года. 8 002 места, 6 440 домов Шайдона, 4 730 из них с нумерацией по улицам; 133 дома добавлены из выпуска Microsoft от 3 февраля 2026 года. Покрытие и точность зависят от исходных данных.</p><p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. Данные распространяются по лицензии ODbL. Выгрузка: <a href="https://download.geofabrik.de/asia/tajikistan.html" target="_blank" rel="noreferrer">Geofabrik</a>.</p><p>Отрисовка: <a href="https://maplibre.org/" target="_blank" rel="noreferrer">MapLibre GL JS</a>, лицензия BSD-3-Clause. Участки карты собираются в браузере из локальных данных Cavi Maps.</p><a href={siteUrl('/atlas-data/LICENSE.txt')} target="_blank" rel="noreferrer">Лицензия данных ↗</a><a href={siteUrl('/admin')}>Панель администратора ↗</a><p>Маршрут приблизительный: учитывает направления дорог, но не пробки и ограничения поворотов. Пешком, на велосипеде и самокате маршрут идёт по тротуарам, дорожкам и улицам, где это разрешено; для автобуса номера линий и расписание пока недоступны, для такси стоимость не рассчитывается. Голосовые подсказки произносит сам телефон. Избранное хранится в текущем браузере.</p><p className="coords">Cavi Maps {APP_VERSION} · by Capline Group</p></div></SheetContent></Sheet></main>
+ onPickHome={slot=>{setPickHome(slot);setSelected(null);setPlannerOpen(false);setTab('search');setSheet('peek')}}/>
+<ProfilePage update={update} embedded={EMBED} open={tab==='profile'} onClose={()=>setTab('search')} reset={profileReset} loginAsk={loginAsk}
+ viewCity={viewCity} mapCentre={centre} onAbout={()=>setAboutOpen(true)} live={live}/>
+<Sheet open={aboutOpen} onOpenChange={setAboutOpen}><SheetContent className="detail cv-about"><SheetHeader><SheetTitle className="detail-title">О Cavi Maps</SheetTitle><SheetDescription>Карта Таджикистана · by Hamrivo</SheetDescription></SheetHeader><div className="detail-body"><p><b>Cavi Maps</b> — карта Таджикистана от Capline Group: объёмные дома, поиск мест, улиц и дорог, маршруты и навигатор. Карта работает и без интернета.</p><p>Изображение карты рисуется в браузере из векторных данных: карту можно поворачивать двумя пальцами и наклонять, дома показаны объёмом. Карта, поиск и маршруты используют собственную копию данных. Изменения администратора поступают в реальном времени через Firebase.</p><p>Названия существующих улиц взяты из открытых данных. Проектные названия Cavi Maps и приблизительные зоны микрорайонов отмечены в карточках; они не являются официальным реестром.</p><a href={siteUrl('/street-sources.html')} target="_blank" rel="noreferrer">Источники названий Шайдона ↗</a><p>Контуры зданий Шайдона — <a href="https://github.com/microsoft/GlobalMLBuildingFootprints" target="_blank" rel="noreferrer">Microsoft Global ML Building Footprints</a>, лицензия ODbL. По остальной стране дома взяты из OpenStreetMap, а где там зданий нет — из того же набора Microsoft (выпуск 3 февраля 2026 года). Это машинное распознавание по спутниковым снимкам, а не официальный кадастр: часть домов в наборе отсутствует. Высота съёмкой не измерена: дом показан условной высотой 4 м, если OpenStreetMap не указывает его высоту или этажность, а в Шайдоне — пока этажность не указал администратор. Асфальт и полосы улиц по стране тоже взяты из OpenStreetMap: асфальтом показана улица с твёрдым покрытием в данных, а магистраль без указанного покрытия считается асфальтированной; полосы — из тегов lanes, иначе по одной в каждую сторону. Администратор может изменить любую улицу. Остановки, светофоры, деревья, скамейки, фонтаны, памятники и флагштоки по стране поставлены по данным OpenStreetMap; их объёмные модели упрощённые и повёрнуты к ближайшей улице. Пешеходные дорожки, тротуары, тропы и полевые дороги вблизи тоже нарисованы в масштабе по OpenStreetMap; газоны показаны там, где они отмечены в данных, а недостающие администратор может нарисовать сам. Дорожки, площади, газоны и флагштоки рисует администратор Cavi Maps по наблюдениям на месте; это не официальная схема благоустройства. Номера домов присвоены Cavi Maps по ближайшей улице и официальным адресом не являются.</p><p>Срез данных: 6 сентября 2026 года, дома по стране — 12 сентября 2026 года. 8 002 места, 6 440 домов Шайдона, 4 730 из них с нумерацией по улицам; 133 дома добавлены из выпуска Microsoft от 3 февраля 2026 года. Покрытие и точность зависят от исходных данных.</p><p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. Данные распространяются по лицензии ODbL. Выгрузка: <a href="https://download.geofabrik.de/asia/tajikistan.html" target="_blank" rel="noreferrer">Geofabrik</a>.</p><p>Отрисовка: <a href="https://maplibre.org/" target="_blank" rel="noreferrer">MapLibre GL JS</a>, лицензия BSD-3-Clause. Участки карты собираются в браузере из локальных данных Cavi Maps.</p><a href={siteUrl('/atlas-data/LICENSE.txt')} target="_blank" rel="noreferrer">Лицензия данных ↗</a><p>Маршрут приблизительный: учитывает направления дорог, но не пробки и ограничения поворотов. Пешком, на велосипеде и самокате маршрут идёт по тротуарам, дорожкам и улицам, где это разрешено; для автобуса номера линий и расписание пока недоступны, для такси стоимость не рассчитывается. Голосовые подсказки произносит сам телефон. Избранное хранится в текущем браузере.</p><p className="coords">Cavi Maps {APP_VERSION} · by Capline Group</p></div></SheetContent></Sheet></main>
 }
 
 

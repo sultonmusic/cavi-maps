@@ -128,7 +128,8 @@ export function writeBuildingDetail(on: boolean) {
 /** The travel mode new routes start with; a car unless the reader chose another. */
 export function readMode(): Mode {
   const value = readRaw(PROFILE_KEYS.mode);
-  return isMode(value) ? value : 'car';
+  // Bus and taxi are no longer offered: there are no lines or fares to show for them.
+  return isMode(value) && value !== 'bus' && value !== 'taxi' ? value : 'car';
 }
 export function writeMode(mode: Mode) {
   if (isMode(mode)) writeRaw(PROFILE_KEYS.mode, mode);

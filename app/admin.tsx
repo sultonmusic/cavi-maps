@@ -144,7 +144,7 @@ const laneWord = (count: number) => count === 1 ? 'полоса' : count < 5 ? '
 export default function Admin() {
   const publicURL = publicMapURL(typeof location==='undefined'?'':location.hostname);
   const live = useLiveMap(true);
-  const [username,setUsername] = useState('CaplineGroup-map');
+  const [username,setUsername] = useState('');
   const [password,setPassword] = useState('');
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState('');

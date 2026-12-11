@@ -27,13 +27,13 @@ export type LiveState={connected:boolean;ready:boolean;error?:string|null};
 type Props={
  /** A newer version of the site, and the way to install it. */
  update:Update;
- /** Inside the Android app: no «install» row and no admin link. */
+ /** Inside the Android app: no «install» row. */
  embedded?:boolean;
  open:boolean;onClose():void;
- /** Ids of the favourites, oldest first (the page's atlas-saved). */
- saved:string[];placeById(id:string):SearchPlace|undefined;
- onOpenPlace(p:SearchPlace):void;onRoute(p:SearchPlace):void;onToggleSaved(p:SearchPlace):void;
- onShowFavourites():void;onShowHistory():void;onPickHome(slot:HomeSlot):void;
+ /** Grows when the «Профиль» tab is tapped again: back to the first page. */
+ reset:number;
+ /** Grows when something asks for the sign-in page. */
+ loginAsk:number;
  viewCity:string;mapCentre:[lon:number,lat:number];
  onAbout():void;
  live:LiveState;
@@ -72,8 +72,8 @@ function isStandalone(){
 }
 type InstallPrompt=Event&{prompt():Promise<void>;userChoice?:Promise<{outcome:string}>};
 
-function placeTitle(p:SearchPlace){return p.tags['name:ru']||p.tags.name||p.tags['name:en']||'Точка на карте'}
-function placeKind(p:SearchPlace){
+export function placeTitle(p:SearchPlace){return p.tags['name:ru']||p.tags.name||p.tags['name:en']||'Точка на карте'}
+export function placeKind(p:SearchPlace){
  const t=p.tags,type=t['atlas:type'];
  if(type==='label')return PLACE_KIND_LABELS[t['atlas:place']]||'Место';
  if(type==='street')return 'Улица';
@@ -91,7 +91,7 @@ function placeTown(p:SearchPlace){
  const city=p.tags['addr:city'];
  return city&&!city.startsWith('Таджикистан')?city:'';
 }
-function placeAddress(p:SearchPlace){
+export function placeAddress(p:SearchPlace){
  const t=p.tags;
  const street=[t['addr:street']||t['atlas:street'],t['addr:housenumber']||t['atlas:house']].filter(Boolean).join(', ');
  return [street,placeTown(p)].filter(Boolean).join(' · ');
@@ -110,16 +110,15 @@ function SwitchRow({icon,title,hint,on,disabled,onToggle}:{icon:string;title:str
   <span className="ic"><Icon name={icon} size={18}/></span><span className="tx"><b>{title}</b><small>{hint}</small></span><i className={'cv-tgl'+(on?' on':'')} aria-hidden="true"/>
  </button>;
 }
-type Sub='settings'|'map'|'navi'|'look'|'lang'|'offline'|'about'|'account';
+type Sub='login'|'help'|'map'|'navi'|'look'|'lang'|'offline'|'about'|'account';
 
 /** Sign-in: phone → SMS code → name, or Google. Telegram comes later. On a dark, slowly moving background. */
-function AuthView({online,checking,onSettings}:{online:boolean;checking:boolean;onSettings():void}){
+function AuthView({online,checking,onBack}:{online:boolean;checking:boolean;onBack():void}){
  const [step,setStep]=useState<'phone'|'code'>('phone');
  const [phone,setPhone]=useState('');
  const [digits,setDigits]=useState<string[]>(Array(6).fill(''));
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
- const [note,setNote]=useState('');
  const [left,setLeft]=useState(0);
  const confirmation=useRef<ConfirmationResult|null>(null);
  const boxes=useRef<(HTMLInputElement|null)[]>([]);
@@ -153,7 +152,7 @@ function AuthView({online,checking,onSettings}:{online:boolean;checking:boolean;
 
  return <div className="cv-auth">
   <div className="cv-aurora" aria-hidden="true"><i/><i/><i/></div>
-  <div className="cv-auth-bar"><button type="button" className="cv-round" aria-label="Настройки" onClick={onSettings}><Icon name="gear" size={18}/></button></div>
+  <div className="cv-auth-bar"><button type="button" className="cv-round" aria-label="Назад" onClick={onBack}><Icon name="back" size={18}/></button></div>
   <div className="cv-auth-top"><div className="cv-auth-logo">CAVI MAPS</div><div className="cv-auth-sub">{APP_BYLINE}</div></div>
   {!checking&&<div className="cv-auth-card">
    {step==='phone'?<div className="cv-step" key="phone">
@@ -164,7 +163,6 @@ function AuthView({online,checking,onSettings}:{online:boolean;checking:boolean;
     <div className="cv-or"><span>или</span></div>
     <div className="cv-alt">
      <button type="button" className="cv-btn soft" disabled={busy||!online} onClick={()=>void google()}><b className="g">G</b>Google</button>
-     <button type="button" className="cv-btn soft" disabled={busy||!online} onClick={()=>setNote('Вход через Telegram появится скоро. Пока войдите по номеру или через Google.')}><Icon name="tg" size={19} style={{color:'#229ED9'}}/>Telegram</button>
     </div>
    </div>:<div className="cv-step" key="code">
     <BackLayer close={()=>{setStep('phone');setError('')}}/>
@@ -179,7 +177,6 @@ function AuthView({online,checking,onSettings}:{online:boolean;checking:boolean;
    </div>}
    {!online&&<p className="cv-auth-err">Для входа нужен интернет.</p>}
    {error&&<p className="cv-auth-err" role="alert">{error}</p>}
-   {note&&!error&&<p className="cv-auth-note" role="status">{note}</p>}
   </div>}
   <p className="cv-terms">Продолжая, вы принимаете условия использования и политику конфиденциальности</p>
  </div>;
@@ -215,7 +212,7 @@ function CityOptions(){
 /** «Аккаунт»: the name (editable), how the person signs in, and signing out. */
 // The phone's WebView often shows no confirm() dialog and answers «no»: the row asks itself, a second tap signs out.
 // One stray tap on the cross must not lose a saved address: it asks first.
-function RemoveAddress({title,onRemove}:{title:string;onRemove():void}){
+export function RemoveAddress({title,onRemove}:{title:string;onRemove():void}){
  const [asking,setAsking]=useState(false);
  useEffect(()=>{if(!asking)return;const t=setTimeout(()=>setAsking(false),4000);return()=>clearTimeout(t)},[asking]);
  return <button type="button" aria-label={`Удалить адрес «${title}»`} onClick={()=>{if(asking)onRemove();setAsking(!asking)}}>{asking?'Удалить?':<Icon name="x" size={14}/>}</button>;
@@ -223,7 +220,7 @@ function RemoveAddress({title,onRemove}:{title:string;onRemove():void}){
 function SignOutRow({label,uid}:{label:string;uid?:string}){
  const [asking,setAsking]=useState(false);
  useEffect(()=>{if(!asking)return;const t=setTimeout(()=>setAsking(false),4000);return()=>clearTimeout(t)},[asking]);
- return <button type="button" className="cv-row danger" onClick={()=>{if(!asking){setAsking(true);return}setAsking(false);void signOutUser().then(()=>{if(uid){putAside(uid);location.reload()}})}}><span className="ic"><Icon name="logout" size={18}/></span><span className="tx"><b>{asking?'Нажмите ещё раз, чтобы выйти':label}</b></span></button>;
+ return <button type="button" className="cv-row danger" onClick={()=>{if(!asking){setAsking(true);return}setAsking(false);void signOutUser().then(()=>{if(uid){putAside(uid);try{sessionStorage.setItem('cavi:back-to','profile')}catch{}location.reload()}})}}><span className="ic"><Icon name="logout" size={18}/></span><span className="tx"><b>{asking?'Нажмите ещё раз, чтобы выйти':label}</b></span></button>;
 }
 function AccountBody({user,onSaved}:{user:User;onSaved():void}){
  const [name,setValue]=useState(user.displayName??'');const [note,setNote]=useState('');
@@ -244,7 +241,7 @@ function AccountBody({user,onSaved}:{user:User;onSaved():void}){
 
 type Job={id:string;name:string;done:number;total:number};
 
-export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,onRoute,onToggleSaved,onShowFavourites,onShowHistory,onPickHome,viewCity,mapCentre,onAbout,live,update,embedded}:Props){
+export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCentre,onAbout,live,update,embedded}:Props){
  const snap=useProfile(open),online=useOnline();
  const [supported]=useState(offlineSupported);
  const [status,setStatus]=useState<OfflineStatus|null>(null);
@@ -349,12 +346,6 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
   try{await navigator.clipboard.writeText(url);setAppNote('Ссылка скопирована')}catch{setAppNote(`Ссылка: ${url}`)}
  }
 
- /** A stored place with the map's current name for it (a renamed street, an edited business). It keeps
-     the point the reader chose: «Дом» picked by a tap on a street is that spot, not the street's middle.
-     A business moves with the administrator's edits, as the page's own refresh does. */
- const fresh=(p:SearchPlace):SearchPlace=>{const now=placeById(p.id);if(!now)return p;return p.id.startsWith('business:')?now:{...p,tags:now.tags}};
- const favourites=saved.slice().reverse().map(id=>placeById(id)).filter((p):p is SearchPlace=>!!p).slice(0,5);
- const recent=snap.places.slice(0,5),routes=snap.routes.slice(0,3);
  const pct=job&&job.total?Math.round(job.done/job.total*100):0;
  const busy=!!job;
 
@@ -369,52 +360,47 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
  // Settings open as pages sliding in from the right, one over the other; «Назад» closes the top one.
  const [subs,setSubs]=useState<Sub[]>([]);
  useEffect(()=>{if(!open)setSubs([])},[open]);
+ useEffect(()=>setSubs([]),[reset]);
+ useEffect(()=>{if(loginAsk)setSubs(['login'])},[loginAsk]);
+ // Back where the reader was before the page reloaded.
+ useEffect(()=>{if(!open)return;try{const to=sessionStorage.getItem('cavi:back-to');if(!to)return;sessionStorage.removeItem('cavi:back-to');if(to==='lang')setSubs(['lang'])}catch{}},[open]);
  const openSub=(id:Sub)=>setSubs(list=>[...list.filter(x=>x!==id),id]);
  const back=()=>setSubs(list=>list.slice(0,-1));
  const [scrolled,setScrolled]=useState(false);
 
- function tile(slot:HomeSlot,icon:string,title:string,p:StoredPlace|null){
-  if(!p)return <button type="button" className="cv-tile" onClick={()=>onPickHome(slot)}><span className="pt-ic"><Icon name={icon} size={18}/></span><b>{title}</b><small className="blue">Указать</small></button>;
-  return <div className="cv-tile">
-   <button type="button" className="cv-tile-main" onClick={()=>onOpenPlace(fresh(p))}><span className="pt-ic"><Icon name={icon} size={18}/></span><b>{title}</b><small>{placeTitle(p)}</small></button>
-   <span className="cv-tile-acts"><button type="button" onClick={()=>onRoute(fresh(p))}>Маршрут</button><RemoveAddress title={title} onRemove={()=>setHomePlace(slot,null)}/></span>
-  </div>;
- }
  const head=(title:string)=><div className="cv-pf-head"><button type="button" className="cv-round" aria-label="Назад" onClick={back}><Icon name="back" size={18}/></button><h2>{title}</h2><span style={{width:38}}/></div>;
  const sub=(id:Sub,title:string,body:ReactNode)=><section className={'cv-page cv-sub'+(subs.includes(id)?' on':'')} style={{zIndex:42+Math.max(0,subs.indexOf(id))}} aria-hidden={!subs.includes(id)} aria-label={title}>{head(title)}<div className="cv-page-in">{body}</div></section>;
 
  const {user,refresh}=useUser();
  const me=user??null;
+ // Signing in closes the sign-in page.
+ useEffect(()=>{if(me)setSubs(list=>list.filter(x=>x!=='login'))},[me?.uid]);
+ const row=(id:Sub,icon:string,colour:string,title:string,hint:ReactNode)=><button type="button" className="cv-row" onClick={()=>openSub(id)}><span className={'ic '+colour}><Icon name={icon} size={18}/></span><span className="tx"><b>{title}</b><small>{hint}</small></span><Icon name="chev" size={16} className="chev"/></button>;
  return <>
-  <section className={'cv-page'+(open?' on':'')+(me&&me.displayName?'':' cv-page-auth')} aria-hidden={!open} aria-label="Профиль" onScroll={e=>setScrolled(e.currentTarget.scrollTop>4)}>
-   {!me?<AuthView online={online} checking={user===undefined} onSettings={()=>openSub('settings')}/>
-   :!me.displayName?<NameStep onDone={refresh}/>
-   :<>
-   <div className={'cv-pf-head'+(scrolled?' sh':'')}><h1>Профиль</h1><button type="button" className="cv-round" aria-label="Настройки" onClick={()=>openSub('settings')}><Icon name="gear" size={18}/></button></div>
+  <section className={'cv-page'+(open?' on':'')+(me&&!me.displayName?' cv-page-auth':'')} aria-hidden={!open} aria-label="Профиль" onScroll={e=>setScrolled(e.currentTarget.scrollTop>4)}>
+   {me&&!me.displayName?<NameStep onDone={refresh}/>:<>
+   <div className={'cv-pf-head'+(scrolled?' sh':'')}><h1>Профиль</h1></div>
    <div className="cv-page-in">
     {update.available&&<div className="cv-update" role="status"><b>Доступна новая версия</b><span>Скачайте обновление: карта сразу перезапустится в новой версии.</span><button type="button" className="cv-btn primary" disabled={update.installing} onClick={()=>void update.install()}><Icon name="download" size={18}/>{update.installing?'Скачиваем…':'Скачать обновление'}</button></div>}
     {update.failed&&<p className="cv-hint" role="alert">{update.failed}</p>}
-    <div className="cv-me">
-     {me.photoURL?<img className="cv-me-ava" src={me.photoURL} alt="" referrerPolicy="no-referrer"/>:<div className="cv-me-ava">{(me.displayName||'?').trim()[0].toUpperCase()}</div>}
-     <div className="cv-me-tx"><b>{me.displayName}</b><small>{signInLabel(me)}</small></div>
-     <button type="button" className="cv-me-edit" aria-label="Изменить" onClick={()=>openSub('account')}><Icon name="edit" size={17}/></button>
-    </div>
+    {me?<button type="button" className="cv-me cv-me-btn" onClick={()=>openSub('account')}>
+     {me.photoURL?<img className="cv-me-ava" src={me.photoURL} alt="" referrerPolicy="no-referrer"/>:<span className="cv-me-ava">{(me.displayName||'?').trim()[0].toUpperCase()}</span>}
+     <span className="cv-me-tx"><b>{me.displayName}</b><small>{signInLabel(me)}</small></span>
+     <Icon name="chev" size={16} className="chev"/>
+    </button>
+    :<div className="cv-group">{row('login','user','c-blue','Войти',user===undefined?'Проверяем…':'Имя, оценки и отзывы')}</div>}
 
-    <div className="cv-tiles cv-tiles-me">
-     {tile('home','home','Дом',snap.home)}
-     {tile('work','work','Работа',snap.work)}
-     <button type="button" className="cv-tile" onClick={onShowFavourites}><span className="pt-ic"><Icon name="bookmark" size={18}/></span><b>Избранное</b><small>{saved.length} {plural(saved.length,'место','места','мест')}</small></button>
-     <button type="button" className="cv-tile" onClick={onShowHistory}><span className="pt-ic"><Icon name="clock" size={18}/></span><b>История</b><small>{snap.places.length+snap.routes.length} {plural(snap.places.length+snap.routes.length,'место','места','мест')}</small></button>
+    <div className="cv-group cv-gap12">{row('offline','download','c-amber','Карта без интернета',`${usageText} на устройстве`)}</div>
+    <div className="cv-group-h">Настройки</div>
+    <div className="cv-group">
+     {row('map','map2','c-blue','Карта','Город, 3D, здания')}
+     {row('navi','navi','c-green','Навигация','Голос, транспорт')}
+     {row('look','palette','c-violet','Внешний вид',THEME_LABELS[theme])}
+     {row('lang','globe','c-blue','Язык',<span data-keep="">{LANGS.find(l=>l[0]===readLang())![1]}</span>)}
     </div>
-
     <div className="cv-group cv-gap12">
-     <button type="button" className="cv-row" onClick={()=>openSub('offline')}><span className="ic c-blue"><Icon name="download" size={18}/></span><span className="tx"><b>Офлайн-карты</b><small>{usageText} на устройстве</small></span><Icon name="chev" size={16} className="chev"/></button>
-     <button type="button" className="cv-row" onClick={()=>openSub('settings')}><span className="ic c-gray"><Icon name="gear" size={18}/></span><span className="tx"><b>Настройки</b></span><Icon name="chev" size={16} className="chev"/></button>
-     <button type="button" className="cv-row" onClick={()=>openSub('about')}><span className="ic c-green"><Icon name="help" size={18}/></span><span className="tx"><b>Помощь и поддержка</b></span><Icon name="chev" size={16} className="chev"/></button>
-    </div>
-
-    <div className="cv-group cv-gap12">
-     <SignOutRow label="Выйти" uid={user?.uid}/>
+     {row('help','help','c-green','Помощь','Маршрут, GPS, без интернета')}
+     {row('about','info','c-gray','О приложении','Версия, обновления')}
     </div>
     <Foot/>
    </div>
@@ -424,17 +410,16 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
   {subs.map(id=><BackLayer key={id} close={back}/>)}
   {sub('account','Аккаунт',me?<AccountBody user={me} onSaved={refresh}/>:null)}
 
-  {sub('settings','Настройки',<>
-   <div className="cv-group">
-    <button type="button" className="cv-row" onClick={()=>openSub('map')}><span className="ic c-blue"><Icon name="map2" size={18}/></span><span className="tx"><b>Карта</b><small>Город, 3D, здания</small></span><Icon name="chev" size={16} className="chev"/></button>
-    <button type="button" className="cv-row" onClick={()=>openSub('navi')}><span className="ic c-green"><Icon name="navi" size={18}/></span><span className="tx"><b>Навигация</b><small>Голос, транспорт</small></span><Icon name="chev" size={16} className="chev"/></button>
-    <button type="button" className="cv-row" onClick={()=>openSub('look')}><span className="ic c-violet"><Icon name="palette" size={18}/></span><span className="tx"><b>Внешний вид</b><small>{THEME_LABELS[theme]}</small></span><Icon name="chev" size={16} className="chev"/></button>
-    <button type="button" className="cv-row" onClick={()=>openSub('lang')}><span className="ic c-blue"><Icon name="globe" size={18}/></span><span className="tx"><b>Язык</b><small data-keep="">{LANGS.find(l=>l[0]===readLang())![1]}</small></span><Icon name="chev" size={16} className="chev"/></button>
-    <button type="button" className="cv-row" onClick={()=>openSub('offline')}><span className="ic c-amber"><Icon name="download" size={18}/></span><span className="tx"><b>Карта без интернета</b><small>{usageText}</small></span><Icon name="chev" size={16} className="chev"/></button>
-   </div>
-   <div className="cv-group cv-gap">
-    {me&&<button type="button" className="cv-row" onClick={()=>openSub('account')}><span className="ic"><Icon name="user" size={18}/></span><span className="tx"><b>Аккаунт</b><small>Имя, телефон, выход</small></span><Icon name="chev" size={16} className="chev"/></button>}
-    <button type="button" className="cv-row" onClick={()=>openSub('about')}><span className="ic"><Icon name="info" size={18}/></span><span className="tx"><b>О приложении</b><small>Версия, GPS, обновления</small></span><Icon name="chev" size={16} className="chev"/></button>
+  <section className={'cv-page cv-sub cv-page-auth'+(subs.includes('login')?' on':'')} style={{zIndex:42}} aria-hidden={!subs.includes('login')} aria-label="Вход">
+   {subs.includes('login')&&!me&&<AuthView online={online} checking={user===undefined} onBack={back}/>}
+  </section>
+
+  {sub('help','Помощь',<>
+   <div className="cv-group cv-faq">
+    <details><summary>Как построить маршрут</summary><p>Найдите место или нажмите на него на карте, затем кнопку «Маршрут». Выберите, как поедете, и нажмите «В путь».</p></details>
+    <details><summary>Как включить GPS</summary><p>Включите местоположение на телефоне и разрешите его для Cavi Maps. Под открытым небом точность появляется за несколько секунд.</p></details>
+    <details><summary>Как пользоваться без интернета</summary><p>Профиль → «Карта без интернета»: сохраните свой город и «Маршруты без интернета». Делайте это по Wi‑Fi.</p></details>
+    <details><summary>Как сохранить место</summary><p>Откройте карточку места и нажмите «Сохранить». Список — во вкладке «Мои места».</p></details>
    </div>
   </>)}
 
@@ -455,7 +440,7 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
    <div className="cv-group"><SwitchRow icon="vol" title="Голосовые подсказки" hint="Навигатор проговаривает повороты" on={snap.voice} onToggle={writeVoice}/></div>
    <div className="cv-group-h" id="profile-mode-label">Способ передвижения по умолчанию</div>
    <div className="cv-group"><div className="cv-tmodes" role="group" aria-labelledby="profile-mode-label">
-    {MODES.map(m=>{const ModeIcon=MODE_ICONS[m];return <button type="button" key={m} className={snap.mode===m?'on':''} aria-pressed={snap.mode===m} onClick={()=>writeMode(m)}><ModeIcon size={16} aria-hidden="true"/>{MODE_LABELS[m]}</button>})}
+    {MODES.filter(m=>m!=='bus'&&m!=='taxi').map(m=>{const ModeIcon=MODE_ICONS[m];return <button type="button" key={m} className={snap.mode===m?'on':''} aria-pressed={snap.mode===m} onClick={()=>writeMode(m)}><ModeIcon size={16} aria-hidden="true"/>{MODE_LABELS[m]}</button>})}
    </div></div>
   </>)}
 
@@ -471,7 +456,7 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
 
   {sub('lang','Язык',<>
    <div className="cv-group" role="radiogroup" aria-label="Язык интерфейса">
-    {LANGS.map(([id,label])=><button type="button" key={id} role="radio" aria-checked={readLang()===id} className="cv-row" onClick={()=>writeLang(id)}><span className="tx"><b data-keep="">{label}</b></span>{readLang()===id&&<Icon name="check" size={18}/>}</button>)}
+    {LANGS.map(([id,label])=><button type="button" key={id} role="radio" aria-checked={readLang()===id} className="cv-row" onClick={()=>{if(id!==readLang()){try{sessionStorage.setItem('cavi:back-to','lang')}catch{}}writeLang(id)}}><span className="tx"><b data-keep="">{label}</b></span>{readLang()===id&&<Icon name="check" size={18}/>}</button>)}
    </div>
    <p className="cv-hint">Названия на карте остаются как в данных.</p>
   </>)}
@@ -486,12 +471,12 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
    <div className="cv-group">
     <div className="cv-row"><span className="ic"><Icon name="download" size={18}/></span><span className="tx"><b>Участок карты</b><small>{planHint}</small></span>
      <span className="cv-sel"><select aria-label="Участок карты" value={areaKey} disabled={busy} onChange={e=>setChoice(e.target.value)}><option value="view">Видимая часть</option><CityOptions/></select><Icon name="chev" size={14}/></span>
-     <button type="button" className="cv-dl" aria-label="Сохранить участок" disabled={busy||!online||!areaFor(areaKey)} onClick={()=>{const area=areaFor(areaKey);if(area)void saveArea(area)}}><Icon name="download" size={16}/></button></div>
+     <button type="button" className="cv-pill" aria-label="Сохранить участок" disabled={busy||!online||!areaFor(areaKey)} onClick={()=>{const area=areaFor(areaKey);if(area)void saveArea(area)}}>Скачать</button></div>
     {job&&<div className="cv-row cv-job"><div className="cv-bar"><i style={{width:pct+'%'}}/></div><span className="tx"><small aria-live="polite">{job.total?`Сохраняем «${job.name}»: ${job.done} из ${job.total}…`:`Готовим «${job.name}»…`}</small></span><button type="button" className="cv-pill" onClick={()=>abort.current?.abort()}>Остановить</button></div>}
     <div className="cv-row"><span className="ic"><Icon name="route" size={18}/></span><span className="tx"><b>Маршруты без интернета</b><small>Дорожная сеть всей страны{graphPlan?.bytes!=null?` · ≈ ${formatBytes(graphPlan.bytes)}`:''}</small></span>
      {status?.graphSaved?<span className="cv-tag g"><Icon name="check" size={12}/>Готово</span>:<button type="button" className="cv-pill" disabled={busy||!online} onClick={()=>void saveGraph()}>Сохранить</button>}</div>
    </div>
-   <p className="cv-hint" aria-live="polite">{!online?'Сейчас нет интернета: новые участки сохранить не получится.':offlineNote||'Карта вдоль построенного маршрута сохраняется автоматически.'}</p>
+   <p className={'cv-hint'+(/^(Не удалось|Часть)/.test(offlineNote)?' cv-bad':'')} aria-live="polite">{!online?'Сейчас нет интернета: новые участки сохранить не получится.':offlineNote||'Карта вдоль построенного маршрута сохраняется автоматически.'}</p>
    {snap.areas.length>0&&<><div className="cv-group-h">Сохранённые участки</div><div className="cv-group">{snap.areas.map(a=>{const area=areaOf(a);return <div className="cv-row" key={a.id}><span className="ic"><Icon name="map2" size={18}/></span><span className="tx"><b>{a.name}</b><small>{a.bytes!==null?formatBytes(a.bytes):`${a.files} ${plural(a.files,'файл','файла','файлов')}`} · {new Date(a.at).toLocaleDateString('ru-RU')}</small></span>{area&&<button type="button" className="cv-pill soft" disabled={busy||!online} onClick={()=>void saveArea(area)} aria-label={`Обновить «${a.name}»`}>Обновить</button>}</div>})}</div></>}
    {(status?.mapFiles||snap.areas.length)?<div className="cv-group cv-gap"><button type="button" className="cv-row danger" disabled={busy} onClick={()=>void clearMaps()}><span className="ic"><Icon name="trash" size={18}/></span><span className="tx"><b>Удалить сохранённые карты</b></span></button></div>:null}
   </>)}
@@ -506,7 +491,6 @@ export default function ProfilePage({open,onClose,saved,placeById,onOpenPlace,on
     <button type="button" className="cv-row" onClick={onAbout}><span className="ic"><Icon name="info" size={18}/></span><span className="tx"><b>О карте и данных</b><small>Источники, лицензии, точность</small></span><Icon name="chev" size={16} className="chev"/></button>
     <a className="cv-row" href={siteUrl('/street-sources.html')} target="_blank" rel="noreferrer"><span className="ic"><Icon name="sign" size={18}/></span><span className="tx"><b>Названия улиц Шайдона</b><small>Источники и проектные названия</small></span><Icon name="chev" size={16} className="chev"/></a>
    </div>
-   {!embedded&&<div className="cv-group cv-gap12"><a className="cv-row" href={siteUrl('/admin')}><span className="ic c-violet"><Icon name="shield" size={18}/></span><span className="tx"><b>Панель администратора</b><small>Управление картой (нужен вход)</small></span><Icon name="chev" size={16} className="chev"/></a></div>}
    {appNote&&<p className="cv-hint" role="status">{appNote}</p>}
    <Foot/>
   </>)}
