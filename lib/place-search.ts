@@ -373,6 +373,9 @@ const SAID: ReadonlyArray<readonly [RegExp, string]> = [
   [/(?:бозори\s+)?масоле[ҳх]и\s+сохтмон|(?:qurilish|қурилиш|курилиш)\s+(?:bozori?|mollari|бозори?|моллари)|строительн\S*\s+(?:рынок|базар|материал\S*)/i, 'стройматериалы'],
   [/\bbozori?\b/i, 'базар'], [/\bdori[xh]ona(?:lar)?\b/i, 'аптека'], [/\bmaktab\b/i, 'школа'], [/\b(?:shifo[xh]ona|kasal[xh]ona)\b/i, 'больница'],
   [/\bmasjid\b|масчит/i, 'мечеть'], [/\bmehmon[xh]ona\b/i, 'гостиница'], [/бонкомат/i, 'банкомат'],
+  // An emergency asked for by name or number leads to the hospital, whose card calls 103.
+  [/^(?:103|скорая(?:\s+помощь)?|скорой\s+помощи|[её]рии\s+таъҷил[ӣи]|tez\s+yordam|тез\s+[ёе]рдам|ambulance)$/i, 'больница'],
+  [/^(?:шифохона|беморхонаҳо)$/i, 'больница'], [/^(?:д[уӯ]кон(?:ҳо)?|do['‘’ʻ]?kon(?:lar)?|дўкон)$/i, 'магазин'],
   [/осорхона/i, 'музей'], [/^маршрутк[аи]$/i, 'остановка'],
   [/[ҷч][ое]й?(?:[ҳх]ои)?\s+тамошобоб/i, 'достопримечательность'],
   // An English kind typed alone; inside a longer query it may be part of a name («Atlas Hotel»).

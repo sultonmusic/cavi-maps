@@ -528,3 +528,7 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-app .route-planner .mode-chips{flex-wrap:wrap;overflow:visible}
 [data-text=large] .cv-nav button{font-size:14px}
 [data-text=large] .cv-app .route-planner .mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cv-app .cv-ambulance{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;padding:12px;border-radius:999px;background:#e11d48;color:#fff;font-weight:800;text-decoration:none}
+.cv-app .cv-ambulance svg{color:#fff}
+/* The «Все» badge is ink, which is white at night: its pin turns dark there. */
+[data-theme=dark] .cv-app .cv-chip .dot[style*="--cv-ink"] svg{color:#111}

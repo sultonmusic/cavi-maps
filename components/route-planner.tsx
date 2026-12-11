@@ -168,8 +168,11 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  function follow(here:[number,number],heading:number|null,duration:number){
   const atlas=atlasRef.current;if(!atlas)return;
   const height=atlas.map.getCanvas().clientHeight||600;
+  // The arrow sits low, but in the part of the map the bottom panel leaves free.
+  const dock=document.querySelector('.navigation-dock')?.getBoundingClientRect(),box=atlas.map.getCanvas().getBoundingClientRect();
+  const free=dock&&dock.width>box.width*.7?Math.max(height*.4,dock.top-box.top):height;
   atlas.map.easeTo({center:here,bearing:heading??atlas.map.getBearing(),pitch:70,
-   zoom:Math.min(19,Math.max(16.5,atlas.map.getZoom())),offset:[0,height*0.2],duration,easing:t=>t});
+   zoom:Math.min(19,Math.max(16.5,atlas.map.getZoom())),offset:[0,free*0.7-height/2],duration,easing:t=>t});
  }
  /** One position update from the GPS. */
  function applyFix(fresh:Fix){

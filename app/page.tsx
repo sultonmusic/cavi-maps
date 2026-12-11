@@ -323,10 +323,10 @@ useEffect(()=>{const instance=atlas.current,map=instance?.map;if(!instance||!map
  const h=map.getCanvas().clientHeight||700,bottom=sheetNow.current==='peek'?200:Math.round(h*.5),padding={top:70,bottom,left:24,right:24};
  // The town as the profile opens it, or wider when a place of the category lies beyond: all of them on screen, me in the middle.
  const fit=area?townZoom(viewCity):0;let zoom=fit>=8?fit:(town?.zoom??16)-1.6;
- const near=[...pts].sort((a,b)=>Math.hypot(a.lon-centre[0],a.lat-centre[1])-Math.hypot(b.lon-centre[0],b.lat-centre[1])).slice(0,8);
+ const near=[...pts].sort((a,b)=>Math.hypot(a.lon-centre[0],a.lat-centre[1])-Math.hypot(b.lon-centre[0],b.lat-centre[1])).slice(0,3);
  if(near.length){const dx=Math.max(...near.map(p=>Math.abs(p.lon-centre[0]))),dy=Math.max(...near.map(p=>Math.abs(p.lat-centre[1])));
   if(dx>0||dy>0){const cam=map.cameraForBounds([[centre[0]-dx,centre[1]-dy],[centre[0]+dx,centre[1]+dy]],{padding:{top:padding.top+30,bottom:padding.bottom+30,left:40,right:40}});if(cam?.zoom!=null)zoom=Math.max(zoom-2,Math.min(zoom,cam.zoom))}}
- map.easeTo({center:centre,zoom,bearing:0,pitch:0,duration:600})},[cat,viewCity]);
+ map.easeTo({center:centre,zoom,bearing:0,pitch:0,offset:[0,(padding.top-padding.bottom)/2],duration:600})},[cat,viewCity]);
 useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
  const settle=()=>{const centre=instance.map.getCenter();
   setCentre(current=>current[0]===centre.lng&&current[1]===centre.lat?current:[centre.lng,centre.lat]);
@@ -571,6 +571,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
    :roadLike&&!here?null:<div className="cv-stat"><b>{here?distanceLabel(metersBetween(here,selected)):'—'}</b><small>{here?'от вас':'включите геолокацию'}</small></div>}
    {!roadLike&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):(selected.tags.opening_hours?hoursText(selected.tags.opening_hours):'Не указаны')}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
   </div>
+  {category(selected)==='health'&&selected.tags.amenity!=='pharmacy'&&<a className="cv-ambulance" href="tel:103"><Icon name="phone" size={18}/>Вызвать скорую — 103</a>}
   <div className="cv-round-acts">
    {phone?<a className="cv-ra" href={'tel:'+phone}><span><Icon name="phone"/></span>Позвонить</a>:<button className="cv-ra" onClick={()=>setCardView({id:selected.id,tab:'near'})}><span><Icon name="pin"/></span>Рядом</button>}
    <button className={'cv-ra'+(isSaved?' on':'')} aria-pressed={isSaved} onClick={()=>save(selected)}><span><Icon name="bookmark"/></span>{isSaved?'Сохранено':'Сохранить'}</button>
