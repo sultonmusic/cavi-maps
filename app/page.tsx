@@ -83,7 +83,7 @@ function openState(hours?:string):{open:boolean;note:string}|null{
  const from=+m[3]*60+ +m[4],to=+m[5]*60+ +m[6],now=d.getHours()*60+d.getMinutes(),open=to>from?now>=from&&now<to:now>=from||now<to;
  return{open,note:open?`Закроется в ${m[5]}:${m[6]}`:`Откроется в ${m[3]}:${m[4]}`};
 }
-const CHIP_COLORS:Record<ChipId,string>={all:'var(--cv-ink)',food:'#f97316',shop:'#0891b2',hotel:'#7c3aed',health:'#e11d48',fuel:'#2563eb',bank:'#475569',transport:'#16a34a',edu:'#a16207',tourism:'#db2777'};
+const CHIP_COLORS:Record<ChipId,string>={all:'#64748b',food:'#f97316',shop:'#0891b2',hotel:'#7c3aed',health:'#e11d48',fuel:'#2563eb',bank:'#475569',transport:'#16a34a',edu:'#a16207',tourism:'#db2777'};
 const cats=CHIPS.map(([id,label])=>[id,label,CHIP_ICONS[id]] as const);
 function category(p:Place):ChipId{return chipOf(p.tags)}
 const BUSINESS_KINDS:Record<string,string>={food:'Еда',shop:'Магазин',hotel:'Отель',health:'Здоровье',fuel:'АЗС',tourism:'Достопримечательность',service:'Услуги',other:'Организация'};

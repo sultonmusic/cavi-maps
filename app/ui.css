@@ -533,3 +533,5 @@ button.cv-tile:active{transform:scale(.97)}
 /* The «Все» badge is ink, which is white at night: its pin turns dark there. */
 [data-theme=dark] .cv-app .cv-chip .dot[style*="--cv-ink"] svg{color:#111}
 [data-theme=light] .cv-place .cv-block textarea{background:#fff;color:#1f1f1f;border-color:rgba(0,0,0,.18)}
+/* At half height the lower part of the sheet is below the screen: room to scroll the last rows up. */
+.cv-sheet.cv-search.half .cv-sheet-body::after{content:'';display:block;height:40vh}

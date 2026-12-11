@@ -401,6 +401,8 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
   for (const entry of entries) {
     if (chip !== 'all' && entry.chip !== chip) continue;
     if (saved && !saved.has(entry.place.id)) continue;
+    // Whoever types «парк» wants to walk in one, not to leave a car.
+    if (f === 'парк' && entry.kind?.includes('парковк')) continue;
     let score = -1;
     if (ref && entry.refs.length) {
       if (entry.refs.includes(ref)) score = 0;
@@ -426,14 +428,16 @@ export function searchPlaces(entries: readonly SearchEntry[], options: SearchOpt
     }
     if (score < 0) continue;
     const place = entry.place, tags = place.tags;
+    // A road with only a project number is not what a word like «базар» asks for: distance moves it as usual.
+    const road = entry.type === 'route' && (!!ref || tags['atlas:naming'] !== 'proposed');
     // A town beats a shop named after it; a whole road beats each of its stretches.
     if (entry.type === 'label' && (tags['atlas:place'] === 'city' || tags['atlas:place'] === 'town')) score -= 0.5;
-    else if (entry.type === 'route' && score <= 1.5) score -= 0.6;
+    else if (road && score <= 1.5) score -= 0.6;
     const gap = gapTo(centre, cos, place);
     // Nearer is better: every 25 km costs one step, up to six; a town found by its name and a road
     // found by its number are not moved. Inside the town picked at the top a place gets half a step ahead.
     const named = entry.type === 'label' && (tags['atlas:place'] === 'city' || tags['atlas:place'] === 'town') && isCityWord(entry, f);
-    if (!named && !((ref || entry.type === 'route') && score <= 1.5)) score += Math.min(6, gap * 111 / 25) - (city && inCity(city, place.lat, place.lon) ? 0.5 : 0);
+    if (!named && !((ref || road) && score <= 1.5)) score += Math.min(6, gap * 111 / 25) - (city && inCity(city, place.lat, place.lon) ? 0.5 : 0);
     found.push({ entry, score, gap });
   }
   found.sort((a, b) => a.score - b.score || a.gap - b.gap);
