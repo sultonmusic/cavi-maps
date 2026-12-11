@@ -311,7 +311,7 @@ const filtered=useMemo<Place[]>(()=>{const options={query,chip:cat,savedOnly:onl
 const streetOnly=useMemo<Place[]>(()=>{const street=query.trim().replace(/[\s,]+\d+\s*[а-яa-z]?$/i,'');
  return filtered.length||houseMatches.length||!street||street===query.trim()?[]:searchPlaces(searchIndex,{query:street,chip:'all',savedOnly:null,city:viewCity===COUNTRY_NAME?null:cityByName(viewCity)??null,centre:{lat:centre[1],lon:centre[0]}}).filter(p=>p.tags['atlas:type']==='street')},[searchIndex,query,filtered,houseMatches,viewCity,centre]);
 const results=useMemo(()=>streetOnly.length?streetOnly:houseMatches.length?[...filtered,...houseMatches]:filtered,[streetOnly,houseMatches,filtered]);
-// A category picked on the map opens the whole town, centred on me when I am in it, with its places and without street or road numbers.
+// A category picked on the map comes close to its nearest places, around me when I am in the town, without street or road numbers.
 const filteredNow=useRef(filtered);filteredNow.current=filtered;
 const sheetNow=useRef(sheet),hereNow=useRef(here);sheetNow.current=sheet;hereNow.current=here;
 useEffect(()=>{const instance=atlas.current,map=instance?.map;if(!instance||!map)return;
@@ -323,13 +323,15 @@ useEffect(()=>{const instance=atlas.current,map=instance?.map;if(!instance||!map
  const me=hereNow.current,onSpot=!!(me&&area&&inArea(area,me.lon,me.lat));
  const centre:[number,number]|null=onSpot?[me!.lon,me!.lat]:town?[town.lon,town.lat]:pts.length?[pts[0].lon,pts[0].lat]:null;
  if(!centre)return;
- const h=map.getCanvas().clientHeight||700,bottom=sheetNow.current==='peek'?200:Math.round(h*.5),padding={top:70,bottom,left:24,right:24};
- // The town as the profile opens it, or wider when a place of the category lies beyond: all of them on screen, me in the middle.
- const fit=area?townZoom(viewCity):0;let zoom=fit>=8?fit:(town?.zoom??16)-1.6;
+ const h=map.getCanvas().clientHeight||700,bottom=sheetNow.current==='peek'?200:Math.round(h*.6),padding={top:70,bottom,left:40,right:70};
+ // The view holds me (or the middle of town) and the three nearest of the town, as close as they allow.
  const near=[...pts].sort((a,b)=>Math.hypot(a.lon-centre[0],a.lat-centre[1])-Math.hypot(b.lon-centre[0],b.lat-centre[1])).slice(0,3);
- if(near.length){const dx=Math.max(...near.map(p=>Math.abs(p.lon-centre[0]))),dy=Math.max(...near.map(p=>Math.abs(p.lat-centre[1])));
-  if(dx>0||dy>0){const cam=map.cameraForBounds([[centre[0]-dx,centre[1]-dy],[centre[0]+dx,centre[1]+dy]],{padding:{top:padding.top+30,bottom:padding.bottom+30,left:40,right:40}});if(cam?.zoom!=null)zoom=Math.max(zoom-2,Math.min(zoom,cam.zoom))}}
- map.easeTo({center:centre,zoom,bearing:0,pitch:0,offset:[0,(padding.top-padding.bottom)/2],duration:600})},[cat,viewCity]);
+ if(near.length){const lons=[centre[0],...near.map(p=>p.lon)],lats=[centre[1],...near.map(p=>p.lat)];
+  const cam=map.cameraForBounds([[Math.min(...lons),Math.min(...lats)],[Math.max(...lons),Math.max(...lats)]],{padding,maxZoom:16});
+  if(cam?.center){map.easeTo({center:cam.center,zoom:cam.zoom,bearing:0,pitch:0,duration:600});return}}
+ // None of the kind in this town: the whole town, as the profile opens it.
+ const fit=area?townZoom(viewCity):0;
+ map.easeTo({center:centre,zoom:fit>=8?fit:(town?.zoom??16)-1.6,bearing:0,pitch:0,offset:[0,(padding.top-padding.bottom)/2],duration:600})},[cat,viewCity]);
 useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
  const settle=()=>{const centre=instance.map.getCenter();
   setCentre(current=>current[0]===centre.lng&&current[1]===centre.lat?current:[centre.lng,centre.lat]);
