@@ -1,8 +1,8 @@
 import {siteUrl} from '@/lib/site-url';
 import {useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useBackLayer} from '@/lib/back';
-import {ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,Bookmark,Bus,Car,CarTaxiFront,Check,Flag,Footprints,List,LocateFixed,MapPin,Navigation,Scooter,Search,Square,Volume2,VolumeX,X} from 'lucide-react';
-import {buildManeuvers,distance,navigationSnapshot,type LatLng} from '@/lib/navigation';
+import {ArrowDown,ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,Pause,Play,RotateCcw,RotateCw,Bookmark,Bus,Car,CarTaxiFront,Check,Flag,Footprints,List,LocateFixed,MapPin,Navigation,Scooter,Search,Square,Volume2,VolumeX,X} from 'lucide-react';
+import {alongRoute,buildManeuvers,distance,navigationSnapshot,type LatLng} from '@/lib/navigation';
 import {MODES,MODE_LABELS,MODE_NETWORK,MODE_SPEEDS,arrivalPhrase,isMode,turnPrompt,type Mode} from '@/lib/travel.mjs';
 import {hush,say,speechAvailable} from '@/lib/voice';
 import {indexPlaces,searchPlaces} from '@/lib/place-search';
@@ -39,7 +39,10 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  const route=routes[active];const maneuvers=useMemo(()=>route?buildManeuvers(route.path):[],[route]);
  const current=useRef({route,destination,maneuvers,nav,following,busy,mode,voiceOn});current.current={route,destination,maneuvers,nav,following,busy,mode,voiceOn};
  const started=nav==='live'||nav==='acquiring';
- const stopWatch=useCallback(()=>{gpsEpoch.current++;setLocating(false);if(watch.current!==null){navigator.geolocation?.clearWatch(watch.current);watch.current=null}},[]);
+ // A demo drive: no GPS, a car moved along the route that the reader steers with buttons or arrow keys.
+ const demo=useRef<{timer:number;metres:number;speed:number;look:number;paused:boolean}|null>(null),[demoOn,setDemoOn]=useState(false),[demoTick,setDemoTick]=useState(0);
+ const stopDemo=useCallback(()=>{if(demo.current){window.clearInterval(demo.current.timer);demo.current=null;setDemoOn(false)}},[]);
+ const stopWatch=useCallback(()=>{stopDemo();gpsEpoch.current++;setLocating(false);if(watch.current!==null){navigator.geolocation?.clearWatch(watch.current);watch.current=null}},[]);
  const clearProgress=useCallback(()=>{progress.current=undefined;offRouteCount.current=0;setFix(null);setSnapshot(null);atlasRef.current?.setLocationArrow(null);
   if(lines.current){lines.current={...lines.current,accuracy:null};atlasRef.current?.setRoutes(lines.current)}},[atlasRef]);
  const stopNavigation=useCallback(()=>{
@@ -171,7 +174,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   // The arrow sits low, but in the part of the map the bottom panel leaves free.
   const dock=document.querySelector('.navigation-dock')?.getBoundingClientRect(),box=atlas.map.getCanvas().getBoundingClientRect();
   const free=dock&&dock.width>box.width*.7?Math.max(height*.4,dock.top-box.top):height;
-  atlas.map.easeTo({center:here,bearing:heading??atlas.map.getBearing(),pitch:70,
+  atlas.map.easeTo({center:here,bearing:(heading??atlas.map.getBearing())+(demo.current?.look??0),pitch:70,
    zoom:Math.min(19,Math.max(16.5,atlas.map.getZoom())),offset:[0,free*0.7-height/2],duration,easing:t=>t});
  }
  /** One position update from the GPS. */
@@ -182,7 +185,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   if(atlas){const here:[number,number]=[point[1],point[0]];
    atlas.setLocationArrow({lon:here[0],lat:here[1],heading:fresh.heading});
    if(lines.current){lines.current={...lines.current,accuracy:{centre:here,radius:fresh.accuracy}};atlas.setRoutes(lines.current)}
-   if(c.following)follow(here,fresh.heading,900)}
+   if(c.following)follow(here,fresh.heading,demo.current?260:900)}
   if(fresh.accuracy>80){setStatus(`Слабый сигнал GPS · точность ±${Math.round(fresh.accuracy)} м`);return}
   const s=navigationSnapshot(point,c.route.path,c.maneuvers,progress.current);if(!s.valid)return;setSnapshot(s);progress.current=s.progressMeters;
   // Spoken prompts: once far out, once close in and once at each turn.
@@ -201,6 +204,31 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   stopNavigation();
   setError(`${reason}. Навигатор работает только с GPS: разрешите доступ к геопозиции и нажмите «В путь» ещё раз.`);
  }
+ /** Drives the route with no GPS: a fix every quarter second, at the demo's speed. */
+ function startDemo(){
+  const c=current.current;if(!c.route||!c.destination)return;
+  stopWatch();clearProgress();setStepsOpen(false);setError('');setFollowing(true);setNow(Date.now());lastReroute.current=0;
+  atlasRef.current?.setDrivingView(true);
+  const step=()=>{const d=demo.current,r=current.current.route;if(!d||!r)return;
+   if(!d.paused)d.metres+=d.speed*0.25;
+   const at=alongRoute(r.path,Math.max(0,d.metres));if(!at)return;d.metres=Math.min(d.metres,at.total);
+   applyFix({point:at.point,accuracy:5,speed:d.paused?0:d.speed,heading:at.heading,time:Date.now()});
+   setStatus(`Демо-поездка без GPS · ${Math.round((d.paused?0:d.speed)*3.6)} км/ч`);setDemoTick(t=>t+1)};
+  demo.current={timer:window.setInterval(step,250),metres:0,speed:15,look:0,paused:false};setDemoOn(true);step();
+ }
+ /** Buttons and arrow keys of the demo: along the route, faster or slower, the view turned aside. */
+ function steer(action:'ahead'|'back'|'left'|'right'|'faster'|'slower'|'pause'){
+  const d=demo.current;if(!d)return;
+  if(action==='ahead')d.metres+=150;else if(action==='back')d.metres=Math.max(0,d.metres-150);
+  else if(action==='left')d.look=Math.max(-90,d.look-30);else if(action==='right')d.look=Math.min(90,d.look+30);
+  else if(action==='faster')d.speed=Math.min(40,d.speed+5);else if(action==='slower')d.speed=Math.max(5,d.speed-5);
+  else d.paused=!d.paused;
+  setFollowing(true);setDemoTick(t=>t+1);
+ }
+ useEffect(()=>{if(!demoOn)return;
+  const key=(e:KeyboardEvent)=>{const action=({ArrowUp:'ahead',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right','+':'faster','-':'slower',' ':'pause'} as const)[e.key as 'ArrowUp'];
+   if(action){e.preventDefault();steer(action)}};
+  window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[demoOn]);
  function startNavigation(){
   if(!route||!destination)return;
   if(!window.isSecureContext){gpsUnavailable('Для GPS нужен HTTPS');return}
@@ -258,6 +286,15 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   {moving&&!following&&<button className="follow-position" onClick={()=>{setFollowing(true);if(fix)follow([fix.point[1],fix.point[0]],fix.heading,500)}}><LocateFixed size={20}/>Вернуть к себе</button>}
   <section className="navigation-dock" aria-label="Навигация">
    <div className="trip-stats"><div><strong>{nav==='arrived'?0:minutes(seconds)}</strong><span>мин · оценка</span></div><div><strong>{arrival}</strong><span>прибытие</span></div><div><strong>{metersText(remaining)}</strong><span>осталось</span></div><div><strong>{fix?.speed!=null?Math.round(fix.speed*3.6):'—'}</strong><span>км/ч</span></div></div>
+   {demoOn&&<div className="demo-controls" role="group" aria-label="Управление демо-поездкой" data-tick={demoTick}>
+    <button onClick={()=>steer('back')} aria-label="Назад на 150 м"><ArrowDown size={18}/>Назад</button>
+    <button onClick={()=>steer('left')} aria-label="Посмотреть влево"><RotateCcw size={18}/>Влево</button>
+    <button onClick={()=>steer('pause')} aria-label={demo.current?.paused?'Ехать':'Пауза'}>{demo.current?.paused?<Play size={18}/>:<Pause size={18}/>}{demo.current?.paused?'Ехать':'Пауза'}</button>
+    <button onClick={()=>steer('right')} aria-label="Посмотреть вправо"><RotateCw size={18}/>Вправо</button>
+    <button onClick={()=>steer('ahead')} aria-label="Вперёд на 150 м"><ArrowUp size={18}/>Вперёд</button>
+    <button onClick={()=>steer('slower')} aria-label="Медленнее">−</button>
+    <button onClick={()=>steer('faster')} aria-label="Быстрее">+</button>
+   </div>}
    <div className="trip-actions"><button onClick={()=>setStepsOpen(!stepsOpen)}><List size={18}/>Шаги</button><button onClick={overview}><MapPin size={18}/>Обзор</button>{speechAvailable()&&<button className={voiceOn?'voice-toggle':'voice-toggle off'} aria-pressed={voiceOn} onClick={toggleVoice}>{voiceOn?<Volume2 size={18}/>:<VolumeX size={18}/>}Голос</button>}<button className="stop-navigation" onClick={stopNavigation}><Square size={16}/>{nav==='arrived'?'Завершить':'Стоп'}</button></div>
    {stepsOpen&&<ol className="turn-list">{maneuvers.map((m,i)=><li key={i}><span>{m.instruction}</span><small>{metersText(m.metersFromStart)}</small></li>)}</ol>}
   </section>
@@ -280,6 +317,6 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   {(busy||(loadingRoads&&!routes.length))&&<div className="route-progress" role="status"><span className="mini-spinner"/><span>{loadingRoads?`Загружаем дороги · ${roadsPercent}%`:'Строим маршрут…'}</span>{loadingRoads&&<i><b style={{width:`${roadsPercent}%`}}/></i>}</div>}
   {error&&<div className="planner-error" role="alert">{error}{error.includes('GPS')&&<a href={siteUrl('/gps-help.html')} target="_blank" rel="noreferrer">Как включить GPS ↗</a>}{origin&&!busy&&<button onClick={()=>setError('')}>Повторить</button>}</div>}
   {status&&!busy&&!routes.length&&<p className="planner-status" role="status">{status}</p>}
-  {!!routes.length&&!editing&&!picking&&<><div className="route-variants" role="group" aria-label="Варианты маршрута">{routes.map((r,i)=><button key={i} className={'route-option '+(active===i?'selected':'')} aria-pressed={active===i} onClick={()=>chooseRoute(i)}><span className="variant-name">{i===0?'Оптимальный':`Вариант ${i+1}${minutes(r.seconds)>minutes(routes[0].seconds)?` · +${minutes(r.seconds)-minutes(routes[0].seconds)} мин`:''}`}</span><strong>{minutes(r.seconds)>=60?<>{Math.floor(minutes(r.seconds)/60)} <small>ч</small>{minutes(r.seconds)%60?<> {minutes(r.seconds)%60} <small>мин</small></>:null}</>:<>{minutes(r.seconds)} <small>мин</small></>}</strong><span>{metersText(r.meters)}</span></button>)}</div><div className="preview-actions"><button onClick={()=>setStepsOpen(!stepsOpen)}><Navigation size={19}/>Шаги</button><button className="start-navigation" disabled={busy} onClick={startNavigation}><Navigation size={20}/>В путь</button></div>{mode==='bus'&&<p className="estimate-note">Это не маршрут автобуса: номеров и расписания на карте нет, время оценено по дорогам.</p>}{mode==='foot'&&route&&route.meters>20000&&<p className="estimate-note">Пешком это очень далеко. Выберите машину или такси.</p>}<details className="route-details"><summary>О маршруте</summary><p className="estimate-note">Время приблизительное, без пробок и ограничений поворотов.</p>{mode==='taxi'&&<p className="estimate-note">Стоимость поездки не рассчитывается.</p>}{MODE_NETWORK[mode]!=='car'&&<p className="estimate-note">Маршрут проложен по тротуарам, дорожкам и улицам, где это разрешено.</p>}{(snapGaps.start>30||snapGaps.end>30)&&<p className="estimate-note">{snapGaps.start>30?`От А до дороги: ${metersText(snapGaps.start)}. `:""}{snapGaps.end>30?`От дороги до Б: ${metersText(snapGaps.end)}. Подъезд не найден.`:""}</p>}{cacheStatus&&<p className="cache-status">{cacheStatus}</p>}</details>{stepsOpen&&<ol className="turn-list">{maneuvers.map((m,i)=><li key={i}><span>{m.instruction}</span><small>{metersText(m.metersFromStart)}</small></li>)}</ol>}</>}
+  {!!routes.length&&!editing&&!picking&&<><div className="route-variants" role="group" aria-label="Варианты маршрута">{routes.map((r,i)=><button key={i} className={'route-option '+(active===i?'selected':'')} aria-pressed={active===i} onClick={()=>chooseRoute(i)}><span className="variant-name">{i===0?'Оптимальный':`Вариант ${i+1}${minutes(r.seconds)>minutes(routes[0].seconds)?` · +${minutes(r.seconds)-minutes(routes[0].seconds)} мин`:''}`}</span><strong>{minutes(r.seconds)>=60?<>{Math.floor(minutes(r.seconds)/60)} <small>ч</small>{minutes(r.seconds)%60?<> {minutes(r.seconds)%60} <small>мин</small></>:null}</>:<>{minutes(r.seconds)} <small>мин</small></>}</strong><span>{metersText(r.meters)}</span></button>)}</div><div className="preview-actions"><button onClick={()=>setStepsOpen(!stepsOpen)}><Navigation size={19}/>Шаги</button><button className="start-navigation" disabled={busy} onClick={startNavigation}><Navigation size={20}/>В путь</button><button className="demo-navigation" disabled={busy} onClick={startDemo}><Play size={18}/>Демо</button></div>{mode==='bus'&&<p className="estimate-note">Это не маршрут автобуса: номеров и расписания на карте нет, время оценено по дорогам.</p>}{mode==='foot'&&route&&route.meters>20000&&<p className="estimate-note">Пешком это очень далеко. Выберите машину или такси.</p>}<details className="route-details"><summary>О маршруте</summary><p className="estimate-note">Время приблизительное, без пробок и ограничений поворотов.</p>{mode==='taxi'&&<p className="estimate-note">Стоимость поездки не рассчитывается.</p>}{MODE_NETWORK[mode]!=='car'&&<p className="estimate-note">Маршрут проложен по тротуарам, дорожкам и улицам, где это разрешено.</p>}{(snapGaps.start>30||snapGaps.end>30)&&<p className="estimate-note">{snapGaps.start>30?`От А до дороги: ${metersText(snapGaps.start)}. `:""}{snapGaps.end>30?`От дороги до Б: ${metersText(snapGaps.end)}. Подъезд не найден.`:""}</p>}{cacheStatus&&<p className="cache-status">{cacheStatus}</p>}</details>{stepsOpen&&<ol className="turn-list">{maneuvers.map((m,i)=><li key={i}><span>{m.instruction}</span><small>{metersText(m.metersFromStart)}</small></li>)}</ol>}</>}
  </section>;
 }

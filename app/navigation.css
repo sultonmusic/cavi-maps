@@ -40,3 +40,6 @@
 
 /* The 3D switch reads as a word, not an icon: people look for "3D". */
 .map-controls .view-mode{font:700 16px/1 Arial,sans-serif;color:#000000;letter-spacing:.3px}
+.demo-controls{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.demo-controls button{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:42px;padding:0 10px;border-radius:999px;border:1px solid var(--line,#ddd);background:#fff;color:#000;font:inherit;font-weight:700;font-size:13px}
+.route-planner .preview-actions button.demo-navigation{flex:0 0 auto;min-width:96px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-size:15px}

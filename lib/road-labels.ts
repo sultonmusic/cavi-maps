@@ -184,10 +184,11 @@ type ShieldRoute = { route: RoadRoute; shield: NonNullable<ReturnType<typeof shi
 /** Where a direction board is installed in the 3D view: at `road`, on the segment from `a` to `b`,
  * for someone driving towards `b`, which is `heading` degrees from north. It stays there. */
 export type SignSite = { road: { lon: number; lat: number }; a: [number, number]; b: [number, number]; heading: number; guide?: Guide }
-export const SIGN_SITE_METERS = 300
-/** A board is BOARD_METERS wide on the ground, far wider than a real one so it can be read; its pole
- * holds it STEM_METERS up, and it starts EDGE_METERS left of the middle of the road. */
-const BOARD_METERS = 46, STEM_METERS = 11, EDGE_METERS = 6
+export const SIGN_SITE_METERS = 800
+/** Half the width of the carriageway, in metres, by kind of road: the pole stands just past it. */
+const HALF_ROAD: Record<RouteHw, number> = { motorway: 11, trunk: 9, primary: 7, secondary: 6, tertiary: 5, other: 4.5 }
+/** The board spans the lanes of its direction from the pole on the right shoulder, as a real one does. */
+const POLE_GAP = 2, BOARD_MIN_PX = 120, BOARD_MAX_PX = 250
 /** The 3D signs: from this tilt and zoom on. */
 export const SIGNS_MIN_PITCH = 30
 export const SIGNS_MIN_ZOOM = 14.5
@@ -591,55 +592,66 @@ export function createRoadLabels() {
   }
 
   /**
-   * The 3D view's direction boards. Each is installed on the ground, across the left side of its
-   * road, and turns, grows and shrinks with the map like a building: it never follows the screen.
-   * Its back is not drawn.
+   * The 3D view's direction boards. Each stands at a fixed place: a pole on the right shoulder of
+   * its road, the board reaching over the lanes it is meant for. It always faces the screen, as a
+   * driver sees it, and only from the side it is meant for: a driver going the other way sees the
+   * one on their own side. Far boards are smaller; a board never shows over a nearer one.
    */
   function drawSigns(frame: RoadLabelFrame) {
     const { ctx, map, width, height } = frame
+    // A driver looks far ahead: signs may stand up to near the horizon, higher than labels do.
+    const floor = Math.min(frame.floor, height * 0.14)
     const dpr = ctx.getTransform?.().a || 1
-    const turn = (map.getBearing?.() ?? 0) * RAD, lift = Math.sin((map.getPitch?.() ?? 60) * RAD)
-    const found: { item: ShieldRoute; site: SignSite; pole: { x: number; y: number }; edge: { x: number; y: number }; scale: number }[] = []
+    const bearing = map.getBearing?.() ?? 0, turn = bearing * RAD, lift = Math.sin((map.getPitch?.() ?? 60) * RAD)
+    const found: { item: ShieldRoute; site: SignSite; x: number; y: number; scale: number }[] = []
     for (const item of shields) {
       if (!isSignKind(item.shield.kind) || !inView(item.bbox, frame)) continue
+      const half = HALF_ROAD[item.route.hw] ?? 5
       for (const site of item.sites ??= signSites(item.chains)) {
         const { lon, lat } = site.road
         if (lon < frame.west || lon > frame.east || lat < frame.south || lat > frame.north) continue
-        const east = 111320 * Math.cos(lat * RAD), north = 110540, way = site.heading * RAD
-        const left = (metres: number): [number, number] => [lon - Math.cos(way) * metres / east, lat + Math.sin(way) * metres / north]
-        const pole = map.project(left(EDGE_METERS + BOARD_METERS)), edge = map.project(left(EDGE_METERS))
-        // Seen from behind or edge-on.
-        if (!(edge.x - pole.x >= 40)) continue
-        if (edge.x < 0 || pole.x > width || Math.max(pole.y, edge.y) < height * 0.25 || Math.min(pole.y, edge.y) > height + 160) continue
-        // Screen pixels of a ground metre at the sign: its height follows the perspective.
-        const point = map.project([lon, lat]), side = map.project([lon + 10 * Math.cos(turn) / east, lat - 10 * Math.sin(turn) / north])
-        found.push({ item, site, pole, edge, scale: Math.hypot(side.x - point.x, side.y - point.y) / 10 })
+        // Read from the front only: the camera looks the way the traffic it serves goes.
+        if (Math.cos((site.heading - bearing) * RAD) < 0.5) continue
+        const east = 111320 * Math.cos(lat * RAD), north = 110540, way = site.heading * RAD, out = half + POLE_GAP
+        const foot = map.project([lon + Math.cos(way) * out / east, lat - Math.sin(way) * out / north])
+        if (!Number.isFinite(foot.x) || foot.x < -40 || foot.x > width + 260 || foot.y < floor + 30 || foot.y > height * 0.75) continue
+        const side = map.project([lon + 10 * Math.cos(turn) / east, lat - 10 * Math.sin(turn) / north]), point = map.project([lon, lat])
+        found.push({ item, site, x: foot.x, y: foot.y, scale: Math.hypot(side.x - point.x, side.y - point.y) / 10 })
       }
     }
-    // Far ones first, so the near stand in front.
-    found.sort((a, b) => a.pole.y - b.pole.y)
-    for (const { item, site, pole, edge, scale } of found) {
+    // Nearest first: they claim their room; the far ones go behind or wait their turn.
+    found.sort((a, b) => b.y - a.y)
+    const placed: { box: number[]; draw: () => void }[] = [], said = new Set<string>()
+    for (const { item, site, x, y, scale } of found) {
       guider ??= createRoadGuide(shields.map(entry => entry.route))
       const guide = site.guide ??= guider.guide(item.route.id, site.road, site.a, site.b)
-      if (!guide.towns.length) continue
+      // The nearest board with these words is enough: the ones behind it say the same.
+      const words = item.route.id + guide.towns.map(town => town.name).join() + (guide.turn?.name ?? '')
+      if (!guide.towns.length || said.has(words)) continue
+      const half = HALF_ROAD[item.route.hw] ?? 5
+      const w = Math.min(BOARD_MAX_PX, Math.max(BOARD_MIN_PX * Math.min(1, scale / 1.2), scale * half * 2.4))
+      if (w < 70) continue
       const other = guide.turn ? shields.find(entry => entry.route.id === guide.turn!.route) : undefined
       const turnSign: BoardTurn = other && isSignKind(other.shield.kind) ? { kind: other.shield.kind, text: other.shield.text } : null
       const bitmap = boardBitmap(guide, { kind: item.shield.kind as SignKind, text: item.shield.text }, turnSign, dpr)
-      const rise = scale * lift
-      const h = BOARD_METERS * bitmap.h / BOARD_W * rise, stem = STEM_METERS * rise
-      const thick = Math.max(2, scale * 1.1)
-      ctx.save()
-      ctx.fillStyle = 'rgba(0,0,0,.22)'
-      ctx.beginPath(); ctx.ellipse(pole.x, pole.y, thick * 1.6, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#8d97a1'; ctx.fillRect(pole.x - thick / 2, pole.y - stem - h / 2, thick, stem + h / 2)
-      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(pole.x - thick / 2, pole.y - stem - h / 2, thick * 0.35, stem + h / 2)
-      // The board stands upright across the road side: its top edge runs as the ground under it does.
-      ctx.transform((edge.x - pole.x) / BOARD_W, (edge.y - pole.y) / BOARD_W, 0, h / bitmap.h, pole.x, pole.y - stem - h)
-      ctx.drawImage(bitmap.canvas, 0, 0, BOARD_W, bitmap.h)
-      ctx.restore()
-      const box = [pole.x, Math.min(pole.y, edge.y) - stem - h, edge.x, Math.max(pole.y, edge.y)]
+      const h = w * bitmap.h / BOARD_W, stem = Math.max(h * 0.55, scale * 6 * lift)
+      const left = x - w, top = y - stem - h
+      const box = [left, top, x + 4, y]
+      if (top < floor + 4 || placed.some(board => overlaps(box, [board.box]))) continue
+      said.add(words)
+      placed.push({ box, draw: () => {
+        const thick = Math.max(3, w * 0.03)
+        ctx.fillStyle = 'rgba(0,0,0,.22)'
+        ctx.beginPath(); ctx.ellipse(x, y, thick * 1.8, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = '#8d97a1'; ctx.fillRect(x - thick / 2, top + h * 0.2, thick, y - top - h * 0.2)
+        ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - thick / 2, top + h * 0.2, thick * 0.35, y - top - h * 0.2)
+        ctx.drawImage(bitmap.canvas, left, top, w, h)
+      } })
       frame.boxes.push({ box, label: { lon: site.road.lon, lat: site.road.lat, name: item.shield.text, kind: 'route', owner: item.route.id, minzoom: 0, maxzoom: null } })
     }
+    ctx.save()
+    for (const board of placed.reverse()) board.draw()
+    ctx.restore()
   }
 
   return {
