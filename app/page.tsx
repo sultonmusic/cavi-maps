@@ -505,8 +505,15 @@ useEffect(()=>{if(mini&&uploaded.length&&selected&&!CITY_PHOTOS[selected.tags.na
 // On a phone the top of the card is the map itself: the chosen point is kept in that window, above the card.
 function framePlace(p:Place){const map=atlas.current?.map;if(!map||window.innerWidth>700||isSettlement(p))return;const zoom=focusZoom(p.tags);if(zoom<15)return;
  map.easeTo({center:[p.lon,p.lat],zoom:Math.max(zoom,map.getZoom()),pitch:0,offset:[0,130-map.getCanvas().clientHeight/2],duration:400})}
+/** The compass direction of the stretch of road nearest to a point. */
+function roadBearing(lines:[number,number][][],lat:number,lon:number){const k=Math.cos(lat*Math.PI/180);let best=Infinity,bearing=0;
+ for(const line of lines)for(let i=1;i<line.length;i++){const [ax,ay]=line[i-1],[bx,by]=line[i],gap=Math.hypot(((ax+bx)/2-lon)*k,(ay+by)/2-lat);if(gap<best){best=gap;bearing=Math.atan2((bx-ax)*k,by-ay)*180/Math.PI}}
+ return bearing}
 function view3d(on:boolean){const map=atlas.current?.map;if(!selected)return;setImmersiveId(on?selected.id:'');if(!map)return;
- if(on){flatBearing.current=map.getBearing();map.easeTo({center:[selected.lon,selected.lat],zoom:Math.min(19,Math.max(17.6,map.getZoom())),pitch:60,duration:700})}
+ if(on){flatBearing.current=map.getBearing();
+  // A road is looked along, so its signs face the camera.
+  const way=selected.tags['atlas:type']==='route'?roadRoutes.byId.get(selected.tags['atlas:route-id'])?.ways:undefined;
+  map.easeTo({center:[selected.lon,selected.lat],zoom:Math.min(19,Math.max(17.6,map.getZoom())),pitch:60,...(way?{bearing:roadBearing(way.map(w=>w.line),selected.lat,selected.lon)}:{}),duration:700})}
  else{map.stop();map.setBearing(flatBearing.current);framePlace(selected)}}
 useEffect(()=>{setImmersiveId('');setFullId('');if(placeOpen&&selected)framePlace(selected)},[selected?.id,placeOpen]);
 // While the card covers a phone screen the map stays on its place: no other building can be tapped or panned to.

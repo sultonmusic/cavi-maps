@@ -8,6 +8,7 @@
  * other labels. Per-frame budgets keep the canvas cheap.
  */
 import type { Map as GLMap } from 'maplibre-gl'
+import { createRoadGuide, type Guide } from './road-guide'
 import { isSignKind, roadSign, SIGN_PATH, SIGN_RED, type SignKind } from './road-sign'
 import { buildChains, isLabelled, shieldOf, type RoadRoute, type RouteChain, type RouteHw, type ShieldKind } from './road-routes'
 
@@ -38,10 +39,8 @@ export const MAX_NAMES_PER_FRAME = 45
 export const MAX_TURN_DEG = 30
 export const MAX_TOTAL_TURN_DEG = 60
 
-/** Numbers that are not official keep a plain plate; official ones stand on the road sign. */
+/** Numbers without a road sign of their own (lib/road-sign.ts) keep a plain plate. */
 export const SHIELD_STYLE: Record<Exclude<ShieldKind, SignKind>, { fill: string; ring: string; edge: string; text: string }> = {
-  // An old Soviet number (KR-303): white with a dashed grey ring, so it never passes for an official one.
-  old: { fill: '#ffffff', ring: '#6f6f6f', edge: '#8a8a8a', text: '#2b2b2b' },
   local: { fill: '#ffffff', ring: '#8c8c8c', edge: '#8c8c8c', text: '#3a3a3a' },
   foreign: { fill: '#eeeeea', ring: '#a3a3a3', edge: '#a3a3a3', text: '#5a5a5a' },
   // A Cavi Maps project number: white with a dashed teal edge, so it never passes for an official one.
@@ -182,9 +181,10 @@ export function layoutAlong(points: { x: number; y: number }[], advances: number
 }
 
 type ShieldRoute = { route: RoadRoute; shield: NonNullable<ReturnType<typeof shieldOf>>; minZoom: number; bbox: RoadRoute['bbox']; anchors: Anchor[]; chains: RouteChain[]; posts?: SignPost[] }
-/** Where a road sign stands in the 3D view: beside the carriageway, on the right of the way the line runs. */
-export type SignPost = { lon: number; lat: number }
-export const SIGN_POST_METERS = 150
+/** Where signs stand in the 3D view: (lon, lat) beside the carriageway, on the right of the way the
+ * line runs; `road` on it, on the segment from `a` to `b`, heading `heading` degrees from north. */
+export type SignPost = { lon: number; lat: number; road: { lon: number; lat: number }; a: [number, number]; b: [number, number]; heading: number; guides?: (Guide | undefined)[] }
+export const SIGN_POST_METERS = 100
 export const SIGN_POST_OFFSET = 9
 /** The 3D signs: from this tilt and zoom on. */
 export const SIGNS_MIN_PITCH = 30
@@ -203,7 +203,8 @@ export function signPosts(chains: RouteChain[]): SignPost[] {
       const t = cum[i] > cum[i - 1] ? Math.min(1, Math.max(0, (s - cum[i - 1]) / (cum[i] - cum[i - 1]))) : 0
       const kx = 111320 * Math.cos(lat0 * RAD), ky = 110540
       const dx = (lon1 - lon0) * kx, dy = (lat1 - lat0) * ky, run = Math.hypot(dx, dy) || 1
-      posts.push({ lon: lon0 + (lon1 - lon0) * t + dy / run * SIGN_POST_OFFSET / kx, lat: lat0 + (lat1 - lat0) * t - dx / run * SIGN_POST_OFFSET / ky })
+      const road = { lon: lon0 + (lon1 - lon0) * t, lat: lat0 + (lat1 - lat0) * t }
+      posts.push({ lon: road.lon + dy / run * SIGN_POST_OFFSET / kx, lat: road.lat - dx / run * SIGN_POST_OFFSET / ky, road, a: line[i - 1], b: line[i], heading: Math.atan2(dx, dy) / RAD })
     }
   }
   return posts
@@ -232,9 +233,27 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath()
 }
 
-/** The Tajik road sign (lib/road-sign.ts) w CSS pixels wide at (0, 0): code on the red band, number under it. */
+/** A road sign (lib/road-sign.ts) w CSS pixels wide at (0, 0). `full` writes the road's kind on it. */
 function paintSign(ctx: CanvasRenderingContext2D, text: string, kind: SignKind, w: number, full = false) {
-  const sign = roadSign(kind, text), path = new Path2D(SIGN_PATH)
+  const sign = roadSign(kind, text)
+  ctx.save()
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+  if (!sign.shield) {
+    // A plate 100 × 58: rounder or squarer with the kind, dashed for a number that is not official.
+    ctx.scale(w / 100, w / 100)
+    const radius = sign.round * 50
+    ctx.fillStyle = '#8d97a1'; roundRect(ctx, 0, 0, 100, 58, radius + 4); ctx.fill()
+    ctx.fillStyle = sign.dashed ? sign.color : '#fff'; roundRect(ctx, 1.5, 1.5, 97, 55, radius + 3); ctx.fill()
+    ctx.fillStyle = sign.color; roundRect(ctx, 6, 6, 88, 46, radius); ctx.fill()
+    if (sign.dashed) { ctx.strokeStyle = sign.ring; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.stroke() }
+    ctx.fillStyle = sign.text
+    if (full) { ctx.font = '700 11px "Arial Narrow",Arial'; ctx.fillText(sign.label, 50, 18, 82) }
+    ctx.font = `700 ${full ? 26 : 30}px "Arial Narrow",Arial`
+    ctx.fillText(sign.plate, 50, full ? 44 : 40, 82)
+    ctx.restore()
+    return
+  }
+  const path = new Path2D(SIGN_PATH)
   ctx.scale(w / 100, w / 100)
   ctx.save(); ctx.translate(0, 3); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fill(path); ctx.restore()
   ctx.fillStyle = '#fff'; ctx.fill(path)
@@ -246,12 +265,59 @@ function paintSign(ctx: CanvasRenderingContext2D, text: string, kind: SignKind, 
   ctx.fillStyle = SIGN_RED; ctx.fillRect(0, 0, 100, 34)
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 34, 100, 4)
   ctx.restore()
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = '#fff'
   ctx.font = full ? '700 12px "Arial Narrow",Arial' : '700 27px "Arial Narrow",Arial'
   ctx.fillText(full ? sign.label : sign.code, 50, full ? 26 : 31, 76)
   ctx.font = `700 ${sign.number.length > 3 ? 34 : sign.number.length > 2 ? 40 : 48}px "Arial Narrow",Arial`
   ctx.fillText(sign.number, 50, 75, 76)
+  ctx.restore()
 }
+/** A sign's height for its width. */
+const signRatio = (kind: SignKind) => kind === 'rb' ? 1.02 : 0.58
+
+/** White arrow of length `size` centred at (x, y): 0 up, 90 right, -90 left. */
+function arrow(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, degrees: number) {
+  ctx.save()
+  ctx.translate(x, y); ctx.rotate(degrees * RAD)
+  ctx.beginPath()
+  ctx.moveTo(0, -size / 2); ctx.lineTo(size * 0.42, -size * 0.06); ctx.lineTo(size * 0.12, -size * 0.06); ctx.lineTo(size * 0.12, size / 2)
+  ctx.lineTo(-size * 0.12, size / 2); ctx.lineTo(-size * 0.12, -size * 0.06); ctx.lineTo(-size * 0.42, -size * 0.06)
+  ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill()
+  ctx.restore()
+}
+
+const BOARD_W = 320, ROW_H = 44, BOARD_PAD = 10
+type BoardTurn = { kind: SignKind; text: string } | null
+function boardHeight(guide: Guide, turn: BoardTurn) {
+  return BOARD_PAD * 2 + guide.towns.length * ROW_H + (turn ? ROW_H + 9 : 0)
+}
+/** The blue direction board at (0, 0), BOARD_W wide: the road's sign, the towns ahead, the turn off. */
+function paintBoard(ctx: CanvasRenderingContext2D, guide: Guide, own: { kind: SignKind; text: string }, turn: BoardTurn) {
+  const h = boardHeight(guide, turn), main = guide.towns.length * ROW_H
+  ctx.fillStyle = '#fff'; roundRect(ctx, 0, 0, BOARD_W, h, 14); ctx.fill()
+  ctx.fillStyle = '#0d3b75'; roundRect(ctx, 3, 3, BOARD_W - 6, h - 6, 11); ctx.fill()
+  const sign = (kind: SignKind, text: string, centre: number, width: number) => {
+    ctx.save(); ctx.translate(34 - width / 2, centre - width * signRatio(kind) / 2); paintSign(ctx, text, kind, width); ctx.restore()
+  }
+  const town = (row: GuideTownRow, top: number, way: number) => {
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic'
+    ctx.textAlign = 'left'
+    ctx.font = '700 20px Arial'; ctx.fillText(row.name, 66, top + 21, 156)
+    ctx.font = '400 13px Arial'; ctx.fillText(row.latin, 66, top + 37, 156)
+    ctx.textAlign = 'right'
+    ctx.font = '700 17px Arial'; ctx.fillText(`${row.km} км`, BOARD_W - 40, top + 28)
+    arrow(ctx, BOARD_W - 22, top + 22, 22, way)
+  }
+  sign(own.kind, own.text, BOARD_PAD + Math.max(main, ROW_H) / 2, own.kind === 'rb' ? 44 : 48)
+  guide.towns.forEach((row, i) => town(row, BOARD_PAD + i * ROW_H, 0))
+  if (turn && guide.turn) {
+    const top = BOARD_PAD + main + 9
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(12, top - 5, BOARD_W - 24, 2)
+    sign(turn.kind, turn.text, top + ROW_H / 2, turn.kind === 'rb' ? 36 : 46)
+    town(guide.turn, top, guide.turn.side === 'right' ? 90 : -90)
+  }
+}
+type GuideTownRow = Guide['towns'][number]
 
 /** One shield in CSS pixels at (x, y) top-left; the caller scales for the device pixel ratio. */
 function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: Exclude<ShieldKind, SignKind>, x: number, y: number, w: number, h: number, font: number) {
@@ -259,14 +325,7 @@ function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: Exclude<
   const radius = 4.5
   ctx.fillStyle = style.edge
   roundRect(ctx, x, y, w, h, radius); ctx.fill()
-  if (kind === 'old') {
-    ctx.fillStyle = style.fill
-    roundRect(ctx, x + 1, y + 1, w - 2, h - 2, radius - 1); ctx.fill()
-    ctx.save()
-    ctx.strokeStyle = style.ring; ctx.lineWidth = 1.5; ctx.setLineDash([2.8, 1.8])
-    roundRect(ctx, x + 2.2, y + 2.2, w - 4.4, h - 4.4, radius - 2); ctx.stroke()
-    ctx.restore()
-  } else if (kind === 'project') {
+  if (kind === 'project') {
     ctx.fillStyle = style.fill
     roundRect(ctx, x, y, w, h, radius); ctx.fill()
     ctx.save()
@@ -280,7 +339,7 @@ function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: Exclude<
     roundRect(ctx, x + 1.2, y + 1.2, w - 2.4, h - 2.4, radius - 1); ctx.fill()
   }
   ctx.fillStyle = style.text
-  ctx.font = `${kind === 'old' ? 800 : 700} ${font}px Arial`
+  ctx.font = `700 ${font}px Arial`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(text, x + w / 2, y + h / 2 + 0.5)
@@ -288,6 +347,7 @@ function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: Exclude<
 
 export function createRoadLabels() {
   let shields: ShieldRoute[] = []
+  let guider: ReturnType<typeof createRoadGuide> | null = null
   let names: NameGroup[] = []
   let covered = new Set<string>()
   const widths = new Map<string, number>()
@@ -311,8 +371,8 @@ export function createRoadLabels() {
     let bitmap = bitmaps.get(key)
     if (!bitmap) {
       const font = small ? 10.5 : 12, sign = isSignKind(kind)
-      const w = sign ? (small ? 28 : 34) : Math.max(28, Math.ceil(measure(ctx, `800 ${font}px Arial`, text) + 14))
-      const h = sign ? Math.ceil(w * 1.02) : small ? 17 : 20
+      const w = sign ? (kind === 'rb' ? (small ? 28 : 34) : (small ? 36 : 44)) : Math.max(28, Math.ceil(measure(ctx, `800 ${font}px Arial`, text) + 14))
+      const h = sign ? Math.ceil(w * signRatio(kind)) : small ? 17 : 20
       const canvas = document.createElement('canvas')
       canvas.width = Math.ceil(w * dpr); canvas.height = Math.ceil(h * dpr)
       const paint = canvas.getContext('2d')
@@ -373,6 +433,7 @@ export function createRoadLabels() {
     nextShields.sort((a, b) => a.minZoom - b.minZoom || b.route.km - a.route.km)
     nextNames.sort((a, b) => a.weight - b.weight || b.length - a.length)
     shields = nextShields
+    guider = null
     names = nextNames
   }
 
@@ -511,7 +572,7 @@ export function createRoadLabels() {
     let bitmap = bitmaps.get(key)
     if (!bitmap) {
       // Painted once, large; drawn smaller the farther the post stands.
-      const w = 128, h = Math.ceil(w * 1.02)
+      const w = 128, h = Math.ceil(w * signRatio(kind))
       const canvas = document.createElement('canvas')
       canvas.width = Math.ceil(w * dpr); canvas.height = Math.ceil(h * dpr)
       const paint = canvas.getContext('2d')
@@ -523,10 +584,72 @@ export function createRoadLabels() {
     return bitmap
   }
 
+  /** The direction board over the road at a post, for someone driving the way the camera looks. */
+  function drawBoard(frame: RoadLabelFrame, dpr: number) {
+    const { ctx, map, width, height } = frame
+    const bearing = map.getBearing?.() ?? 0
+    let best: { item: ShieldRoute; post: SignPost; forward: boolean; x: number; y: number; off: number } | null = null
+    for (const item of shields) {
+      if (!isSignKind(item.shield.kind) || !inView(item.bbox, frame)) continue
+      for (const post of item.posts ??= signPosts(item.chains)) {
+        const { lon, lat } = post.road
+        if (lon < frame.west || lon > frame.east || lat < frame.south || lat > frame.north) continue
+        const turn = ((post.heading - bearing) % 360 + 540) % 360 - 180
+        const forward = Math.abs(turn) <= 40
+        if (!forward && Math.abs(turn) < 140) continue
+        const point = map.project([lon, lat])
+        // Low enough for the whole board to fit above its poles, high enough to clear the card below.
+        if (point.x < width * 0.2 || point.x > width * 0.8 || point.y < height * 0.3 || point.y > height * 0.66) continue
+        // The post nearest the middle of the open part of the screen.
+        const off = Math.abs(point.y - height * 0.47) + Math.abs(point.x - width / 2) * 0.5
+        if (!best || off < best.off) best = { item, post, forward, x: point.x, y: point.y, off }
+      }
+    }
+    if (!best) return null
+    const { item, post, forward, x, y } = best
+    post.guides ??= []
+    guider ??= createRoadGuide(shields.map(entry => entry.route))
+    const guide = post.guides[forward ? 1 : 0] ??= guider.guide(item.route.id, post.road, forward ? post.a : post.b, forward ? post.b : post.a)
+    if (!guide.towns.length) return null
+    const other = guide.turn ? shields.find(entry => entry.route.id === guide.turn!.route) : undefined
+    const turn: BoardTurn = other && isSignKind(other.shield.kind) ? { kind: other.shield.kind, text: other.shield.text } : null
+    const own = { kind: item.shield.kind as SignKind, text: item.shield.text }
+    const w = Math.min(width * 0.86, 330), scale = w / BOARD_W, h = boardHeight(guide, turn) * scale
+    const stem = Math.max(26, w * 0.16), left = Math.max(6, Math.min(width - w - 6, x - w / 2)), top = y - stem - h
+    const key = `board|${own.text}|${JSON.stringify(guide)}|${dpr}`
+    let bitmap = bitmaps.get(key)
+    if (!bitmap) {
+      const tall = boardHeight(guide, turn)
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.ceil(BOARD_W * dpr); canvas.height = Math.ceil(tall * dpr)
+      const paint = canvas.getContext('2d')
+      if (paint) { paint.scale(dpr, dpr); paintBoard(paint, guide, own, turn) }
+      bitmap = { canvas, w: BOARD_W, h: tall }
+      if (bitmaps.size > 600) bitmaps.clear()
+      bitmaps.set(key, bitmap)
+    }
+    ctx.save()
+    // The gantry: a pole at each end and the beam the board hangs on.
+    const thick = Math.max(4, w * 0.022)
+    for (const pole of [left + w * 0.06, left + w * 0.94 - thick]) {
+      ctx.fillStyle = 'rgba(0,0,0,.22)'
+      ctx.beginPath(); ctx.ellipse(pole + thick / 2, y, thick * 1.6, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#8d97a1'; ctx.fillRect(pole, top - thick, thick, y - top + thick)
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(pole, top - thick, thick * 0.35, y - top + thick)
+    }
+    ctx.fillStyle = '#8d97a1'; ctx.fillRect(left + w * 0.04, top - thick, w * 0.92, thick * 0.8)
+    ctx.drawImage(bitmap.canvas, left, top, w, h)
+    ctx.restore()
+    const box = [left, top - thick, left + w, y]
+    frame.boxes.push({ box, label: { lon: post.road.lon, lat: post.road.lat, name: item.shield.text, kind: 'route', owner: item.route.id, minzoom: 0, maxzoom: null } })
+    return box
+  }
+
   /** The 3D view's road signs: upright on a post, smaller the farther away, the near ones in front. */
   function drawSigns(frame: RoadLabelFrame) {
     const { ctx, map, width, height, floor } = frame
     const dpr = ctx.getTransform?.().a || 1
+    const board = drawBoard(frame, dpr)
     const turn = (map.getBearing?.() ?? 0) * RAD
     const found: { item: ShieldRoute; post: SignPost; x: number; y: number; w: number }[] = []
     for (const item of shields) {
@@ -537,13 +660,13 @@ export function createRoadLabels() {
         if (!Number.isFinite(point.x) || point.x < -20 || point.x > width + 20 || point.y < floor + 40 || point.y > height + 40) continue
         // Screen pixels of 10 m across the view at the post: its perspective.
         const side = map.project([post.lon + 10 * Math.cos(turn) / (111320 * Math.cos(post.lat * RAD)), post.lat - 10 * Math.sin(turn) / 110540])
-        const w = Math.min(112, Math.hypot(side.x - point.x, side.y - point.y) * 2.1)
+        const w = Math.min(96, Math.hypot(side.x - point.x, side.y - point.y) * 1.8)
         if (w >= 30) found.push({ item, post, x: point.x, y: point.y, w })
       }
     }
     // Near posts first, so a far one never hides behind them half seen.
     found.sort((a, b) => b.y - a.y)
-    const taken: number[][] = [], kept: typeof found = []
+    const taken: number[][] = board ? [board] : [], kept: typeof found = []
     for (const sign of found) {
       const tall = sign.w * 1.75
       const box = [sign.x - sign.w / 2 - 6, sign.y - tall - 4, sign.x + sign.w / 2 + 6, sign.y]
@@ -555,7 +678,7 @@ export function createRoadLabels() {
     ctx.save()
     for (const { item, post, x, y, w } of kept.reverse()) {
       const bitmap = signBitmap(item.shield.text, item.shield.kind as SignKind, dpr)
-      const h = w * 1.02, stem = w * 0.7, top = y - stem - h
+      const h = bitmap.h / bitmap.w * w, stem = w * 0.7, top = y - stem - h
       ctx.fillStyle = 'rgba(0,0,0,.22)'
       ctx.beginPath(); ctx.ellipse(x, y, w * 0.3, w * 0.09, 0, 0, Math.PI * 2); ctx.fill()
       const thick = Math.max(2, w * 0.07)

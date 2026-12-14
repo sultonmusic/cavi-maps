@@ -15,6 +15,7 @@ import ts from 'typescript'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const started = performance.now()
 const cache = new Map()
+const cities = await import('../lib/cities.mjs')
 // Run the source helpers without changing their bundler-compatible extensionless imports.
 function loadHelper(relative) {
   const filename = resolve(root, relative)
@@ -27,6 +28,7 @@ function loadHelper(relative) {
   const module = { exports: {} }
   cache.set(filename, module.exports)
   const requireHelper = specifier => {
+    if (specifier === './cities.mjs') return cities
     assert.ok(specifier.startsWith('./'), `Unexpected helper dependency: ${specifier}`)
     return loadHelper(resolve(dirname(filename), specifier + (specifier.endsWith('.ts') ? '' : '.ts')))
   }

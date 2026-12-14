@@ -1,19 +1,31 @@
 /**
- * The Tajik road sign: one shield shape for every official number, a red band on top and the number
- * under it. Green is РБ, РҶ and E roads, blue is AH. From Menga Maps' proposed sign standard.
+ * Road signs: every kind of number has its own look, everywhere it is drawn (map, card, 3D view).
+ * РБ is the Tajik shield with a red band (Menga Maps' proposed sign standard); РҶ a rounded green
+ * plate; AH a blue one; E a square-cornered green one; an old Soviet number a white dashed plate,
+ * so it never passes for an official one.
  */
-export type SignKind = 'rb' | 'rj' | 'ah' | 'e'
-/** The outline in a 100 × 102 box. */
+export type SignKind = 'rb' | 'rj' | 'ah' | 'e' | 'old'
+/** The shield outline in a 100 × 102 box. */
 export const SIGN_PATH = 'M10 4 Q30 11 50 4 Q70 11 90 4 C97 17 99 29 98 45 C94 72 77 88 50 98 C23 88 6 72 2 45 C1 29 3 17 10 4 Z'
 export const SIGN_RED = '#c8102e'
-const SIGNS: Record<SignKind, { label: string; code: string; color: string }> = {
-  rb: { label: 'РОҲИ АСОСӢ', code: 'РБ', color: '#00663d' },
-  rj: { label: 'РОҲИ МАҲАЛЛӢ', code: 'РҶ', color: '#00663d' },
-  ah: { label: 'РОҲИ ОСИЁ', code: 'AH', color: '#14498c' },
-  e: { label: 'РОҲИ АВРУПО', code: 'E', color: '#00663d' },
+type SignStyle = {
+  label: string
+  /** The letters on a small РБ shield. */
+  code: string
+  color: string; text: string; ring: string
+  /** Corner radius of a plate, in parts of its height. */
+  round: number
+  dashed?: boolean
 }
-export function isSignKind(kind: string): kind is SignKind { return kind in SIGNS }
-/** What goes on the sign: the full label, the short code for a small one, the colour and the number. */
+const SIGNS: Record<SignKind, SignStyle> = {
+  rb: { label: 'РОҲИ АСОСӢ', code: 'РБ', color: '#00663d', text: '#ffffff', ring: '#ffffff', round: 0 },
+  rj: { label: 'РОҲИ МАҲАЛЛӢ', code: 'РҶ', color: '#0b7a43', text: '#ffffff', ring: '#ffffff', round: 0.34 },
+  ah: { label: 'РОҲИ ОСИЁ', code: 'AH', color: '#1650b0', text: '#ffffff', ring: '#ffffff', round: 0.16 },
+  e: { label: 'РОҲИ АВРУПО', code: 'E', color: '#157a2c', text: '#ffffff', ring: '#ffffff', round: 0.04 },
+  old: { label: 'РАҚАМИ КӮҲНА', code: '', color: '#ffffff', text: '#2b2b2b', ring: '#6f6f6f', round: 0.18, dashed: true },
+}
+export function isSignKind(kind: string): kind is SignKind { return Object.hasOwn(SIGNS, kind) }
+/** How a sign looks and what goes on it. `number` is for the shield, `plate` for a rectangular sign. */
 export function roadSign(kind: SignKind, text: string) {
-  return { ...SIGNS[kind], number: text.replace(/^\D+/, '') }
+  return { ...SIGNS[kind], shield: kind === 'rb', number: text.replace(/^\D+/, ''), plate: kind === 'rj' ? text.replace(/^(\D+)/, '$1 ') : text }
 }
