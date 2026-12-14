@@ -18,7 +18,7 @@ export function RoadSign({kind, text, size = 64}: {kind: SignKind; text: string;
       </g>
     </svg>;
   }
-  const top = small ? sign.code : sign.label, numberSize = sign.number.length > 3 ? 30 : sign.number.length > 2 ? 36 : 46;
+  const top = small ? sign.code : sign.label, numberSize = small ? (sign.number.length > 3 ? 30 : sign.number.length > 2 ? 36 : 46) : (sign.number.length > 3 ? 28 : sign.number.length > 2 ? 32 : 38);
   return <svg className="road-sign" viewBox="0 0 100 102" width={size} height={size * 1.02} role="img" aria-label={`Дорога ${text}`}>
     <path d={SIGN_PATH} fill="#000" opacity=".18" transform="translate(0 2.5)"/>
     <path d={SIGN_PATH} fill="#fff" stroke="#8d97a1" strokeWidth=".9"/>
@@ -26,7 +26,8 @@ export function RoadSign({kind, text, size = 64}: {kind: SignKind; text: string;
     <g clipPath={`url(#${clip})`}><rect width="100" height="102" fill={sign.color}/><rect width="100" height="34" fill={SIGN_RED}/><rect y="34" width="100" height="3.5" fill="#fff"/></g>
     <g fill="#fff" fontFamily={FONT} fontWeight="700" textAnchor="middle">
       <text x="50" y={small ? 28 : 25} fontSize={small ? 22 : 11.5} {...fit(top, small ? 22 : 11.5, 76)}>{top}</text>
-      <text x="50" y="73" fontSize={numberSize} {...fit(sign.number, numberSize, 76)}>{sign.number}</text>
+      {!small && <text x="50" y="52" fontSize="16">{sign.code}</text>}
+      <text x="50" y={small ? 73 : 80} fontSize={numberSize} {...fit(sign.number, numberSize, 76)}>{sign.number}</text>
     </g>
   </svg>;
 }

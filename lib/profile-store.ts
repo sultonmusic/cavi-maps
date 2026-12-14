@@ -34,6 +34,7 @@ export const PROFILE_KEYS = {
   voice: 'atlas-voice',
   mode: 'atlas-mode',
   buildingDetail: 'atlas-building-detail',
+  turnBoards: 'atlas-turn-boards',
 } as const;
 export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({ homeCity: null, openInHomeCity: false, start3d: false });
 const MAX_PLACES = 12, MAX_ROUTES = 8, MAX_TEXT = 200;
@@ -114,6 +115,14 @@ export function readVoice(): boolean {
 }
 export function writeVoice(on: boolean) {
   writeRaw(PROFILE_KEYS.voice, on ? 'on' : 'off');
+}
+
+/** Direction boards by the road before turns: a beta, off unless the reader turned it on. */
+export function readTurnBoards(): boolean {
+  return readRaw(PROFILE_KEYS.turnBoards) === 'on';
+}
+export function writeTurnBoards(on: boolean) {
+  writeRaw(PROFILE_KEYS.turnBoards, on ? 'on' : 'off');
 }
 
 /** Close-up building detail (windows, roofs, street trees); on unless the reader turned it off. */

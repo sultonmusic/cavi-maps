@@ -13,7 +13,7 @@ import {CITIES,REGIONS,cityAt,cityByName} from '@/lib/cities.mjs';
 import {kindLabel,PLACE_KIND_LABELS} from '@/lib/place-kinds.mjs';
 import {plural,distanceLabel,type SearchPlace} from '@/lib/place-search';
 import {MODES,MODE_LABELS,type Mode} from '@/lib/travel.mjs';
-import {readPrefs,writePrefs,readVoice,writeVoice,readBuildingDetail,writeBuildingDetail,readMode,writeMode,recentPlaces,recentRoutes,clearHistory,homePlace,setHomePlace,onProfileChange,type HomeSlot,type Prefs,type RecentPlace,type RecentRoute,type StoredPlace} from '@/lib/profile-store';
+import {readPrefs,writePrefs,readTurnBoards,readVoice,writeTurnBoards,writeVoice,readBuildingDetail,writeBuildingDetail,readMode,writeMode,recentPlaces,recentRoutes,clearHistory,homePlace,setHomePlace,onProfileChange,type HomeSlot,type Prefs,type RecentPlace,type RecentRoute,type StoredPlace} from '@/lib/profile-store';
 import {offlineSupported,offlineStatus,planArea,planGraph,saveUrls,clearSavedMaps,savedAreas,rememberArea,forgetAreas,buildInfo,type OfflineStatus,type SavedArea} from '@/lib/offline-maps';
 import {cityArea,viewArea,formatBytes,type OfflineArea} from '@/lib/offline-areas.mjs';
 import {siteUrl,SITE_ROOT} from '@/lib/site-url';
@@ -50,9 +50,9 @@ const MODE_ICONS:Record<Mode,LucideIcon>={foot:Footprints,bike:Bike,scooter:Scoo
 const ASK_ABOVE=30*1024*1024;
 const COUNTRY_REGIONS=REGIONS.filter(region=>region!=='Вся страна');
 
-type Snapshot={prefs:Prefs;voice:boolean;detail:boolean;mode:Mode;home:StoredPlace|null;work:StoredPlace|null;places:RecentPlace[];routes:RecentRoute[];areas:SavedArea[]};
+type Snapshot={prefs:Prefs;voice:boolean;boards:boolean;detail:boolean;mode:Mode;home:StoredPlace|null;work:StoredPlace|null;places:RecentPlace[];routes:RecentRoute[];areas:SavedArea[]};
 function readAll():Snapshot{
- return {prefs:readPrefs(),voice:readVoice(),detail:readBuildingDetail(),mode:readMode(),home:homePlace('home'),work:homePlace('work'),places:recentPlaces(),routes:recentRoutes(),areas:savedAreas()};
+ return {prefs:readPrefs(),voice:readVoice(),boards:readTurnBoards(),detail:readBuildingDetail(),mode:readMode(),home:homePlace('home'),work:homePlace('work'),places:recentPlaces(),routes:recentRoutes(),areas:savedAreas()};
 }
 /** Everything the page shows from the device, re-read on every change and whenever the page opens. */
 function useProfile(open:boolean){
@@ -440,7 +440,7 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
   </>)}
 
   {sub('navi','Навигация',<>
-   <div className="cv-group"><SwitchRow icon="vol" title="Голосовые подсказки" hint="Навигатор проговаривает повороты" on={snap.voice} onToggle={writeVoice}/></div>
+   <div className="cv-group"><SwitchRow icon="vol" title="Голосовые подсказки" hint="Навигатор проговаривает повороты" on={snap.voice} onToggle={writeVoice}/><SwitchRow icon="navi" title="Указатели на поворотах (бета)" hint="Щит у дороги перед поворотом" on={snap.boards} onToggle={writeTurnBoards}/></div>
    <div className="cv-group-h" id="profile-mode-label">Способ передвижения по умолчанию</div>
    <div className="cv-group"><div className="cv-tmodes" role="group" aria-labelledby="profile-mode-label">
     {MODES.filter(m=>m!=='bus'&&m!=='taxi').map(m=>{const ModeIcon=MODE_ICONS[m];return <button type="button" key={m} className={snap.mode===m?'on':''} aria-pressed={snap.mode===m} onClick={()=>writeMode(m)}><ModeIcon size={16} aria-hidden="true"/>{MODE_LABELS[m]}</button>})}

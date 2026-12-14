@@ -5,6 +5,7 @@ import {ArrowDown,ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,CornerUpLeft,Cor
 import {alongRoute,buildManeuvers,distance,navigationSnapshot,routeAhead,type LatLng} from '@/lib/navigation';
 import {MODES,MODE_LABELS,MODE_NETWORK,MODE_SPEEDS,arrivalPhrase,isMode,turnPrompt,type Mode} from '@/lib/travel.mjs';
 import {hush,say,speechAvailable} from '@/lib/voice';
+import {readTurnBoards} from '@/lib/profile-store';
 import {indexPlaces,searchPlaces} from '@/lib/place-search';
 import {rememberRoute} from '@/lib/profile-store';
 import type {AtlasGL,RouteLines} from '@/lib/atlas-gl';
@@ -309,7 +310,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  useEffect(()=>{if(!started||!ready)return;
   atlasRef.current?.setSignRouter((from,heading,to)=>new Promise(resolve=>{const id=++signId.current;signAsks.current.set(id,resolve);routeWorker().postMessage({sign:id,start:from,heading,end:to})}))},[started,ready,atlasRef]);
  // One board before each turn, about a house's length short of it. Turns close together are one junction and share it.
- useEffect(()=>{const atlas=atlasRef.current;if(!atlas||!started||!route||!destination){atlas?.setTurnBoards([]);return}
+ useEffect(()=>{const atlas=atlasRef.current;if(!atlas||!started||!route||!destination||!readTurnBoards()){atlas?.setTurnBoards([]);return}
   let last=-1000;
   atlas.setTurnBoards(maneuvers.flatMap(m=>{
    if((m.kind!=='left'&&m.kind!=='right'&&m.kind!=='uturn')||m.metersFromStart-last<150)return[];

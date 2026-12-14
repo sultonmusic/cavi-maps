@@ -261,8 +261,9 @@ function paintSign(ctx: CanvasRenderingContext2D, text: string, kind: SignKind, 
   ctx.fillStyle = '#fff'
   ctx.font = full ? '700 12px "Arial Narrow",Arial' : '700 27px "Arial Narrow",Arial'
   ctx.fillText(full ? sign.label : sign.code, 50, full ? 26 : 31, 76)
-  ctx.font = `700 ${sign.number.length > 3 ? 34 : sign.number.length > 2 ? 40 : 48}px "Arial Narrow",Arial`
-  ctx.fillText(sign.number, 50, 75, 76)
+  if (full) { ctx.font = '700 17px "Arial Narrow",Arial'; ctx.fillText(sign.code, 50, 53, 76) }
+  ctx.font = `700 ${sign.number.length > 3 ? 28 : sign.number.length > 2 ? (full ? 32 : 40) : (full ? 36 : 48)}px "Arial Narrow",Arial`
+  ctx.fillText(sign.number, 50, full ? 82 : 75, 76)
   ctx.restore()
 }
 /** A sign's height for its width. */
@@ -441,8 +442,6 @@ export function createRoadLabels() {
     ctx.save()
     for (const item of shields) {
       if (zoom < item.minZoom || !inView(item.bbox, frame)) continue
-      // In the 3D view an official number stands by the road on its own post (drawSigns).
-      if (frame.banners && isSignKind(item.shield.kind)) continue
       const { route } = item
       const shield = item.shield
       for (const anchor of item.anchors) {
