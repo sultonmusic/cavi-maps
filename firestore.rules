@@ -57,7 +57,7 @@ service cloud.firestore {
     // The yearly ranking of towns: written once by the administrator's panel from 6 December, never changed, read by all.
     match /rankings/{id} {
       allow read: if true;
-      allow create: if admin() && request.resource.data.keys().hasOnly(['year','at','places']) && request.resource.data.year is int && request.resource.data.year >= 2027 && id == string(request.resource.data.year) && request.time >= timestamp.date(request.resource.data.year,12,6) && request.resource.data.places is list && request.resource.data.places.size() <= 10 && request.resource.data.at == request.time;
+      allow create: if admin() && request.resource.data.keys().hasOnly(['year','at','places']) && request.resource.data.year is int && request.resource.data.year >= 2026 && id == string(request.resource.data.year) && request.time >= timestamp.date(request.resource.data.year,12,6) && request.resource.data.places is list && request.resource.data.places.size() <= 10 && request.resource.data.at == request.time;
       allow delete: if admin();
     }
     // Chat with the operator: one per anonymous identity, read by its owner and the administrator.

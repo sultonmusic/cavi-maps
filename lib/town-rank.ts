@@ -8,7 +8,7 @@ export type TownVote={key:string;rating:number;at:number};
 export type RankedTown={key:string;name:string;rank:number;average:number;votes:number;reviews:number};
 export type Ranking={year:number;at:number;places:RankedTown[]};
 
-export const FIRST_YEAR=2027;
+export const FIRST_YEAR=2026;
 export const OFFICIAL_DATE=(year:number)=>`6 декабря ${year}`;
 /** The year whose list should exist by now, or 0 before the first one is due. */
 export function dueYear(now=new Date()){const year=now.getUTCFullYear(),due=now.getUTCMonth()===11&&now.getUTCDate()>=6?year:year-1;return due>=FIRST_YEAR?due:0}
