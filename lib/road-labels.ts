@@ -188,7 +188,8 @@ export const SIGN_SITE_METERS = 800
 /** Half the width of the carriageway, in metres, by kind of road: the pole stands just past it. */
 const HALF_ROAD: Record<RouteHw, number> = { motorway: 11, trunk: 9, primary: 7, secondary: 6, tertiary: 5, other: 4.5 }
 /** The board spans the lanes of its direction from the pole on the right shoulder, as a real one does. */
-const POLE_GAP = 2, BOARD_MIN_PX = 120, BOARD_MAX_PX = 250
+/** A board is BOARD_METERS wide and stands STEM_METERS up: bigger than a real one, so it can be read. */
+const POLE_GAP = 2, BOARD_METERS = 56, STEM_METERS = 11
 /** The 3D signs: from this tilt and zoom on. */
 export const SIGNS_MIN_PITCH = 30
 export const SIGNS_MIN_ZOOM = 14.5
@@ -599,58 +600,51 @@ export function createRoadLabels() {
    */
   function drawSigns(frame: RoadLabelFrame) {
     const { ctx, map, width, height } = frame
-    // A driver looks far ahead: signs may stand up to near the horizon, higher than labels do.
+    // A driver looks far ahead: boards may stand up to near the horizon, higher than labels do.
     const floor = Math.min(frame.floor, height * 0.14)
     const dpr = ctx.getTransform?.().a || 1
     const bearing = map.getBearing?.() ?? 0, turn = bearing * RAD, lift = Math.sin((map.getPitch?.() ?? 60) * RAD)
-    const found: { item: ShieldRoute; site: SignSite; x: number; y: number; scale: number }[] = []
+    const found: { item: ShieldRoute; site: SignSite; x: number; y: number; scale: number; face: number }[] = []
     for (const item of shields) {
       if (!isSignKind(item.shield.kind) || !inView(item.bbox, frame)) continue
       const half = HALF_ROAD[item.route.hw] ?? 5
       for (const site of item.sites ??= signSites(item.chains)) {
         const { lon, lat } = site.road
         if (lon < frame.west || lon > frame.east || lat < frame.south || lat > frame.north) continue
-        // Read from the front only: the camera looks the way the traffic it serves goes.
-        if (Math.cos((site.heading - bearing) * RAD) < 0.5) continue
         const east = 111320 * Math.cos(lat * RAD), north = 110540, way = site.heading * RAD, out = half + POLE_GAP
         const foot = map.project([lon + Math.cos(way) * out / east, lat - Math.sin(way) * out / north])
-        if (!Number.isFinite(foot.x) || foot.x < -40 || foot.x > width + 260 || foot.y < floor + 30 || foot.y > height * 0.75) continue
+        if (!Number.isFinite(foot.x) || foot.y < floor || foot.y > height * 1.6) continue
         const side = map.project([lon + 10 * Math.cos(turn) / east, lat - 10 * Math.sin(turn) / north]), point = map.project([lon, lat])
-        found.push({ item, site, x: foot.x, y: foot.y, scale: Math.hypot(side.x - point.x, side.y - point.y) / 10 })
+        found.push({ item, site, x: foot.x, y: foot.y, scale: Math.hypot(side.x - point.x, side.y - point.y) / 10, face: Math.cos((site.heading - bearing) * RAD) })
       }
     }
-    // Nearest first: they claim their room; the far ones go behind or wait their turn.
-    found.sort((a, b) => b.y - a.y)
-    const placed: { box: number[]; draw: () => void }[] = [], said = new Set<string>()
-    for (const { item, site, x, y, scale } of found) {
+    // Like buildings: drawn far to near, each its true size for its distance, never moved or hidden for room.
+    found.sort((a, b) => a.y - b.y)
+    ctx.save()
+    for (const { item, site, x, y, scale, face } of found) {
+      // A flat board across the road: seen at a slant it narrows, from behind it shows its grey back.
+      const full = scale * BOARD_METERS, w = full * Math.max(Math.abs(face), 0.05)
+      if (full < 14 || full > width * 3 || x - w > width || x + w < 0) continue
       guider ??= createRoadGuide(shields.map(entry => entry.route))
       const guide = site.guide ??= guider.guide(item.route.id, site.road, site.a, site.b)
-      // The nearest board with these words is enough: the ones behind it say the same.
-      const words = item.route.id + guide.towns.map(town => town.name).join() + (guide.turn?.name ?? '')
-      if (!guide.towns.length || said.has(words)) continue
-      const half = HALF_ROAD[item.route.hw] ?? 5
-      const w = Math.min(BOARD_MAX_PX, Math.max(BOARD_MIN_PX * Math.min(1, scale / 1.2), scale * half * 2.4))
-      if (w < 70) continue
+      if (!guide.towns.length) continue
       const other = guide.turn ? shields.find(entry => entry.route.id === guide.turn!.route) : undefined
       const turnSign: BoardTurn = other && isSignKind(other.shield.kind) ? { kind: other.shield.kind, text: other.shield.text } : null
       const bitmap = boardBitmap(guide, { kind: item.shield.kind as SignKind, text: item.shield.text }, turnSign, dpr)
-      const h = w * bitmap.h / BOARD_W, stem = Math.max(h * 0.55, scale * 6 * lift)
-      const left = x - w, top = y - stem - h
-      const box = [left, top, x + 4, y]
-      if (top < floor + 4 || placed.some(board => overlaps(box, [board.box]))) continue
-      said.add(words)
-      placed.push({ box, draw: () => {
-        const thick = Math.max(3, w * 0.03)
-        ctx.fillStyle = 'rgba(0,0,0,.22)'
-        ctx.beginPath(); ctx.ellipse(x, y, thick * 1.8, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = '#8d97a1'; ctx.fillRect(x - thick / 2, top + h * 0.2, thick, y - top - h * 0.2)
-        ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - thick / 2, top + h * 0.2, thick * 0.35, y - top - h * 0.2)
-        ctx.drawImage(bitmap.canvas, left, top, w, h)
-      } })
-      frame.boxes.push({ box, label: { lon: site.road.lon, lat: site.road.lat, name: item.shield.text, kind: 'route', owner: item.route.id, minzoom: 0, maxzoom: null } })
+      const h = full * bitmap.h / BOARD_W, stem = STEM_METERS * scale * lift
+      const left = face >= 0 ? x - w : x, top = y - stem - h, thick = Math.max(2, scale * 0.5)
+      ctx.fillStyle = 'rgba(0,0,0,.22)'
+      ctx.beginPath(); ctx.ellipse(x, y, thick * 1.8, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#8d97a1'; ctx.fillRect(x - thick / 2, top + h * 0.2, thick, y - top - h * 0.2)
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - thick / 2, top + h * 0.2, thick * 0.35, y - top - h * 0.2)
+      if (face < 0) {
+        ctx.fillStyle = '#9aa3ad'; ctx.fillRect(left, top, w, h)
+        ctx.fillStyle = '#7d8691'; ctx.fillRect(left, top + h * 0.45, w, Math.max(1, h * 0.06))
+        continue
+      }
+      ctx.drawImage(bitmap.canvas, left, top, w, h)
+      frame.boxes.push({ box: [left, top, x + 4, y], label: { lon: site.road.lon, lat: site.road.lat, name: item.shield.text, kind: 'route', owner: item.route.id, minzoom: 0, maxzoom: null } })
     }
-    ctx.save()
-    for (const board of placed.reverse()) board.draw()
     ctx.restore()
   }
 

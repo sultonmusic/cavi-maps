@@ -43,3 +43,13 @@
 .demo-controls{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .demo-controls button{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:42px;padding:0 10px;border-radius:999px;border:1px solid var(--line,#ddd);background:#fff;color:#000;font:inherit;font-weight:700;font-size:13px}
 .route-planner .preview-actions button.demo-navigation{flex:0 0 auto;min-width:96px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-size:15px}
+/* Speed and the limit, top right while driving; the bottom panel folds down to its figures. */
+.speed-panel{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 150px);z-index:21;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.speed-now{width:62px;height:62px;border-radius:50%;background:#fff;color:#1b1f24;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 14px #0003;line-height:1}
+.speed-now strong{font-size:24px;font-weight:800}.speed-now span{font-size:10px;color:#6b7280;margin-top:2px}
+.speed-now.over{background:#e5484d;color:#fff}.speed-now.over span{color:#fff}
+.speed-limit{width:50px;height:50px;border-radius:50%;background:#fff;border:6px solid #e5484d;color:#111;font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px #0003;box-sizing:border-box}
+.navigation-dock .dock-handle{display:block;width:56px;height:18px;margin:-6px auto 4px;padding:0;border:0;background:none;cursor:pointer;position:relative}
+.navigation-dock .dock-handle::after{content:"";position:absolute;left:12px;right:12px;top:6px;height:5px;border-radius:3px;background:#c7ccd3}
+.navigation-dock .trip-stats{cursor:pointer}
+.navigation-dock.folded>:not(.dock-handle):not(.trip-stats){display:none!important}

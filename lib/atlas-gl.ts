@@ -1385,7 +1385,8 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     }
     // Shields go in the room the names left, and answer a tap as kind 'route' with the route id.
     const shieldBoxes: { box: number[]; label: AtlasLabel }[] = []
-    const banners = map.getPitch() >= SIGNS_MIN_PITCH && zoom >= SIGNS_MIN_ZOOM
+    // Direction boards stand by the road only while driving a route; the map otherwise keeps its flat shields.
+    const banners = driving && map.getPitch() >= SIGNS_MIN_PITCH && zoom >= SIGNS_MIN_ZOOM
     const frame = { ctx, map, zoom, width: size.width, height: size.height, floor, west, east, south, north, occupied, boxes: shieldBoxes, banners }
     if (!tidy) roadLabels.drawShields(frame)
     // Signs beside the road stay up in the tidy view too: they are part of the road, not a map label.
@@ -1440,6 +1441,26 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   function setLocationArrow(next: ArrowPosition | null) {
     if (!next) { arrow.set(null); return }
     arrow.set({ ...next, lane: keep(laneAt(laneIndex, next.lon, next.lat, next.heading ?? arrow.heading(), 10)) })
+  }
+
+  /** The usual legal limit in km/h where a car is, by Tajikistan's traffic rules: 60 among houses
+      (40 on a side street there), 90 on open road, 60 on a country lane. Null when no road is drawn there. */
+  function speedLimitAt(lon: number, lat: number): number | null {
+    const layers = (ids: string[]) => ids.filter(id => map.getLayer(id))
+    const around = (metres: number): [[number, number], [number, number]] => {
+      const east = metres / (111320 * Math.cos(lat * Math.PI / 180)), north = metres / 110540
+      const corners = [[lon - east, lat - north], [lon + east, lat - north], [lon + east, lat + north], [lon - east, lat + north]]
+        .map(corner => map.project(corner as [number, number]))
+      return [[Math.min(...corners.map(c => c.x)), Math.min(...corners.map(c => c.y))], [Math.max(...corners.map(c => c.x)), Math.max(...corners.map(c => c.y))]]
+    }
+    const roads = map.queryRenderedFeatures(around(12), { layers: layers(['road-surface', 'road-surface-far', 'asphalt-surface', 'asphalt-surface-far']) })
+    const kinds = new Set(roads.map(road => road.properties?.kind))
+    const live = map.queryRenderedFeatures(around(12), { layers: layers(['asphalt-surface-live']) }).length > 0
+    if (!kinds.size && !live) return null
+    const main = kinds.has('road-main') || kinds.has('road-secondary')
+    const houses = map.queryRenderedFeatures(around(150), { layers: layers(['country-3d', 'houses-3d', 'admin-3d', 'buildings-flat']) }).length
+    if (houses >= 8) return main ? 60 : 40
+    return main ? 90 : 60
   }
 
   /* OpenStreetMap's asphalt streets, loaded tile by tile near where the map looks. The admin's own
@@ -2137,9 +2158,12 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   }
 
   /** While driving, the distance fades into haze and is revealed as you approach it. */
-  function setDrivingView(driving: boolean) {
+  let driving = false
+  function setDrivingView(on: boolean) {
+    driving = on
+    map.triggerRepaint()
     const apply = () => {
-      if (driving) {
+      if (on) {
         map.setSky({
           'sky-color': '#e9eee9', 'horizon-color': '#f3f2ec', 'fog-color': '#f1efe7',
           'sky-horizon-blend': 0.9, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.35, 'atmosphere-blend': 0,
@@ -2200,7 +2224,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     /** Screen pixels from a ground point to the same point `metres` up, to stand a pin on a roof. */
     liftOffset: (lon: number, lat: number, metres: number) => liftOffset(map, lon, lat, metres),
     setLabels, setTidy, setRoadRoutes, setPoints, setPointFocus, setSelection, setRoutes, setLiveRoads, setBuildings, setOsmBuildings, setBuildingInfo, setAdminBuildings, setCityObjects,
-    setEditorShapes, vertex, setLocationArrow, setTravelMode,
+    setEditorShapes, vertex, setLocationArrow, speedLimitAt, setTravelMode,
     setBuildingDetail: detail.setEnabled, buildingDetailStats: detail.stats,
   }
 }

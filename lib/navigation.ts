@@ -31,11 +31,18 @@ export function distance(a: LatLng, b: LatLng): number {
   return 2 * EARTH_RADIUS * Math.asin(Math.sqrt(clamp(h, 0, 1)));
 }
 
+// A route is measured once: the arrow asks where it is along it every frame.
+const measured = new WeakMap<LatLng[], { cumulative: Float64Array; total: number } | null>();
 function pathData(path: LatLng[]) {
-  if (!path.length || path.some(p => !validPoint(p))) return null;
-  const cumulative = new Float64Array(path.length);
-  for (let i = 1; i < path.length; i++) cumulative[i] = cumulative[i - 1] + distance(path[i - 1], path[i]);
-  return { cumulative, total: cumulative[cumulative.length - 1] };
+  if (measured.has(path)) return measured.get(path)!;
+  let data: { cumulative: Float64Array; total: number } | null = null;
+  if (path.length && !path.some(p => !validPoint(p))) {
+    const cumulative = new Float64Array(path.length);
+    for (let i = 1; i < path.length; i++) cumulative[i] = cumulative[i - 1] + distance(path[i - 1], path[i]);
+    data = { cumulative, total: cumulative[cumulative.length - 1] };
+  }
+  measured.set(path, data);
+  return data;
 }
 
 function interpolate(a: LatLng, b: LatLng, t: number): LatLng {
@@ -72,6 +79,16 @@ export function alongRoute(path: LatLng[], metres: number): { point: LatLng; hea
   const ahead = atDistance(path, data.cumulative, Math.min(data.total, metres + 4));
   const heading = distance(behind, ahead) > 0.5 ? (bearing(behind, ahead) + 360) % 360 : 0;
   return { point, heading, total: data.total };
+}
+
+/** The route still ahead of `metres` along it: that point, then every vertex after it. */
+export function routeAhead(path: LatLng[], metres: number): LatLng[] {
+  const data = pathData(path);
+  if (!data) return [];
+  const target = clamp(metres, 0, data.total);
+  let next = 1;
+  while (next < path.length - 1 && data.cumulative[next] <= target) next++;
+  return [atDistance(path, data.cumulative, target), ...path.slice(next)];
 }
 
 /** Move a point a number of metres towards a compass heading. */
