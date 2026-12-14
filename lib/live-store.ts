@@ -206,12 +206,14 @@ export function useLiveMap(admin = false) {
   /** The administrator's panel makes the year's list once it is due; an existing one is left as it is. */
   const publishRanking = useCallback(async () => {
     const db = runtime.current?.db, year = dueYear()
-    if (!db || !year || !sessionRef.current?.admin) return
+    if (!db || !year || !sessionRef.current?.admin) return ''
     const ref = doc(db, 'rankings', String(year))
-    if ((await getDoc(ref)).exists()) return
+    if ((await getDoc(ref)).exists()) return ''
     const places = await standings({ townVotes, reviewCount })
     // An empty list would stand for the whole year, so wait until there is something to rank.
-    if (places.length) await setDoc(ref, { year, at: serverTimestamp(), places })
+    if (!places.length) return `Рейтинг городов ${year} года пока не опубликован: ещё нет оценок.`
+    await setDoc(ref, { year, at: serverTimestamp(), places })
+    return `Рейтинг городов ${year} года опубликован.`
   }, [townVotes, reviewCount])
   /** Live stars and published reviews of one place, for as long as its card is open. */
   const watchPlace = useCallback((placeKey: string, commentsId: string, listener: (social: PlaceSocial) => void) => {

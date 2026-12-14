@@ -198,7 +198,7 @@ export default function Admin() {
   const pending = live.state.reviews.filter(review=>review.status==='pending').length;
   const chats = useChats(!!live.session?.admin);
   // The yearly ranking of towns is published by the panel itself, the first time it is opened from 6 December.
-  useEffect(()=>{if(live.ready&&live.session?.admin)void live.publishRanking().catch(()=>{})},[live.ready,live.session?.admin]);
+  useEffect(()=>{if(live.ready&&live.session?.admin)void live.publishRanking().then(done=>{if(done)setNotice(done)}).catch(error=>setProblem(`Рейтинг городов не опубликован: ${message(error)}`))},[live.ready,live.session?.admin]);
   const waiting = chats.filter(chat=>chat.lastFrom==='user').length;
   const visibleError = problem || (live.error===dismissedError?'':live.error);
 
