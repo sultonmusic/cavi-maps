@@ -84,8 +84,6 @@ body:has(.cv-app){background:var(--cv-bg);font-family:var(--cv-font);color:var(-
 .cv-searchbar input::placeholder{color:var(--cv-muted);font-weight:450}
 .cv-sb-btn{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;color:var(--cv-muted)}
 .cv-round-sm{flex:none;width:46px;height:46px;border-radius:15px;background:var(--cv-card2)!important;display:grid;place-items:center}
-.cv-city{display:flex;align-items:center;gap:10px;margin:14px 2px 2px;font-size:13px;font-weight:650;color:var(--cv-muted)}
-.cv-city .cv-city-trigger{height:34px;border-radius:11px;border:1px solid var(--cv-line);background:var(--cv-card2);color:var(--cv-text);font-weight:650;font-size:14px}
 .cv-sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 2px 10px}
 .cv-sec-h h3{font-size:17px;font-weight:750;letter-spacing:-.02em;margin:0}
 .cv-sec-h button{font-size:14px;color:var(--cv-blue)!important;font-weight:600}
@@ -395,7 +393,7 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-sheet.cv-search:not(.half):not(.open):not(.gone){touch-action:none}
 .cv-sheet.cv-search:not(.half):not(.open) .cv-sheet-body{overflow:hidden}
 /* The top of the open search card (field, city, categories) can be dragged down to close it. */
-.cv-sheet.cv-search .cv-search-row,.cv-sheet.cv-search .cv-city{touch-action:none}
+.cv-sheet.cv-search .cv-search-row{touch-action:none}
 .cv-sheet.cv-search .cv-cats{touch-action:pan-x}
 
 /* Compact cards: the place card and «Как добираться?» take a third of the screen, not half. */
@@ -410,7 +408,7 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-app .route-planner .planner-title{margin-bottom:2px}
 
 /* While typing with the keyboard up, the city and category rows step aside so the results show above the keyboard. */
-.cv-app.kb-open .cv-sheet.cv-search:has(.cv-searchbar input:not(:placeholder-shown)) :is(.cv-city,.cv-cats){display:none}
+.cv-app.kb-open .cv-sheet.cv-search:has(.cv-searchbar input:not(:placeholder-shown)) .cv-cats{display:none}
 .cv-app.kb-open .cv-sheet.cv-search:has(.cv-searchbar input:not(:placeholder-shown)) .cv-sec-h{margin-top:8px}
 
 /* Place card, after the owner's reference page (dark in both themes) */
@@ -471,6 +469,16 @@ button.cv-tile:active{transform:scale(.97)}
  .cv-place .cv-sheet-body{margin-top:-1px;background:#111214;pointer-events:auto}
  .cv-place .cv-place-cta{margin-top:-1px;pointer-events:auto}
  .cv-place.immersive .cv-sheet-body{display:none}
+ /* a town: a small card under the whole of it; pulled up, it becomes the full card */
+ .cv-app.place-open .cv-sheet.cv-place.mini{top:auto;pointer-events:auto;touch-action:none;border-radius:26px 26px 0 0;background:#111214;box-shadow:0 -10px 40px -10px rgba(0,0,0,.35)}
+ .cv-place.mini .cv-hero{height:auto;background:none;pointer-events:auto}
+ .cv-place.mini .cv-handle{display:grid;position:static;height:22px}
+ .cv-place.mini .cv-hero-tx{position:static;padding:4px 70px 0 16px}
+ .cv-place.mini .cv-hero .cv-title{margin:0 0 8px;font-size:28px;text-shadow:none}
+ .cv-place.mini .cv-round.close{top:16px;left:auto;right:16px}
+ .cv-place.mini .cv-menu{display:none}
+ .cv-place.mini .cv-sheet-body{flex:none;overflow:hidden;background:transparent}
+ .cv-place.mini .cv-sheet-body>:not(.cv-round-acts){display:none}
  .cv-place.immersive .cv-hero{flex:1;height:auto;background:linear-gradient(180deg,rgba(17,18,20,0) 70%,rgba(17,18,20,.8) 92%,#111214 100%)}
 }
 .cv-place button.cv-stat{display:block;width:100%;text-align:left;color:#fff;border-radius:22px}
@@ -571,3 +579,10 @@ button.cv-stat{text-align:center}
 .cv-about.detail :is(p,a,b,h2,div,span,button,svg){color:#000!important}
 .cv-about.detail a{text-decoration:underline}
 
+@media (max-width:700px){
+ [data-theme=light] .cv-app.place-open .cv-sheet.cv-place.mini{background:#fff}
+ [data-theme=light] .cv-place.mini .cv-hero{background:none}
+ [data-theme=light] .cv-place.mini .cv-sheet-body{background:transparent}
+ [data-theme=light] .cv-place.mini .cv-handle::before{background:rgba(0,0,0,.18)}
+ [data-theme=light] .cv-place.mini .cv-round{background:#f0f1f3!important}
+}

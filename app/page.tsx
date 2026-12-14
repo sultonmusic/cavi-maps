@@ -5,12 +5,11 @@ import {readMapUrl, mapPath, mapCitySlug} from '../lib/map-url';
 import {siteUrl} from '@/lib/site-url';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Search,MapPin,Coffee,BedDouble,ShoppingBag,HeartPulse,Landmark,Fuel,Bus,GraduationCap,Ticket} from 'lucide-react';
-import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem,SelectGroup,SelectLabel} from '@/components/ui/select';
 import ProfilePage from '@/components/profile-page';
 import MyPlaces from '@/components/my-places';
 import {indexPlaces,searchPlaces,prepareSearch,settlementPlaces,plural,distanceLabel,metersBetween} from '@/lib/place-search';
 import {CHIPS,chipOf,kindLabel,focusZoom,type ChipId} from '@/lib/place-kinds.mjs';
-import {CITIES,REGIONS,COUNTRY,cityByName,nearestCity} from '@/lib/cities.mjs';
+import {COUNTRY,cityByName,nearestCity} from '@/lib/cities.mjs';
 import {readPrefs,rememberPlace,setHomePlace,type HomeSlot,homePlace,recentPlaces} from '@/lib/profile-store';
 import {createStreetIndex,type Road} from '@/lib/street-index';
 import {roadPlace,districtPlace,districtAt,type District} from '@/lib/map-places';
@@ -71,7 +70,6 @@ const SHEET_ORDER:Sheet[]=['peek','half','full'];
 const placeKinds:Record<string,string>={village:'Село',hamlet:'Посёлок',town:'Город',city:'Город',neighbourhood:'Микрорайон',district:'Микрорайон',country:'Страна',road:'Улица'};
 // Towns (lib/cities.mjs) and category chips (lib/place-kinds.mjs) are the same tables the search and the Profile use.
 const COUNTRY_NAME=COUNTRY.name;
-const TOWN_REGIONS=REGIONS.filter(region=>region!==COUNTRY.region);
 const CHIP_ICONS:Record<ChipId,typeof MapPin>={all:MapPin,food:Coffee,shop:ShoppingBag,hotel:BedDouble,health:HeartPulse,fuel:Fuel,bank:Landmark,transport:Bus,edu:GraduationCap,tourism:Ticket};
 // The colour of each category's round badge, in the chips and the list.
 // Hours of one stretch a day ("24/7", "09:00-18:00", "Tu-Su 08:00-15:00") are judged open or closed; anything else is shown in Russian words.
@@ -120,7 +118,7 @@ const districts=useMemo(()=>baseDistricts.map(d=>live.state.districts[d.id]?.nam
 const businessPlaces=useMemo<Place[]>(()=>live.state.businesses.filter(b=>b.published).map(businessPlace),[live.state.businesses]);
 const visiblePlaces=useMemo<Place[]>(()=>[...places,...businessPlaces],[places,businessPlaces]);
 const [cardView,setCardView]=useState<{id:string;tab:'info'|'near'|'reviews'|'about'}>({id:'',tab:'info'});
-const [immersiveId,setImmersiveId]=useState('');
+const [immersiveId,setImmersiveId]=useState(''),[fullId,setFullId]=useState('');
 const cardLock=useRef(false),flatBearing=useRef(0);
 const selectedBusiness=selected?.tags['atlas:business-id']?live.state.businesses.find(b=>b.id===selected.tags['atlas:business-id']&&b.published):undefined;
 
@@ -209,17 +207,20 @@ function inPolygon(x:number,y:number,ring:number[][]){let inside=false;for(let i
 function inArea(area:SelectionGeometry,lon:number,lat:number){const polygons=area.type==='Polygon'?[area.coordinates]:area.type==='MultiPolygon'?area.coordinates:[];return polygons.some(rings=>inPolygon(lon,lat,rings[0])&&!rings.slice(1).some(ring=>inPolygon(lon,lat,ring)))}
 function areaBox(area:SelectionGeometry):[[number,number],[number,number]]{const points=(area.type==='Polygon'?area.coordinates.flat():area.type==='MultiPolygon'?area.coordinates.flat(2):[]) as number[][];let w=180,s=90,e=-180,n=-90;for(const [x,y] of points){w=Math.min(w,x);e=Math.max(e,x);s=Math.min(s,y);n=Math.max(n,y)}return [[w,s],[e,n]]}
 function cityPlace(name:string):Place|null{const city=cityByName(name);if(!city||!cityAreas.current[name])return null;return {id:'city:'+name,lat:city.lat,lon:city.lon,tags:{name,'name:ru':name,'atlas:type':'city','atlas:region':city.region}}}
+// A town or a village is a whole area, not a door: its card starts small and the map stays in the hand.
+function isSettlement(p:Place){return p.tags['atlas:type']==='city'||(p.tags['atlas:type']==='label'&&['city','town','village','hamlet'].includes(p.tags['atlas:place']))}
 function cityHere(lat:number,lon:number):string|null{for(const name of Object.keys(cityAreas.current)){if(inArea(cityAreas.current[name] as SelectionGeometry,lon,lat))return name}return null}
 // The zoom at which the town's whole outline fills the screen. A tap inside it opens the town only up to
 // about that zoom; closer in, where its streets and quarters read, the tap is about the place itself.
 function townZoom(name:string){const map=atlas.current?.map;if(!map)return 0;return map.cameraForBounds(areaBox(cityAreas.current[name] as SelectionGeometry),{padding:{top:90,left:24,right:24,bottom:Math.min(300,(map.getCanvas().clientHeight||700)*.42)}})?.zoom??0}
-function choosePoint(p:Place,label?:LabelHit){
+function choosePoint(p:Place,label?:LabelHit):boolean|void{
  // The name of a town with an outline, or a tap inside the outline from town-wide zoom: the town fits the screen with its border.
  const zoomNow=atlas.current?.map.getZoom()||16;
- if(p.id.startsWith('point:')||label){const named=label&&label.kind!=='road'&&label.kind!=='house'&&cityAreas.current[label.name]?label.name:null,here=!named&&p.id.startsWith('point:')&&!label?cityHere(p.lat,p.lon):null,inside=here&&zoomNow<=townZoom(here)+.35?here:null,city=cityPlace(named||inside||'');
+ const town=!label&&isSettlement(p)&&cityAreas.current[p.tags.name]?p.tags.name:null;
+ if(p.id.startsWith('point:')||label||town){const named=town??(label&&label.kind!=='road'&&label.kind!=='house'&&cityAreas.current[label.name]?label.name:null),here=!named&&p.id.startsWith('point:')&&!label?cityHere(p.lat,p.lon):null,inside=here&&zoomNow<=townZoom(here)+.35?here:null,city=cityPlace(named||inside||'');
   if(city&&!pickedHome(city)&&!routePick.current?.(city)){setSheet('peek');setDestination(city);if(tab==='route'||plannerOpen||wantRoute.current){wantRoute.current=false;setTab('route');setSelected(null);setPlannerOpen(true)}else{setPlannerOpen(false);setSelected(city)}
    const box=areaBox(cityAreas.current[city.tags.name] as SelectionGeometry),h=atlas.current?.map.getCanvas().clientHeight||700;
-   atlas.current?.map.fitBounds(box,{padding:{top:90,left:24,right:24,bottom:Math.min(300,h*.42)},maxZoom:16,duration:600});return}}
+   atlas.current?.map.fitBounds(box,{padding:{top:90,left:24,right:24,bottom:Math.min(300,h*.42)},maxZoom:16,duration:600});return true}}
  if(label?.kind==='route'&&label.owner){const route=roadRoutes.place(label.owner,undefined,{lat:p.lat,lon:p.lon});if(route)p=route}
  else if(label&&p.id.startsWith('point:')){
   const road=label.owner?streetIndex.byId.get(label.owner):undefined,area=label.owner?districts.find(d=>d.id===label.owner):undefined,tapped={lat:p.lat,lon:p.lon},named=road?roadPlace(road,tapped):null;
@@ -252,10 +253,12 @@ useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
   pointHandler.current(p,hit.kind==='label'?hit.label:undefined)};
  instance.map.on('click',handler);
  return()=>{instance.map.off('click',handler);surface.removeEventListener('pointerdown',collapse)}},[ready]);
+// The whole town on its card needs no pin; as point B of a route it gets one like any place.
+const wholeTown=destination?.tags['atlas:type']==='city'&&selected?.id===destination.id;
 useEffect(()=>{destinationMarker.current?.remove();destinationMarker.current=null;
  // The place's own disc steps aside under the pin, and the pin carries its pictogram instead.
  atlas.current?.setPointFocus(destination?.id??null);
- const instance=atlas.current;if(!ready||!instance||!destination)return;
+ const instance=atlas.current;if(!ready||!instance||!destination||wholeTown)return;
  const pin=instance.marker(poiPinSvg(poiStyle(destination.id,destination.tags).icon),'route-pin-wrap');
  pin.setLngLat([destination.lon,destination.lat]).addTo(instance.map);
  // A building's pin stands on its roof, not on the ground inside it.
@@ -263,7 +266,7 @@ useEffect(()=>{destinationMarker.current?.remove();destinationMarker.current=nul
  const follow=lift>4?()=>pin.setOffset(instance.liftOffset(destination.lon,destination.lat,lift)):null;
  if(follow){follow();instance.map.on('move',follow)}
  pin.getElement().addEventListener('click',()=>pointHandler.current(destination));
- destinationMarker.current=pin;return()=>{if(follow)instance.map.off('move',follow)}},[destination,ready]);
+ destinationMarker.current=pin;return()=>{if(follow)instance.map.off('move',follow)}},[destination,ready,wholeTown]);
 useEffect(()=>{const instance=atlas.current;if(!instance)return;
  let shape:SelectionGeometry|null=null;
  if(selected?.tags['atlas:type']==='street'){const road=streetIndex.byId.get(selected.tags['atlas:road-id']);if(road)shape={type:'LineString',coordinates:road.coordinates}}
@@ -350,8 +353,6 @@ useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
 /** Tilt into the 3D view and back. Houses only stand up from zoom 15, so 3D also brings the map close enough to see them. */
 function toggle3d(){const map=atlas.current?.map;if(!map)return;const flat=map.getPitch()<=10;
  map.easeTo({pitch:flat?60:0,zoom:flat?Math.max(map.getZoom(),17):map.getZoom(),duration:600})}
-function chooseCity(name:string){const city=cityByName(name);if(!city)return;setViewCity(name);
- atlas.current?.map.jumpTo({center:[city.lon,city.lat],zoom:city.zoom,bearing:0,pitch:0})}
 // Only the places around what is on screen get a disc and a name: the 300 nearest, and the nearest
 // hundred important ones beyond them, so a zoomed-out view is not empty past the nearest cluster.
 // Streets, districts and numbered roads are not places with a door: the map names them without a disc.
@@ -400,7 +401,7 @@ function placeAddress(p:Place){
  return street?[p.tags['addr:city'],street].filter(Boolean).join(', '):known||`${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`;
 }
 // A house or a shop comes close; a town, a road or a micro-district opens at the zoom that shows it whole.
-function open(p:Place){choosePoint(p);const map=atlas.current?.map;if(!map)return;const zoom=focusZoom(p.tags);
+function open(p:Place){if(choosePoint(p))return;const map=atlas.current?.map;if(!map)return;const zoom=focusZoom(p.tags);
  map.easeTo({center:[p.lon,p.lat],zoom:zoom>=17?Math.max(zoom,map.getZoom()):zoom,duration:400})}
 // «Дом» and «Работа» from the Profile: the next place chosen (a tap on the map or a search result) becomes that address.
 function pickedHome(p:Place){const slot=pickHome;if(!slot)return false;setPickHome(null);setHomePlace(slot,p);
@@ -453,31 +454,33 @@ useEffect(()=>{if(!ready||!node.current)return;const observer=new ResizeObserver
 const searchTab=tab==='search'&&!plannerOpen&&!navigating;
 const placeOpen=!!selected&&searchTab;
 const immersive=placeOpen&&immersiveId===selected!.id;
+const settlement=placeOpen&&isSettlement(selected!),mini=settlement&&fullId!==selected!.id;
 // On a phone the top of the card is the map itself: the chosen point is kept in that window, above the card.
-function framePlace(p:Place){const map=atlas.current?.map;if(!map||window.innerWidth>700)return;const zoom=focusZoom(p.tags);if(zoom<15)return;
+function framePlace(p:Place){const map=atlas.current?.map;if(!map||window.innerWidth>700||isSettlement(p))return;const zoom=focusZoom(p.tags);if(zoom<15)return;
  map.easeTo({center:[p.lon,p.lat],zoom:Math.max(zoom,map.getZoom()),pitch:0,offset:[0,130-map.getCanvas().clientHeight/2],duration:400})}
 function view3d(on:boolean){const map=atlas.current?.map;if(!selected)return;setImmersiveId(on?selected.id:'');if(!map)return;
  if(on){flatBearing.current=map.getBearing();map.easeTo({center:[selected.lon,selected.lat],zoom:Math.min(19,Math.max(17.6,map.getZoom())),pitch:60,duration:700})}
  else{map.stop();map.setBearing(flatBearing.current);framePlace(selected)}}
-useEffect(()=>{setImmersiveId('');if(placeOpen&&selected)framePlace(selected)},[selected?.id,placeOpen]);
+useEffect(()=>{setImmersiveId('');setFullId('');if(placeOpen&&selected)framePlace(selected)},[selected?.id,placeOpen]);
 // While the card covers a phone screen the map stays on its place: no other building can be tapped or panned to.
-useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;const lock=placeOpen&&window.innerWidth<=700;cardLock.current=lock;instance.lockView(lock?(immersive?'orbit':'still'):null)},[ready,placeOpen,immersive]);
+useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;const lock=placeOpen&&!mini&&window.innerWidth<=700;cardLock.current=lock;instance.lockView(lock?(immersive?'orbit':'still'):null)},[ready,placeOpen,immersive,mini]);
 // On a phone the card is pulled down to close it, from the picture of the place or from the top of its text.
 useEffect(()=>{if(!placeOpen||immersive||window.innerWidth>700)return;
  const card=document.querySelector<HTMLElement>('.cv-place');if(!card)return;
  let start:{x:number;y:number;at:number}|null=null,pull=0;
  const rest=()=>{start=null;pull=0;card.style.transform='';card.style.transition=''};
  const down=(e:TouchEvent)=>{rest();const target=e.target as Element,body=target.closest('.cv-sheet-body');
-  if(e.touches.length!==1||!target.closest('.cv-place,.maplibregl-canvas-container')||(body&&body.scrollTop>0))return;
+  if(e.touches.length!==1||!target.closest(mini?'.cv-place':'.cv-place,.maplibregl-canvas-container')||(body&&body.scrollTop>0))return;
   start={x:e.touches[0].clientX,y:e.touches[0].clientY,at:e.timeStamp}};
  const move=(e:TouchEvent)=>{if(!start)return;if(e.touches.length!==1)return rest();
   const dx=e.touches[0].clientX-start.x,dy=e.touches[0].clientY-start.y;
-  if(!pull){if(dy<-8||Math.abs(dx)>Math.max(12,dy))return rest();if(dy<12)return}
+  if(!pull){if(mini&&dy<0){if(e.cancelable)e.preventDefault();if(dy<-30&&-dy>Math.abs(dx)){rest();setFullId(selected!.id)}return}
+   if(dy<-8||Math.abs(dx)>Math.max(12,dy))return rest();if(dy<12)return}
   if(e.cancelable)e.preventDefault();pull=Math.max(1,dy);card.style.transition='none';card.style.transform=`translateY(${pull}px)`};
- const up=(e:TouchEvent)=>{const close=!!start&&e.type==='touchend'&&(pull>130||(pull>50&&e.timeStamp-start.at<300));rest();if(close)setSelected(null)};
+ const up=(e:TouchEvent)=>{const close=!!start&&e.type==='touchend'&&(pull>130||(pull>50&&e.timeStamp-start.at<300));rest();if(close){if(settlement&&!mini)setFullId('');else setSelected(null)}};
  window.addEventListener('touchstart',down,{passive:true});window.addEventListener('touchmove',move,{passive:false});
  window.addEventListener('touchend',up);window.addEventListener('touchcancel',up);
- return()=>{rest();window.removeEventListener('touchstart',down);window.removeEventListener('touchmove',move);window.removeEventListener('touchend',up);window.removeEventListener('touchcancel',up)}},[placeOpen,immersive]);
+ return()=>{rest();window.removeEventListener('touchstart',down);window.removeEventListener('touchmove',move);window.removeEventListener('touchend',up);window.removeEventListener('touchcancel',up)}},[placeOpen,immersive,mini,selected?.id]);
 const browsing=!query.trim()&&cat==='all'&&!onlySaved;
 const [profileReset,setProfileReset]=useState(0),[loginAsk,setLoginAsk]=useState(0);
 // A reload after a language change or signing out comes back to «Профиль».
@@ -495,6 +498,7 @@ useBackLayer(plannerOpen,()=>{setPlannerOpen(false);setNavigating(false);setTab(
 useBackLayer(tab==='search'&&narrow&&sheet!=='peek',()=>{searchRef.current?.blur();setSheet('peek')});
 useBackLayer(tab==='search'&&!browsing,()=>{setQuery('');setCat('all');setOnlySaved(false)});
 useBackLayer(placeOpen,()=>setSelected(null));
+useBackLayer(settlement&&!mini&&narrow,()=>setFullId(''));
 useBackLayer(!!pickHome,()=>setPickHome(null));
 useBackLayer(aboutOpen,()=>setAboutOpen(false));
 const navTab:Tab=tab==='search'&&plannerOpen?'route':tab;
@@ -504,7 +508,7 @@ const phone=selected?(selected.tags.phone||selected.tags['contact:phone']):undef
 const siteRaw=selected?(selectedBusiness?.website||selected.tags.website||selected.tags['contact:website']):undefined,website=siteRaw&&/^https?:\/\//i.test(siteRaw)?siteRaw:undefined;
 // Stars and reviews: for named places, not for a bare point, a street or an organisation that switched reviews off.
 const roadLike=!!selected&&(!!selected.tags['atlas:road-id']||['street','route'].includes(selected.tags['atlas:type']));
-const rateKey=selected&&!roadLike&&!/^(point|label):/.test(selected.id)&&!selected.tags['atlas:road-id']&&!(selectedBusiness&&!selectedBusiness.reviewsEnabled)?selected.id.replace(/\//g,'~').slice(0,150):'';
+const rateKey=selected&&!roadLike&&!isSettlement(selected)&&!/^(point|label):/.test(selected.id)&&!selected.tags['atlas:road-id']&&!(selectedBusiness&&!selectedBusiness.reviewsEnabled)?selected.id.replace(/\//g,'~').slice(0,150):'';
 const commentsId=selectedBusiness?selectedBusiness.id:'place:'+rateKey;
 const [social,setSocial]=useState<{key:string;votes:{uid:string;rating:number}[];reviews:Review[];uid:string}>({key:'',votes:[],reviews:[],uid:''});
 useEffect(()=>{if(!rateKey||!live.ready)return;return live.watchPlace(rateKey,commentsId,data=>setSocial({key:rateKey,...data}))},[rateKey,commentsId,live.ready]);
@@ -537,14 +541,13 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  :cats.map(([id,label,CatIcon])=><button key={id} className={'cv-chip'+(cat===id?' on':'')} aria-pressed={cat===id} onClick={()=>{setCat(id);setQuery('');setOnlySaved(false);if(id!=='all')setSheet('half')}}><span className="dot" style={{background:CHIP_COLORS[id]}}><CatIcon size={14}/></span>{label}</button>)}</div>
 
 {/* Search: a sheet that peeks with its field and opens over the map. */}
-<section className={'cv-sheet cv-search'+(searchTab&&!placeOpen?'':' gone')+(sheet==='full'?' open':sheet==='half'?' half':'')} ref={sheetNode} aria-label="Поиск" onPointerDown={e=>{const t=e.target as HTMLElement;if(t.closest(".cv-handle"))return;if(sheet==="peek"||t.closest(".cv-search-row,.cv-city,.cv-cats"))gripDown(e,false)}}>
+<section className={'cv-sheet cv-search'+(searchTab&&!placeOpen?'':' gone')+(sheet==='full'?' open':sheet==='half'?' half':'')} ref={sheetNode} aria-label="Поиск" onPointerDown={e=>{const t=e.target as HTMLElement;if(t.closest(".cv-handle"))return;if(sheet==="peek"||t.closest(".cv-search-row,.cv-cats"))gripDown(e,false)}}>
  <button className="cv-handle" aria-label="Развернуть или свернуть список" onPointerDown={gripDown} onClick={()=>setSheet(sheet==='full'?'peek':sheet==='half'?'full':'half')}/>
  <div className="cv-sheet-body">
   <div className="cv-search-row">
    {sheet!=='peek'&&<button type="button" className="cv-round-sm" aria-label="Вернуться к карте" onPointerDown={e=>e.preventDefault()} onClick={()=>{searchRef.current?.blur();setKb(false);setQuery('');setOnlySaved(false);setSheet('peek')}}><Icon name="back" size={20}/></button>}
    <label className="cv-searchbar" onPointerDown={()=>{touched.current=true}}><Icon name="search" size={19}/><input ref={searchRef} placeholder="Место, адрес или организация" value={query} onFocus={e=>{e.currentTarget.select();setKb(true);if(EMBED&&!touched.current)return;setSheet(sheet==='peek'?'half':sheet)}} onBlur={()=>{touched.current=false;setKb(false,220)}} enterKeyHint="search" onKeyDown={e=>{if(e.key==='Enter'&&results[0]){e.currentTarget.blur();open(results[0])}}} onChange={e=>{if(!query&&e.target.value){setCat('all');setOnlySaved(false)}setQuery(e.target.value);if(sheet==='peek')setSheet('half')}}/>{query&&<button type="button" className="cv-sb-btn" aria-label="Очистить поиск" onPointerDown={e=>e.preventDefault()} onClick={e=>{e.preventDefault();setQuery('');searchRef.current?.focus()}}><Icon name="x" size={17}/></button>}</label>
   </div>
-  <div className="cv-city"><span>Город</span><Select value={viewCity} onValueChange={v=>v&&chooseCity(v)}><SelectTrigger aria-label="Выбрать город" className="cv-city-trigger"><SelectValue/></SelectTrigger><SelectContent className="city-list"><SelectItem value={COUNTRY_NAME}>{COUNTRY_NAME}</SelectItem>{TOWN_REGIONS.map(region=><SelectGroup key={region}><SelectLabel>{region}</SelectLabel>{CITIES.filter(c=>c.region===region).map(c=><SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}</SelectGroup>)}</SelectContent></Select></div>
   <div className="cv-cats">{cats.map(([id,label,CatIcon])=><button key={id} className={'cv-cat'+(cat===id?' on':'')} aria-pressed={cat===id} onClick={()=>{setCat(id);setQuery('');setOnlySaved(false)}}><span className="ci" style={{background:CHIP_COLORS[id]}}><CatIcon size={22}/></span>{label}</button>)}</div>
   {browsing&&recents.some(r=>r.k==='p')&&<><div className="cv-sec-h"><h3>Недавнее</h3><button onClick={()=>{setRecents([]);try{localStorage.removeItem(RECENTS_KEY)}catch{}}}>Очистить</button></div>
    <div className="cv-list">{recents.filter((r):r is Extract<Recent,{k:'p'}>=>r.k==='p').slice(0,4).map(r=><button className="cv-row" key={r.id} onClick={()=>open(r.place)}><span className="ic"><Icon name="clock" size={20}/></span><span className="tx"><b>{r.name}</b><small>{placeKind(r.place)}</small></span>{here&&<span className="end">{distanceLabel(metersBetween(here,r.place))}</span>}</button>)}</div></>}
@@ -562,7 +565,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
 </section>
 
 {/* The chosen place. Panning, turning or zooming the map keeps it: only ✕, Escape, a swipe down or another place closes it. */}
-<section className={'cv-sheet cv-place'+(placeOpen?'':' gone')+(immersive?' immersive':'')} aria-label="Место" onKeyDown={e=>{if(e.key==='Escape')setSelected(null)}}>
+<section className={'cv-sheet cv-place'+(placeOpen?'':' gone')+(immersive?' immersive':'')+(mini?' mini':'')} aria-label="Место" onKeyDown={e=>{if(e.key==='Escape')setSelected(null)}}>
  {selected&&(()=>{const pc=cats.find(c=>c[0]===category(selected));const PIcon=pc?pc[2]:null;const hue=pc?CHIP_COLORS[pc[0]]:'#2f6bff';
  const hours=openState(selected.tags.opening_hours),isSaved=saved.includes(selected.id),coords=`${selected.lat.toFixed(6)}, ${selected.lon.toFixed(6)}`,source=selected.tags['atlas:road-id']||(/^(node|way|relation)\//.test(selected.id)?selected.id:'');
  const copyCoords=async()=>{try{await navigator.clipboard.writeText(coords);setNotice('Координаты скопированы')}catch{setNotice(coords)}};
@@ -570,12 +573,12 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const row=(icon:React.ReactNode,title:string,sub:string,href?:string)=>{const inner=<><span className="ci">{icon}</span><span className="tx">{title}<small>{sub}</small></span></>;return href?<a className="cv-line-item" href={href}>{inner}</a>:<div className="cv-line-item">{inner}</div>};
  return <>
  <div className="cv-hero" style={{['--hero' as string]:hue}}>
-  <button className="cv-handle" aria-label="Закрыть карточку" onPointerDown={e=>{placeDrag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const from=placeDrag.current;placeDrag.current=null;if(from!==null&&e.clientY-from>50)setSelected(null)}}/>
-  <button className="cv-round close" aria-label={immersive?'Вернуться к карточке':'Закрыть'} onClick={()=>{if(immersive)view3d(false);else setSelected(null)}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={immersive?'M6 15l6-6 6 6':'M6 9l6 6 6-6'}/></svg></button>
+  <button className="cv-handle" aria-label="Закрыть карточку" onPointerDown={e=>{placeDrag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const from=placeDrag.current;placeDrag.current=null;if(from===null)return;if(e.clientY-from>50)setSelected(null);else if(mini)setFullId(selected.id)}}/>
+  <button className="cv-round close" aria-label={immersive?'Вернуться к карточке':settlement&&!mini?'Свернуть':'Закрыть'} onClick={()=>{if(immersive)view3d(false);else if(settlement&&!mini&&window.innerWidth<=700)setFullId('');else setSelected(null)}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={immersive?'M6 15l6-6 6 6':mini?'M6 6l12 12M18 6L6 18':'M6 9l6 6 6-6'}/></svg></button>
   <details className="cv-menu" key={selected.id}><summary className="cv-round" aria-label="Ещё"><svg width="18" height="4" viewBox="0 0 18 4" aria-hidden="true"><circle cx="2" cy="2" r="1.6" fill="currentColor"/><circle cx="9" cy="2" r="1.6" fill="currentColor"/><circle cx="16" cy="2" r="1.6" fill="currentColor"/></svg></summary>
    <div onClick={e=>(e.currentTarget.parentElement as HTMLDetailsElement).open=false}><button onClick={()=>{setHomePlace('home',selected);setNotice('Адрес «Дом» сохранён')}}>Сделать домом</button><button onClick={()=>{setHomePlace('work',selected);setNotice('Адрес «Работа» сохранён')}}>Сделать работой</button>{source&&<a target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/'+source}>Данные источника ↗</a>}</div></details>
   <div className="cv-hero-tx">
-   <button className="cv-iv" aria-pressed={immersive} onClick={()=>view3d(!immersive)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>{immersive?'Назад':'3D-вид'}</button>
+   {!settlement&&<button className="cv-iv" aria-pressed={immersive} onClick={()=>view3d(!immersive)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>{immersive?'Назад':'3D-вид'}</button>}
    <h2 className="cv-title">{name(selected)}</h2>
    <div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={15}/>}{placeKind(selected)}</span>{here&&rateKey&&<span className="cv-hpill">{distanceLabel(metersBetween(here,selected))}</span>}{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div>
   </div>
@@ -584,7 +587,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   <div className="cv-stats">
    {rateKey?<button className="cv-stat" onClick={()=>setCardView({id:selected.id,tab:'reviews'})}>{rating?<><b>{rating.toFixed(1)} <span className="cv-stars" aria-label={`${rating.toFixed(1)} из 5`}>{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span></b><small>{stars.length} {plural(stars.length,'оценка','оценки','оценок')}</small></>:<><b><span className="cv-stars none">☆☆☆☆☆</span></b><small>Оценить первым</small></>}</button>
    :roadLike&&!here?null:here?<div className="cv-stat"><b>{distanceLabel(metersBetween(here,selected))}</b><small>от вас</small></div>:<button type="button" className="cv-stat" onClick={locate}><b>—</b><small>Включить геолокацию</small></button>}
-   {!roadLike&&!selected.id.startsWith('point:')&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):(selected.tags.opening_hours?hoursText(selected.tags.opening_hours):'Не указаны')}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
+   {!roadLike&&!settlement&&!selected.id.startsWith('point:')&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):(selected.tags.opening_hours?hoursText(selected.tags.opening_hours):'Не указаны')}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
   </div>
   {category(selected)==='health'&&selected.tags.amenity!=='pharmacy'&&<a className="cv-ambulance" href="tel:103"><Icon name="phone" size={18}/>Вызвать скорую — 103</a>}
   <div className="cv-round-acts">
