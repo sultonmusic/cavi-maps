@@ -506,6 +506,12 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px 0 9px;touch-action:pan-x pan-y;scrollbar-width:none}
 .cv-photos .cv-city-photo{flex:0 0 100%;margin:0;scroll-snap-align:start}
 .cv-photos.many .cv-city-photo{flex-basis:86%}
+.cv-cover{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:auto}
+.cv-cover .cv-city-photo{position:absolute;inset:0;margin:0;border-radius:0}
+.cv-cover .cv-city-photo img{height:100%}
+.cv-cover::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(17,18,20,0) 45%,rgba(17,18,20,.7) 72%,#111214 100%)}
+.cv-cover .cv-city-photo figcaption{z-index:1;bottom:12px}
+[data-theme=light] .cv-cover::after{background:linear-gradient(180deg,rgba(255,255,255,0) 45%,rgba(255,255,255,.78) 74%,#fff 100%)}
 .cv-place button.cv-stat{display:block;width:100%;text-align:left;color:#fff;border-radius:22px}
 .cv-stat b .cv-stars.none{color:#6b6e72;font-size:22px;vertical-align:baseline}
 .cv-place .cv-rv-stars{display:flex;gap:6px;margin-top:12px}

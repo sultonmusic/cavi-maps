@@ -581,12 +581,15 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const photo=settlement?CITY_PHOTOS[selected.tags.name]:undefined;
  const commons=photo&&<figure className="cv-city-photo" key={photo.file}><img src={siteUrl('/city-photos/'+photo.file)} alt={name(selected)} onError={e=>{(e.currentTarget.parentElement as HTMLElement).hidden=true}}/><figcaption><a href={photo.page} target="_blank" rel="noreferrer">Фото: {photo.author} · {photo.license}</a></figcaption></figure>;
  // Added photographs stand before the one from Wikipedia: the newest on the small card, all of them on the full one.
+ // A town's full card carries its newest picture at the top, where the map would be; the rest stay below.
  const own=[...uploaded].reverse().map(p=><figure className="cv-city-photo" key={p.id}><img src={p.data} alt={name(selected)}/></figure>);
- const picture=own.length?(mini?own[0]:<div className={'cv-photos'+(own.length>1?' many':'')}>{own}</div>):commons;
+ const cover=settlement&&!mini?(own[0]||commons||null):null,below=cover?own.slice(1):own;
+ const picture=mini?(own[0]||commons):below.length?<div className={'cv-photos'+(below.length>1?' many':'')}>{below}</div>:null;
  const row=(icon:React.ReactNode,title:string,sub:string,href?:string)=>{const inner=<><span className="ci">{icon}</span><span className="tx">{title}<small>{sub}</small></span></>;return href?<a className="cv-line-item" href={href}>{inner}</a>:<div className="cv-line-item">{inner}</div>};
  return <>
  <div className="cv-hero" style={{['--hero' as string]:hue}}>
   {mini&&picture}
+  {cover&&<div className="cv-cover">{cover}</div>}
   <button className="cv-handle" aria-label="Закрыть карточку" onPointerDown={e=>{placeDrag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const from=placeDrag.current;placeDrag.current=null;if(from===null)return;if(e.clientY-from>50)setSelected(null);else if(mini)setFullId(selected.id)}}/>
   <button className="cv-round close" aria-label={immersive?'Вернуться к карточке':settlement&&!mini?'Свернуть':'Закрыть'} onClick={()=>{if(immersive)view3d(false);else if(settlement&&!mini&&window.innerWidth<=700)setFullId('');else setSelected(null)}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={immersive?'M6 15l6-6 6 6':mini?'M6 6l12 12M18 6L6 18':'M6 9l6 6 6-6'}/></svg></button>
   <details className="cv-menu" key={selected.id}><summary className="cv-round" aria-label="Ещё"><svg width="18" height="4" viewBox="0 0 18 4" aria-hidden="true"><circle cx="2" cy="2" r="1.6" fill="currentColor"/><circle cx="9" cy="2" r="1.6" fill="currentColor"/><circle cx="16" cy="2" r="1.6" fill="currentColor"/></svg></summary>
