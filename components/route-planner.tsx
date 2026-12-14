@@ -308,6 +308,17 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  useBackLayer(open&&nav!=='idle',stopNavigation);
  useEffect(()=>{if(!started||!ready)return;
   atlasRef.current?.setSignRouter((from,heading,to)=>new Promise(resolve=>{const id=++signId.current;signAsks.current.set(id,resolve);routeWorker().postMessage({sign:id,start:from,heading,end:to})}))},[started,ready,atlasRef]);
+ // One board before each turn, about a house's length short of it. Turns close together are one junction and share it.
+ useEffect(()=>{const atlas=atlasRef.current;if(!atlas||!started||!route||!destination){atlas?.setTurnBoards([]);return}
+  let last=-1000;
+  atlas.setTurnBoards(maneuvers.flatMap(m=>{
+   if((m.kind!=='left'&&m.kind!=='right'&&m.kind!=='uturn')||m.metersFromStart-last<150)return[];
+   last=m.metersFromStart;
+   const at=alongRoute(route.path,Math.max(0,m.metersFromStart-35)),before=alongRoute(route.path,Math.max(0,m.metersFromStart-70));
+   if(!at||!before)return[];
+   // The same way as the turn card says, so the two can never disagree.
+   const way=m.kind==='right'?'right' as const:'left' as const;
+   return[{lat:at.point[0],lon:at.point[1],heading:before.heading,way,name:pointName(destination),km:Math.max(1,Math.round((route.meters-m.metersFromStart)/1000))}]}))},[started,route,maneuvers,destination,atlasRef,ready]);
  useBackLayer(open&&stepsOpen,()=>setStepsOpen(false));
  useBackLayer(open&&(editing&&!!origin||picking),()=>{setEditing(false);setPicking(false)});
  // Named places first, then houses by street and number.
@@ -337,8 +348,8 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
    <b className="mv-mini-d" aria-hidden="true">{turnDistance}</b>
   </div>
   {moving&&fix&&<div className="speed-panel" aria-live="off"><div className={'speed-now'+(limit&&fix.speed!=null&&fix.speed*3.6>limit+3?' over':'')}><strong>{fix.speed!=null?Math.round(fix.speed*3.6):'—'}</strong><span>км/ч</span></div>{limit&&<div className="speed-limit" role="img" aria-label={`Ограничение скорости ${limit} км/ч`}>{limit}</div>}</div>}
-  {moving&&!following&&<button className="follow-position" onClick={()=>{setFollowing(true);resetView.current=true;if(fix)follow([fix.point[1],fix.point[0]],fix.heading,500)}}><LocateFixed size={20}/>Вернуть к себе</button>}
   <section className="navigation-dock" aria-label="Навигация">
+   {moving&&!following&&<button className="follow-position" onClick={()=>{setFollowing(true);resetView.current=true;if(fix)follow([fix.point[1],fix.point[0]],fix.heading,500)}}><LocateFixed size={20}/>Вернуть к себе</button>}
    <button className="eta-main" aria-expanded={stepsOpen} aria-label="Показать шаги маршрута" onClick={()=>setStepsOpen(!stepsOpen)}>
     <span className="eta-time">{nav==='arrived'?0:minutes(seconds)}<small> мин</small></span>
     <span className="eta-meta"><span><b>{metersText(remaining)}</b> · прибытие <b>{arrival}</b></span><span>До «{pointName(destination)}»</span></span>

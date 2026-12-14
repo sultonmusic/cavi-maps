@@ -27,6 +27,8 @@ export type RoadLabelFrame = {
   banners?: boolean
   /** Finds the road from a board to a town; boards are only shown once their arrows are known from it. */
   router?: SignRouter
+  /** One board before each turn of the route being driven. */
+  turns?: TurnBoard[]
   redraw?: () => void
   /** Tap targets: a road label comes back from labelAt/pick as kind 'route' with the route id as owner. */
   boxes: { box: number[]; label: FrameLabel }[]
@@ -184,48 +186,26 @@ export function layoutAlong(points: { x: number; y: number }[], advances: number
   return result
 }
 
-type ShieldRoute = { route: RoadRoute; shield: NonNullable<ReturnType<typeof shieldOf>>; minZoom: number; bbox: RoadRoute['bbox']; anchors: Anchor[]; chains: RouteChain[]; sites?: SignSite[] }
-/** Where a direction board is installed in the 3D view: at `road`, on the segment from `a` to `b`,
- * for someone driving towards `b`, which is `heading` degrees from north. It stays there. */
-export type SignSite = { road: { lon: number; lat: number }; a: [number, number]; b: [number, number]; heading: number; guide?: Guide | null }
-export const SIGN_SITE_METERS = 800
+type ShieldRoute = { route: RoadRoute; shield: NonNullable<ReturnType<typeof shieldOf>>; minZoom: number; bbox: RoadRoute['bbox']; anchors: Anchor[]; chains: RouteChain[] }
+/** The board a driver reads just before a turn of the route: it stands at `lat`,`lon` for someone
+ * heading `heading` degrees from north, and says which way `name`, `km` further on, lies. */
+export type TurnBoard = { lat: number; lon: number; heading: number; way: 'left' | 'right' | 'ahead'; name: string; km: number }
+/** The numbered road a board stands on, if any, with the segment it is driven along. */
+type SignSite = { item: ShieldRoute; road: { lon: number; lat: number }; a: [number, number]; b: [number, number]; guide?: Guide | null }
 export type SignRouter = (from: LatLng, heading: number, to: LatLng) => Promise<{ path: LatLng[]; meters: number } | null>
 /** Half the width of the carriageway, in metres, by kind of road: the pole stands just past it. */
 const HALF_ROAD: Record<RouteHw, number> = { motorway: 11, trunk: 9, primary: 7, secondary: 6, tertiary: 5, other: 4.5 }
-/** The board spans the lanes of its direction from the pole on the right shoulder, as a real one does. */
-/** A board is BOARD_METERS wide and stands STEM_METERS up: bigger than a real one, so it can be read. */
-const POLE_GAP = 2, BOARD_METERS = 28, STEM_METERS = 8
+/** A board is BOARD_METERS wide and stands STEM_METERS up beside the road, never over it, so that it
+ * hides neither the road nor the junction ahead. On screen it stays within a readable size. */
+const POLE_GAP = 2, BOARD_METERS = 28, STEM_METERS = 8, BOARD_MIN_PX = 100, BOARD_MAX_PX = 170
 /** The 3D signs: from this tilt and zoom on. */
 export const SIGNS_MIN_PITCH = 30
 export const SIGNS_MIN_ZOOM = 14.5
-
-/** A site in each direction 150 m into each stretch, then every SIGN_SITE_METERS. The two sides of
- * a dual carriageway get one between them. */
-export function signSites(chains: RouteChain[]): SignSite[] {
-  const sites: SignSite[] = []
-  for (const chain of chains) {
-    const { line, cum, length } = chain
-    let i = 1
-    for (let at = Math.min(150, length / 2); at < length; at += SIGN_SITE_METERS) {
-      while (i < line.length - 1 && cum[i] < at) i++
-      const [lon0, lat0] = line[i - 1], [lon1, lat1] = line[i]
-      const t = cum[i] > cum[i - 1] ? Math.min(1, Math.max(0, (at - cum[i - 1]) / (cum[i] - cum[i - 1]))) : 0
-      const kx = 111320 * Math.cos(lat0 * RAD), ky = 110540
-      const road = { lon: lon0 + (lon1 - lon0) * t, lat: lat0 + (lat1 - lat0) * t }
-      const heading = Math.atan2((lon1 - lon0) * kx, (lat1 - lat0) * ky) / RAD
-      for (const [a, b, way] of [[line[i - 1], line[i], heading], [line[i], line[i - 1], heading + 180]] as const) {
-        const taken = sites.some(other => Math.cos((other.heading - way) * RAD) > 0.7 &&
-          Math.hypot((other.road.lon - road.lon) * kx, (other.road.lat - road.lat) * ky) < 150)
-        if (!taken) sites.push({ road, a, b, heading: way })
-      }
-    }
-  }
-  return sites
-}
 type NamePart = { chain: RouteChain; bbox: RoadRoute['bbox']; anchors: Anchor[] }
 /** The ways of one road that carry one name. Their stretches and anchors are worked out the first
  * time the name can show (in view, close enough), so setRoutes stays cheap for the whole country. */
 type NameGroup = { route: RoadRoute; text: string; minZoom: number; weight: number; lines: [number, number][][]; bbox: RoadRoute['bbox']; length: number; parts: NamePart[] | null }
+
 
 function chainBox(chain: RouteChain): RoadRoute['bbox'] {
   let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity
@@ -305,7 +285,7 @@ function boardHeight(guide: Guide, turn: BoardTurn) {
   return BOARD_PAD * 2 + guide.towns.length * ROW_H + (turn ? ROW_H + 9 : 0)
 }
 /** The blue direction board at (0, 0), BOARD_W wide: the road's sign, the towns ahead, the turn off. */
-function paintBoard(ctx: CanvasRenderingContext2D, guide: Guide, own: { kind: SignKind; text: string }, turn: BoardTurn) {
+function paintBoard(ctx: CanvasRenderingContext2D, guide: Guide, own: { kind: SignKind; text: string } | null, turn: BoardTurn) {
   const h = boardHeight(guide, turn), main = guide.towns.length * ROW_H
   ctx.fillStyle = '#fff'; roundRect(ctx, 0, 0, BOARD_W, h, 14); ctx.fill()
   ctx.fillStyle = '#0d3b75'; roundRect(ctx, 3, 3, BOARD_W - 6, h - 6, 11); ctx.fill()
@@ -315,13 +295,15 @@ function paintBoard(ctx: CanvasRenderingContext2D, guide: Guide, own: { kind: Si
   const town = (row: GuideTownRow, top: number, way: number) => {
     ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic'
     ctx.textAlign = 'left'
-    ctx.font = '700 20px Arial'; ctx.fillText(row.name, 66, top + 21, 112)
+    ctx.font = '700 20px Arial'; ctx.fillText(row.name, 66, top + (row.latin ? 21 : 29), 112)
     ctx.font = '400 13px Arial'; ctx.fillText(row.latin, 66, top + 37, 112)
     ctx.textAlign = 'right'
     ctx.font = '700 17px Arial'; ctx.fillText(`${row.km} км`, BOARD_W - 36, top + 28)
-    arrow(ctx, BOARD_W - 20, top + 22, 20, way)
+    // A board without a road sign has its arrow large at the left instead.
+    if (own) arrow(ctx, BOARD_W - 20, top + 22, 20, way)
   }
-  sign(own.kind, own.text, BOARD_PAD + Math.max(main, ROW_H) / 2, own.kind === 'rb' ? 44 : 48)
+  if (own) sign(own.kind, own.text, BOARD_PAD + Math.max(main, ROW_H) / 2, own.kind === 'rb' ? 44 : 48)
+  else arrow(ctx, 34, BOARD_PAD + Math.max(main, ROW_H) / 2, 36, guide.towns[0]?.way === 'left' ? -90 : guide.towns[0]?.way === 'right' ? 90 : 0)
   guide.towns.forEach((row, i) => town(row, BOARD_PAD + i * ROW_H, row.way === 'left' ? -90 : row.way === 'right' ? 90 : 0))
   if (turn && guide.turn) {
     const top = BOARD_PAD + main + 9
@@ -580,8 +562,8 @@ export function createRoadLabels() {
     ctx.restore()
   }
 
-  function boardBitmap(guide: Guide, own: { kind: SignKind; text: string }, turn: BoardTurn, dpr: number) {
-    const key = `board|${own.text}|${JSON.stringify(guide)}|${dpr}`
+  function boardBitmap(guide: Guide, own: { kind: SignKind; text: string } | null, turn: BoardTurn, dpr: number) {
+    const key = `board|${own?.text}|${JSON.stringify(guide)}|${dpr}`
     let bitmap = bitmaps.get(key)
     if (!bitmap) {
       const h = boardHeight(guide, turn)
@@ -603,62 +585,83 @@ export function createRoadLabels() {
    * driver sees it, and only from the side it is meant for: a driver going the other way sees the
    * one on their own side. Far boards are smaller; a board never shows over a nearer one.
    */
+  const sites = new WeakMap<TurnBoard, SignSite | null>()
+  /** The numbered road within 40 m of a board that runs the way it is read. */
+  function siteOf(board: TurnBoard): SignSite | null {
+    const known = sites.get(board)
+    if (known !== undefined) return known
+    const east = 111320 * Math.cos(board.lat * RAD), north = 110540, way = board.heading * RAD
+    let best: SignSite | null = null, near = 40
+    for (const item of shields) {
+      const [west, south, right, top] = item.bbox
+      if (!isSignKind(item.shield.kind) || board.lon < west - 0.001 || board.lon > right + 0.001 || board.lat < south - 0.001 || board.lat > top + 0.001) continue
+      for (const { line } of item.chains) for (let i = 1; i < line.length; i++) {
+        const ax = (line[i - 1][0] - board.lon) * east, ay = (line[i - 1][1] - board.lat) * north
+        const dx = (line[i][0] - line[i - 1][0]) * east, dy = (line[i][1] - line[i - 1][1]) * north, long = Math.hypot(dx, dy)
+        if (!long) continue
+        const along = (dx * Math.sin(way) + dy * Math.cos(way)) / long
+        const t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (long * long))), gap = Math.hypot(ax + dx * t, ay + dy * t)
+        if (gap >= near || Math.abs(along) < 0.8) continue
+        const [a, b] = along > 0 ? [line[i - 1], line[i]] : [line[i], line[i - 1]]
+        near = gap; best = { item, road: { lon: board.lon, lat: board.lat }, a: [a[0], a[1]], b: [b[0], b[1]] }
+      }
+    }
+    sites.set(board, best)
+    return best
+  }
+
   function drawSigns(frame: RoadLabelFrame) {
     const { ctx, map, width, height } = frame
     // A driver looks far ahead: boards may stand up to near the horizon, higher than labels do.
     const floor = Math.min(frame.floor, height * 0.14)
     const dpr = ctx.getTransform?.().a || 1
     const bearing = map.getBearing?.() ?? 0, turn = bearing * RAD, lift = Math.sin((map.getPitch?.() ?? 60) * RAD)
-    const found: { item: ShieldRoute; site: SignSite; x: number; y: number; scale: number; face: number }[] = []
-    for (const item of shields) {
-      if (!isSignKind(item.shield.kind) || !inView(item.bbox, frame)) continue
-      const half = HALF_ROAD[item.route.hw] ?? 5
-      for (const site of item.sites ??= signSites(item.chains)) {
-        const { lon, lat } = site.road
-        if (lon < frame.west || lon > frame.east || lat < frame.south || lat > frame.north) continue
-        const east = 111320 * Math.cos(lat * RAD), north = 110540, way = site.heading * RAD, out = half + POLE_GAP
-        const foot = map.project([lon + Math.cos(way) * out / east, lat - Math.sin(way) * out / north])
-        if (!Number.isFinite(foot.x) || foot.y < floor || foot.y > height * 1.6) continue
-        const side = map.project([lon + 10 * Math.cos(turn) / east, lat - 10 * Math.sin(turn) / north]), point = map.project([lon, lat])
-        found.push({ item, site, x: foot.x, y: foot.y, scale: Math.hypot(side.x - point.x, side.y - point.y) / 10, face: Math.cos((site.heading - bearing) * RAD) })
-      }
+    const found: { board: TurnBoard; x: number; y: number; scale: number; face: number; side: number }[] = []
+    for (const board of frame.turns ?? []) {
+      const { lon, lat } = board
+      if (lon < frame.west || lon > frame.east || lat < frame.south || lat > frame.north) continue
+      const east = 111320 * Math.cos(lat * RAD), north = 110540, way = board.heading * RAD
+      const site = siteOf(board), half = site ? HALF_ROAD[site.item.route.hw] ?? 5 : 5
+      // On the shoulder away from the turn, so the road being turned into stays in sight.
+      const side = board.way === 'right' ? -1 : 1, out = side * (half + POLE_GAP)
+      const foot = map.project([lon + Math.cos(way) * out / east, lat - Math.sin(way) * out / north])
+      if (!Number.isFinite(foot.x) || foot.y < floor || foot.y > height * 1.6) continue
+      const aside = map.project([lon + 10 * Math.cos(turn) / east, lat - 10 * Math.sin(turn) / north]), point = map.project([lon, lat])
+      found.push({ board, x: foot.x, y: foot.y, scale: Math.hypot(aside.x - point.x, aside.y - point.y) / 10, face: Math.cos((board.heading - bearing) * RAD), side })
     }
-    // Like buildings: drawn far to near, each its true size for its distance, never moved or hidden for room.
     found.sort((a, b) => a.y - b.y)
     ctx.save()
-    for (const { item, site, x, y, scale, face } of found) {
-      // One board a place, on the driver's right: the oncoming side only ever sees its back, so it is not drawn twice.
-      // A flat board across the road, so seen at a slant it narrows.
-      if (face <= 0.05) continue
-      const full = scale * BOARD_METERS, w = full * Math.max(Math.abs(face), 0.05)
-      if (full < 14 || full > width * 3 || x - w > width || x + w < 0) continue
-      guider ??= createRoadGuide(shields.map(entry => entry.route))
-      // What the road numbers suggest is checked against the real road to each town before it is shown.
-      if (site.guide === undefined) {
-        const draft = guider.guide(item.route.id, site.road, site.a, site.b), router = frame.router
-        if (!router || !draft.towns.length) continue
+    for (const { board, x, y, scale, face, side } of found) {
+      const true_ = scale * BOARD_METERS
+      // Read from the front only, and not from so far that it would be a speck.
+      if (face <= 0.05 || true_ < 10) continue
+      const full = Math.min(BOARD_MAX_PX, Math.max(BOARD_MIN_PX, true_)), w = full * Math.max(face, 0.05)
+      if (x - w > width || x + w < 0) continue
+      const site = siteOf(board), first = { name: board.name, latin: '', km: board.km, at: [board.lat, board.lon] as [number, number], way: board.way }
+      // On a numbered road the board also names the towns, each arrow taken from the real road there.
+      if (site && site.guide === undefined && frame.router) {
+        guider ??= createRoadGuide(shields.map(entry => entry.route))
+        const draft = guider.guide(site.item.route.id, site.road, site.a, site.b), router = frame.router
         site.guide = null
-        const from: LatLng = [site.road.lat, site.road.lon]
+        const from: LatLng = [board.lat, board.lon]
         void Promise.all(draft.towns.map(async town => {
-          const found = await router(from, site.heading, town.at)
-          const way = found && signWay(found.path, site.heading)
-          return way ? { ...town, way, km: Math.max(1, Math.round(found!.meters / 1000)) } : null
+          const route = await router(from, board.heading, town.at)
+          const way = route && signWay(route.path, board.heading)
+          return way ? { ...town, way, km: Math.max(1, Math.round(route!.meters / 1000)) } : null
         })).then(towns => { site.guide = { towns: towns.filter(town => town !== null).sort((a, b) => a.km - b.km), turn: null }; frame.redraw?.() })
       }
-      const guide = site.guide
-      if (!guide) continue
-      if (!guide.towns.length) continue
-      const other = guide.turn ? shields.find(entry => entry.route.id === guide.turn!.route) : undefined
-      const turnSign: BoardTurn = other && isSignKind(other.shield.kind) ? { kind: other.shield.kind, text: other.shield.text } : null
-      const bitmap = boardBitmap(guide, { kind: item.shield.kind as SignKind, text: item.shield.text }, turnSign, dpr)
-      const h = full * bitmap.h / BOARD_W, stem = STEM_METERS * scale * lift
-      const left = face >= 0 ? x - w : x, top = y - stem - h, thick = Math.max(2, scale * 0.5)
+      const towns = site?.guide?.towns.filter(town => town.name !== board.name) ?? []
+      const own = site && towns.length ? { kind: site.item.shield.kind as SignKind, text: site.item.shield.text } : null
+      const bitmap = boardBitmap({ towns: [first, ...towns], turn: null }, own, null, dpr)
+      const h = full * bitmap.h / BOARD_W, stem = Math.max(34, STEM_METERS * scale * lift)
+      const left = side > 0 ? x - 2 : x - w + 2, top = y - stem - h, thick = Math.max(2, Math.min(5, scale * 0.5))
+      const pole = side > 0 ? x + Math.min(10, w / 8) : x - Math.min(10, w / 8)
       ctx.fillStyle = 'rgba(0,0,0,.22)'
-      ctx.beginPath(); ctx.ellipse(x, y, thick * 1.8, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#8d97a1'; ctx.fillRect(x - thick / 2, top + h * 0.2, thick, y - top - h * 0.2)
-      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - thick / 2, top + h * 0.2, thick * 0.35, y - top - h * 0.2)
+      ctx.beginPath(); ctx.ellipse(pole, y, thick * 1.8, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#8d97a1'; ctx.fillRect(pole - thick / 2, top + h * 0.2, thick, y - top - h * 0.2)
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(pole - thick / 2, top + h * 0.2, thick * 0.35, y - top - h * 0.2)
       ctx.drawImage(bitmap.canvas, left, top, w, h)
-      frame.boxes.push({ box: [left, top, x + 4, y], label: { lon: site.road.lon, lat: site.road.lat, name: item.shield.text, kind: 'route', owner: item.route.id, minzoom: 0, maxzoom: null } })
+      frame.boxes.push({ box: [left, top, left + w, y], label: { lon: board.lon, lat: board.lat, name: board.name, kind: 'route', owner: site?.item.route.id, minzoom: 0, maxzoom: null } })
     }
     ctx.restore()
   }
