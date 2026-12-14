@@ -190,6 +190,7 @@ export const SIGN_POST_OFFSET = 9
 export const SIGNS_MIN_PITCH = 30
 export const SIGNS_MIN_ZOOM = 14.5
 const MAX_SIGNS_PER_FRAME = 24
+const MAX_BOARDS = 3
 
 /** A post 40 m into each stretch, then every SIGN_POST_METERS. */
 export function signPosts(chains: RouteChain[]): SignPost[] {
@@ -286,7 +287,7 @@ function arrow(ctx: CanvasRenderingContext2D, x: number, y: number, size: number
   ctx.restore()
 }
 
-const BOARD_W = 320, ROW_H = 44, BOARD_PAD = 10
+const BOARD_W = 270, ROW_H = 44, BOARD_PAD = 10
 type BoardTurn = { kind: SignKind; text: string } | null
 function boardHeight(guide: Guide, turn: BoardTurn) {
   return BOARD_PAD * 2 + guide.towns.length * ROW_H + (turn ? ROW_H + 9 : 0)
@@ -302,11 +303,11 @@ function paintBoard(ctx: CanvasRenderingContext2D, guide: Guide, own: { kind: Si
   const town = (row: GuideTownRow, top: number, way: number) => {
     ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic'
     ctx.textAlign = 'left'
-    ctx.font = '700 20px Arial'; ctx.fillText(row.name, 66, top + 21, 156)
-    ctx.font = '400 13px Arial'; ctx.fillText(row.latin, 66, top + 37, 156)
+    ctx.font = '700 20px Arial'; ctx.fillText(row.name, 66, top + 21, 112)
+    ctx.font = '400 13px Arial'; ctx.fillText(row.latin, 66, top + 37, 112)
     ctx.textAlign = 'right'
-    ctx.font = '700 17px Arial'; ctx.fillText(`${row.km} км`, BOARD_W - 40, top + 28)
-    arrow(ctx, BOARD_W - 22, top + 22, 22, way)
+    ctx.font = '700 17px Arial'; ctx.fillText(`${row.km} км`, BOARD_W - 36, top + 28)
+    arrow(ctx, BOARD_W - 20, top + 22, 20, way)
   }
   sign(own.kind, own.text, BOARD_PAD + Math.max(main, ROW_H) / 2, own.kind === 'rb' ? 44 : 48)
   guide.towns.forEach((row, i) => town(row, BOARD_PAD + i * ROW_H, 0))
@@ -584,72 +585,84 @@ export function createRoadLabels() {
     return bitmap
   }
 
-  /** The direction board over the road at a post, for someone driving the way the camera looks. */
-  function drawBoard(frame: RoadLabelFrame, dpr: number) {
+  /** Direction boards on one pole at the left of the road, for someone driving the way the camera
+   * looks: up to MAX_BOARDS, the near one larger. Returns their screen boxes. */
+  function drawBoards(frame: RoadLabelFrame, dpr: number) {
     const { ctx, map, width, height } = frame
-    const bearing = map.getBearing?.() ?? 0
-    let best: { item: ShieldRoute; post: SignPost; forward: boolean; x: number; y: number; off: number } | null = null
+    const bearing = map.getBearing?.() ?? 0, turn = bearing * RAD
+    /** `metres` to the camera's right of a point on the ground (negative: to the left). */
+    const beside = (at: { lon: number; lat: number }, metres: number): [number, number] =>
+      [at.lon + metres * Math.cos(turn) / (111320 * Math.cos(at.lat * RAD)), at.lat - metres * Math.sin(turn) / 110540]
+    const ahead: { item: ShieldRoute; post: SignPost; forward: boolean; x: number; y: number; w: number }[] = []
     for (const item of shields) {
       if (!isSignKind(item.shield.kind) || !inView(item.bbox, frame)) continue
       for (const post of item.posts ??= signPosts(item.chains)) {
         const { lon, lat } = post.road
         if (lon < frame.west || lon > frame.east || lat < frame.south || lat > frame.north) continue
-        const turn = ((post.heading - bearing) % 360 + 540) % 360 - 180
-        const forward = Math.abs(turn) <= 40
-        if (!forward && Math.abs(turn) < 140) continue
+        const angle = ((post.heading - bearing) % 360 + 540) % 360 - 180
+        const forward = Math.abs(angle) <= 40
+        if (!forward && Math.abs(angle) < 140) continue
         const point = map.project([lon, lat])
-        // Low enough for the whole board to fit above its poles, high enough to clear the card below.
-        if (point.x < width * 0.2 || point.x > width * 0.8 || point.y < height * 0.3 || point.y > height * 0.66) continue
-        // The post nearest the middle of the open part of the screen.
-        const off = Math.abs(point.y - height * 0.47) + Math.abs(point.x - width / 2) * 0.5
-        if (!best || off < best.off) best = { item, post, forward, x: point.x, y: point.y, off }
+        if (point.x < 0 || point.x > width || point.y < height * 0.3 || point.y > height * 0.7) continue
+        // Screen pixels of 10 m across the view: the perspective at this post.
+        const side = map.project(beside(post.road, 10))
+        const scale = Math.hypot(side.x - point.x, side.y - point.y) / 10
+        const edge = map.project(beside(post.road, -8))
+        ahead.push({ item, post, forward, x: edge.x, y: edge.y, w: Math.max(132, Math.min(width * 0.46, 210, scale * 55)) })
       }
     }
-    if (!best) return null
-    const { item, post, forward, x, y } = best
-    post.guides ??= []
-    guider ??= createRoadGuide(shields.map(entry => entry.route))
-    const guide = post.guides[forward ? 1 : 0] ??= guider.guide(item.route.id, post.road, forward ? post.a : post.b, forward ? post.b : post.a)
-    if (!guide.towns.length) return null
-    const other = guide.turn ? shields.find(entry => entry.route.id === guide.turn!.route) : undefined
-    const turn: BoardTurn = other && isSignKind(other.shield.kind) ? { kind: other.shield.kind, text: other.shield.text } : null
-    const own = { kind: item.shield.kind as SignKind, text: item.shield.text }
-    const w = Math.min(width * 0.86, 330), scale = w / BOARD_W, h = boardHeight(guide, turn) * scale
-    const stem = Math.max(26, w * 0.16), left = Math.max(6, Math.min(width - w - 6, x - w / 2)), top = y - stem - h
-    const key = `board|${own.text}|${JSON.stringify(guide)}|${dpr}`
-    let bitmap = bitmaps.get(key)
-    if (!bitmap) {
-      const tall = boardHeight(guide, turn)
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.ceil(BOARD_W * dpr); canvas.height = Math.ceil(tall * dpr)
-      const paint = canvas.getContext('2d')
-      if (paint) { paint.scale(dpr, dpr); paintBoard(paint, guide, own, turn) }
-      bitmap = { canvas, w: BOARD_W, h: tall }
-      if (bitmaps.size > 600) bitmaps.clear()
-      bitmaps.set(key, bitmap)
+    ahead.sort((a, b) => b.y - a.y)
+    const placed: { box: number[]; draw: () => void }[] = [], said = new Set<string>()
+    for (const { item, post, forward, x, y, w } of ahead) {
+      if (placed.length >= MAX_BOARDS) break
+      post.guides ??= []
+      guider ??= createRoadGuide(shields.map(entry => entry.route))
+      const guide = post.guides[forward ? 1 : 0] ??= guider.guide(item.route.id, post.road, forward ? post.a : post.b, forward ? post.b : post.a)
+      // The same words again a hundred metres on say nothing new: one board for each message.
+      const message = item.shield.text + guide.towns.map(town => town.name).join() + (guide.turn?.name ?? '')
+      if (!guide.towns.length || said.has(message)) continue
+      const other = guide.turn ? shields.find(entry => entry.route.id === guide.turn!.route) : undefined
+      const turnSign: BoardTurn = other && isSignKind(other.shield.kind) ? { kind: other.shield.kind, text: other.shield.text } : null
+      const own = { kind: item.shield.kind as SignKind, text: item.shield.text }
+      const tall = boardHeight(guide, turnSign), h = tall * w / BOARD_W
+      const stem = Math.max(34, h * 0.9), left = Math.max(4, Math.min(width - w - 4, x - w)), top = y - stem - h
+      const box = [left, top, left + w, y]
+      if (top < 44 || overlaps(box, placed.map(board => board.box))) continue
+      const draw = () => {
+        const key = `board|${own.text}|${JSON.stringify(guide)}|${dpr}`
+        let bitmap = bitmaps.get(key)
+        if (!bitmap) {
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.ceil(BOARD_W * dpr); canvas.height = Math.ceil(tall * dpr)
+          const paint = canvas.getContext('2d')
+          if (paint) { paint.scale(dpr, dpr); paintBoard(paint, guide, own, turnSign) }
+          bitmap = { canvas, w: BOARD_W, h: tall }
+          if (bitmaps.size > 600) bitmaps.clear()
+          bitmaps.set(key, bitmap)
+        }
+        // One pole at the outer edge; the board reaches from it towards the road.
+        const thick = Math.max(4, w * 0.035), pole = left + thick
+        ctx.fillStyle = 'rgba(0,0,0,.22)'
+        ctx.beginPath(); ctx.ellipse(pole + thick / 2, y, thick * 1.6, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = '#8d97a1'; ctx.fillRect(pole, top + h / 2, thick, y - top - h / 2)
+        ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(pole, top + h / 2, thick * 0.35, y - top - h / 2)
+        ctx.drawImage(bitmap.canvas, left, top, w, h)
+        frame.boxes.push({ box, label: { lon: post.road.lon, lat: post.road.lat, name: item.shield.text, kind: 'route', owner: item.route.id, minzoom: 0, maxzoom: null } })
+      }
+      placed.push({ box, draw })
+      said.add(message)
     }
     ctx.save()
-    // The gantry: a pole at each end and the beam the board hangs on.
-    const thick = Math.max(4, w * 0.022)
-    for (const pole of [left + w * 0.06, left + w * 0.94 - thick]) {
-      ctx.fillStyle = 'rgba(0,0,0,.22)'
-      ctx.beginPath(); ctx.ellipse(pole + thick / 2, y, thick * 1.6, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#8d97a1'; ctx.fillRect(pole, top - thick, thick, y - top + thick)
-      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(pole, top - thick, thick * 0.35, y - top + thick)
-    }
-    ctx.fillStyle = '#8d97a1'; ctx.fillRect(left + w * 0.04, top - thick, w * 0.92, thick * 0.8)
-    ctx.drawImage(bitmap.canvas, left, top, w, h)
+    for (const board of [...placed].reverse()) board.draw()
     ctx.restore()
-    const box = [left, top - thick, left + w, y]
-    frame.boxes.push({ box, label: { lon: post.road.lon, lat: post.road.lat, name: item.shield.text, kind: 'route', owner: item.route.id, minzoom: 0, maxzoom: null } })
-    return box
+    return placed.map(board => board.box)
   }
 
   /** The 3D view's road signs: upright on a post, smaller the farther away, the near ones in front. */
   function drawSigns(frame: RoadLabelFrame) {
     const { ctx, map, width, height, floor } = frame
     const dpr = ctx.getTransform?.().a || 1
-    const board = drawBoard(frame, dpr)
+    const boards = drawBoards(frame, dpr)
     const turn = (map.getBearing?.() ?? 0) * RAD
     const found: { item: ShieldRoute; post: SignPost; x: number; y: number; w: number }[] = []
     for (const item of shields) {
@@ -666,7 +679,7 @@ export function createRoadLabels() {
     }
     // Near posts first, so a far one never hides behind them half seen.
     found.sort((a, b) => b.y - a.y)
-    const taken: number[][] = board ? [board] : [], kept: typeof found = []
+    const taken: number[][] = [...boards], kept: typeof found = []
     for (const sign of found) {
       const tall = sign.w * 1.75
       const box = [sign.x - sign.w / 2 - 6, sign.y - tall - 4, sign.x + sign.w / 2 + 6, sign.y]
