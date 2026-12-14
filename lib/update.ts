@@ -3,7 +3,7 @@
 // the person is not in the middle of something; «Скачать обновление» in the Profile does it at once.
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {siteUrl} from '@/lib/site-url';
-import {savingMaps} from '@/lib/offline-maps';
+import {dropAppFiles,savingMaps} from '@/lib/offline-maps';
 
 declare const __BUILD_ID__:string|undefined;
 export const BUILD_ID=typeof __BUILD_ID__==='string'?__BUILD_ID__:'';
@@ -41,10 +41,10 @@ export async function applyUpdate(gentle=false):Promise<void>{
   }catch{/* the forced way below */}
  }
  if(gentle&&registration&&!ready)throw Error('not ready');
- // No new worker took over: drop the old one and its files, so the reload can only come from the server.
+ // No new worker took over: drop the old one and the app's files, so the reload can only come from the server.
  if(!ready){
   if(registration)await registration.unregister().catch(()=>false);
-  if('caches' in window)for(const name of await caches.keys())if(name.startsWith('atlas-'))await caches.delete(name);
+  await dropAppFiles();
  }
  // The page itself may still sit in the browser's own cache.
  await fetch(location.href,{cache:'reload'}).catch(()=>{});

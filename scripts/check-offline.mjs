@@ -22,6 +22,7 @@ async function scenario(root){
   async open(name){if(!stores.has(name))stores.set(name,new Map());const store=stores.get(name);return{
    match:async request=>store.get(key(request))?.clone(),
    put:async(request,response)=>{store.set(key(request),response.clone())},
+   keys:async()=>[...store.keys()].map(url=>({url,method:'GET'})),
   }},
   async keys(){return [...stores.keys()]},async delete(name){return stores.delete(name)},
  };
@@ -44,8 +45,24 @@ async function scenario(root){
 
  await lifecycle('install');assert.equal(skipped,true);
  for(const path of ['/','/index.html','/assets/app.js','/manifest.webmanifest','/icon-192.png'])assert.ok(cached(path),`core file ${path} is saved under ${root}`);
- await caches.open('atlas-old');await caches.open('other-app');await lifecycle('activate');assert.equal(claimed,true);
+ const old=await caches.open('atlas-old');await caches.open('other-app');
+ await old.put(origin+at('/atlas-houses/1-2.bin'),new Response('saved houses'));
+ await old.put(origin+at('/assets/old.js'),new Response('old app'));await lifecycle('activate');assert.equal(claimed,true);
  assert.deepEqual(await caches.keys(),[cacheName,'other-app'],'only older atlas- caches are removed');
+ assert.equal(await(await(await caches.open(cacheName)).match(origin+at('/atlas-houses/1-2.bin'))).text(),'saved houses','saved map pieces move to the new version');
+ assert.ok(!cached('/assets/old.js'),'old app files are not carried over');
+
+ // The next version: the same map data is copied, changed data is fetched again.
+ for(const [mark,expected] of [['source','kept'],['another',at('/atlas-roads/3-4.json')]]){
+  const previous=await caches.open('atlas-previous');
+  await previous.put(origin+at('/__map-data'),new Response(mark));
+  await previous.put(origin+at('/atlas-roads/3-4.json'),new Response('kept'));
+  await(await caches.open(cacheName)).put(origin+at('/atlas-roads/3-4.json'),new Response('gone'));
+  stores.get(cacheName).delete(origin+at('/atlas-roads/3-4.json'));
+  await lifecycle('install');
+  assert.equal(await(await(await caches.open(cacheName)).match(origin+at('/atlas-roads/3-4.json'))).text(),expected);
+  await caches.delete('atlas-previous');
+ }
 
  assert.equal((await cacheUrls(['/atlas-data/bundle-13-1-1.json','/graph-nodes-0.json','/road-routes.json'])).ok,true);
  assert.ok(cached('/road-routes.json'),'site paths are saved under the site root');

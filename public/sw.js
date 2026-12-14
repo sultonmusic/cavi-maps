@@ -1,6 +1,8 @@
 /* Cavi Maps offline cache: app shell, map data and saved routes. No analytics, external requests, or background GPS. */
 // The build rewrites this name in dist/ (scripts/build-offline-manifest.mjs): one cache per build.
 const CACHE_NAME = 'atlas-source';
+// A fingerprint of the map and road files, rewritten by the same script: it changes only when the map itself does.
+const DATA_ID = 'source';
 const inFlight = new Map();
 // The site root: '/' on Firebase, '/cavi-maps/' on GitHub Pages. Paths below are written from that root.
 const ROOT = new URL('./', self.location.href).pathname;
@@ -31,18 +33,47 @@ async function remember(url, { force = false } = {}) {
   try { await pending; } finally { inFlight.delete(url); }
 }
 
+// Pieces of map and road graph saved on the device (the same rule as lib/offline-areas.mjs). A new
+// version takes them over: copied as they are, or fetched again when the map data has changed.
+const SAVED_MAP = /^\/atlas-data\/bundle-\d+-\d+-\d+\.json$|^\/atlas-houses\/\d+-\d+\.bin$|^\/atlas-(roads|things|walks)\/\d+-\d+\.json$|^\/graph-(nodes|edges)-\d+\.json$/;
+const dataMark = () => new URL(ROOT + '__map-data', self.location.origin).href;
+
+async function carry(refresh) {
+  const cache = await caches.open(CACHE_NAME);
+  for (const name of await caches.keys()) {
+    if (!name.startsWith('atlas-') || name === CACHE_NAME) continue;
+    const old = await caches.open(name);
+    const mark = await old.match(dataMark());
+    const changed = refresh && !!mark && await mark.text() !== DATA_ID;
+    const saved = (await old.keys()).filter(request => SAVED_MAP.test(sitePath(new URL(request.url).pathname)));
+    for (let i = 0; i < saved.length; i += 6) await Promise.all(saved.slice(i, i + 6).map(async request => {
+      try {
+        if (await cache.match(request)) return;
+        // Out of reach of the server, the piece already saved is better than none.
+        if (changed) try { await remember(request.url); return; } catch {}
+        const response = await old.match(request);
+        if (response) await cache.put(request.url, response);
+      } catch {} // No room for one piece must not stop the new version.
+    }));
+  }
+}
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const manifestResponse = await fetch(ROOT + 'offline-manifest.json', { cache: 'no-cache' });
     if (!manifestResponse.ok) throw Error('Run scripts/build-offline-manifest.mjs after building Cavi Maps');
     const manifest = await manifestResponse.json();
     for (const url of manifest.urls) await remember(url, { force: true });
+    await (await caches.open(CACHE_NAME)).put(dataMark(), new Response(DATA_ID));
+    await carry(true);
     await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
+    // Whatever the old worker saved while this one was installing.
+    await carry(false);
     for (const name of await caches.keys()) if (name.startsWith('atlas-') && name !== CACHE_NAME) await caches.delete(name);
     await self.clients.claim();
   })());

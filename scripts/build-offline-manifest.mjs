@@ -6,9 +6,11 @@
  *
  *   node scripts/build-offline-manifest.mjs [dist-folder]
  *
- * The version is the build number from dist/version.json; dist/sw.js gets it as its cache name.
+ * The version is the build number from dist/version.json; dist/sw.js gets it as its cache name,
+ * and a fingerprint of the map files so that saved ones are fetched again only when the map changes.
  */
 import {readdir,writeFile,stat,readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -40,7 +42,6 @@ try{dataDate=JSON.parse(await readFile(fileOf('/atlas-data/index.json'),'utf8'))
 const {build}=JSON.parse(await readFile(fileOf('/version.json'),'utf8'));
 const workerFile=fileOf('/sw.js'),worker=await readFile(workerFile,'utf8');
 if(!/const CACHE_NAME = '[^']+'/.test(worker))throw Error('CACHE_NAME not found in sw.js');
-await writeFile(workerFile,worker.replace(/const CACHE_NAME = '[^']+'/,`const CACHE_NAME = 'atlas-${build}'`));
 const manifest={version:build,dataDate,builtAt:new Date().toISOString().slice(0,10),bytes,urls};
 await writeFile(path.join(root,'offline-manifest.json'),JSON.stringify(manifest));
 
@@ -56,6 +57,11 @@ async function sizeFiles(folder,test){
 for(const folder of ['atlas-data','atlas-houses','atlas-roads','atlas-things','atlas-walks'])await sizeFiles(folder,SAVABLE);
 await sizeFiles('',GRAPH);
 sized.sort(([a],[b])=>a<b?-1:a>b?1:0);
+const data=createHash('sha1');
+for(const [name] of sized)data.update(name).update(await readFile(fileOf(name)));
+if(!/const DATA_ID = '[^']+'/.test(worker))throw Error('DATA_ID not found in sw.js');
+await writeFile(workerFile,worker.replace(/const CACHE_NAME = '[^']+'/,`const CACHE_NAME = 'atlas-${build}'`)
+ .replace(/const DATA_ID = '[^']+'/,`const DATA_ID = '${data.digest('hex').slice(0,16)}'`));
 await writeFile(path.join(root,'offline-sizes.json'),JSON.stringify({version:manifest.version,files:Object.fromEntries(sized)}));
 
 const html=await readFile(path.join(root,'index.html'),'utf8');

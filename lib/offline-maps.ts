@@ -178,6 +178,17 @@ export async function clearSavedMaps(): Promise<number> {
   return removed;
 }
 
+/** Empties the app's own files so that the next load comes from the server; saved map pieces stay. */
+export async function dropAppFiles(): Promise<void> {
+  if (!('caches' in window)) return;
+  const { keys } = await cachedPaths();
+  for (const [cache, requests] of keys) {
+    for (const request of requests) {
+      if (!isSavedMapPath(sitePath(request.url))) await cache.delete(request);
+    }
+  }
+}
+
 // ---- the list of saved areas (atlas-offline-areas) --------------------------------------------
 
 function tell() {
