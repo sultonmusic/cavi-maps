@@ -1,4 +1,6 @@
-/* Road number shields, the same palette as the map (lib/road-labels.ts SHIELD_STYLE). */
+/* Road numbers: official ones are the road sign (components/road-sign.tsx), the rest a plain plate. */
+.route-sign{display:inline-flex;justify-content:center;flex:none}
+.admin-list-item>.route-sign{min-width:58px}
 .route-shield{display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;min-width:34px;height:20px;padding:0 6px;border-radius:4px;font:700 12px/1 Arial,sans-serif;letter-spacing:.2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .route-shield.rb{color:#fff;background:linear-gradient(#c8312d 0 24%,#2458b8 24% 100%);border:1.5px solid #fff;box-shadow:0 0 0 1px #17396f;padding-top:3px}
 .route-shield.intl{color:#fff;background:#1d7f45;border:1.5px solid #fff;box-shadow:0 0 0 1px #0f4d29}

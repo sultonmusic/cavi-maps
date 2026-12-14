@@ -6,7 +6,9 @@
 import {useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Check, Maximize2, Pencil, Search, Signpost, Undo2, X} from 'lucide-react';
 import type {RoadEdit} from '@/lib/live-store';
-import {isLabelled, refClass, routeTitle, type RoadRoute, type RouteClass, type RouteHw} from '@/lib/road-routes';
+import {RoadSign} from './road-sign';
+import {isSignKind} from '@/lib/road-sign';
+import {isLabelled, refClass, routeTitle, shieldOf, type RoadRoute, type RouteClass, type RouteHw} from '@/lib/road-routes';
 import type {RoadRoutesApi} from '@/lib/use-road-routes';
 import './route-shield.css';
 
@@ -19,8 +21,10 @@ const collator = new Intl.Collator('ru', {numeric: true});
 const km = (route: RoadRoute) => `${route.km.toLocaleString('ru-RU')} км`;
 const matches = (filter: Filter, cls: RouteClass) => filter === 'all' || filter === cls || (filter === 'intl' && cls === 'foreign');
 
-/** A road number as it looks on the map: blue with a red band for РБ, green for M/AH/E, white for РҶ and local roads. */
+/** A road number as it looks on the map: the road sign for official numbers, a plain plate for the rest. */
 export function RouteShield({text, cls, small}: {text: string; cls: RouteClass; small?: boolean}) {
+  const shield = shieldOf({ref: cls === 'none' ? null : text, cls});
+  if (shield && isSignKind(shield.kind)) return <span className="route-sign"><RoadSign kind={shield.kind} text={shield.text} size={small ? 36 : 56}/></span>;
   return <span className={`route-shield ${cls}${small ? ' small' : ''}`} aria-label={cls === 'none' ? 'Без номера' : `Дорога ${text}`}>{cls === 'none' ? '—' : text}</span>;
 }
 

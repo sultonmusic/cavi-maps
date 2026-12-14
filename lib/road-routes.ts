@@ -78,24 +78,26 @@ export function refClass(ref: string | null): RouteClass {
   return 'foreign'
 }
 
-/** How a road's number is drawn. Official ones only: RB-04 (green), RJ-026 (blue), AH-7 (dark blue), E-123 (green).
- * The Cyrillic РБ04 / РҶ026 are shown in Latin letters with their own digits. Everything else keeps its old look:
+/** How a road's number is drawn. Official ones (РБ04, РҶ026, AH7, E008) stand on the Tajik road sign (lib/road-sign.ts),
+ * in Tajik Cyrillic with their own digits. Everything else keeps its old look:
  * old Soviet M/A/R numbers as KM/KA/KR on a dashed grey shield, a Cavi Maps project number (CM-12) on a dashed teal one, other numbers on plain grey ones. */
 export type ShieldKind = 'rb' | 'rj' | 'ah' | 'e' | 'old' | 'local' | 'project' | 'foreign'
 export function shieldOf(route: { ref: string | null; cls: RouteClass }): { kind: ShieldKind; text: string; project: boolean } | null {
   const ref = route.ref
   if (!ref || route.cls === 'none') return null
   const digits = ref.match(/\d+/)?.[0] ?? ''
+  // РҶ060а: the letter after the number stays with it.
+  const suffix = ref.match(/\d([A-Za-zА-Яа-яЁё])$/)?.[1] ?? ''
   // Soviet-era M, A and R numbers (M41, A385, R-303) are no longer official in Tajikistan: KM-41, KA-385, KR-303 (К = кӯҳна, old).
   const old = latinKey(ref).match(/^([MAR])(\d+)$/)
   if (old && route.cls !== 'project') return { kind: 'old', text: `K${old[1]}-${Number(old[2])}`, project: false }
   switch (route.cls) {
-    case 'rb': return { kind: 'rb', text: `RB-${digits.padStart(2, '0')}`, project: false }
-    case 'rj': return { kind: 'rj', text: `RJ-${digits.padStart(3, '0')}`, project: false }
+    case 'rb': return { kind: 'rb', text: `РБ${digits.padStart(2, '0')}${suffix}`, project: false }
+    case 'rj': return { kind: 'rj', text: `РҶ${digits.padStart(3, '0')}${suffix}`, project: false }
     case 'intl': {
       const match = latinKey(ref).match(/^([A-Z]+)(\d+)/)
-      if (match?.[1] === 'AH') return { kind: 'ah', text: `AH-${Number(match[2])}`, project: false }
-      if (match?.[1] === 'E') return { kind: 'e', text: `E-${Number(match[2])}`, project: false }
+      if (match?.[1] === 'AH') return { kind: 'ah', text: `AH${Number(match[2])}`, project: false }
+      if (match?.[1] === 'E') return { kind: 'e', text: `E${match[2].padStart(3, '0')}`, project: false }
       return { kind: 'foreign', text: ref, project: false }
     }
     case 'project': return { kind: 'project', text: ref, project: true }

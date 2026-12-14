@@ -14,6 +14,9 @@ import {readPrefs,rememberPlace,setHomePlace,type HomeSlot,homePlace,recentPlace
 import {createStreetIndex,type Road} from '@/lib/street-index';
 import {roadPlace,districtPlace,districtAt,type District} from '@/lib/map-places';
 import {useRoadRoutes} from '@/lib/use-road-routes';
+import {refClass,shieldOf} from '@/lib/road-routes';
+import {RoadSign} from '@/components/road-sign';
+import {isSignKind} from '@/lib/road-sign';
 import RoutePlanner from '@/components/route-planner';
 import {useLiveMap,type RoadEdit,type Building,type Review} from '@/lib/live-store';
 import PlaceReviews from '@/components/place-reviews';
@@ -619,6 +622,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const copyCoords=async()=>{try{await navigator.clipboard.writeText(coords);setNotice('Координаты скопированы')}catch{setNotice(coords)}};
  const copyText=async(text:string,done:string)=>{try{await navigator.clipboard.writeText(text);setNotice(done)}catch{setNotice(text)}};
  // A town or a village is addressed from the country down; what more is known about it follows.
+ const roadShieldOfCard=selected.tags['atlas:type']==='route'&&selected.tags.ref?shieldOf({ref:selected.tags.ref,cls:refClass(selected.tags.ref)}):null;
  const town=settlement?selected.tags.name:house?selected.tags['addr:city']:undefined;
  const facts=town?townFacts(town,selected.lat,selected.lon):undefined;
  const fullAddress=folds?['Таджикистан',selected.tags['atlas:region']||nearestCity(selected.lat,selected.lon)?.city.region,facts?.district,house?town:'',name(selected)].filter(Boolean).join(', '):'';
@@ -641,7 +645,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
    <div onClick={e=>(e.currentTarget.parentElement as HTMLDetailsElement).open=false}><button onClick={()=>{setHomePlace('home',selected);setNotice('Адрес «Дом» сохранён')}}>Сделать домом</button><button onClick={()=>{setHomePlace('work',selected);setNotice('Адрес «Работа» сохранён')}}>Сделать работой</button>{source&&<a target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/'+source}>Данные источника ↗</a>}</div></details>
   <div className="cv-hero-tx">
    {!settlement&&!mini&&<button className="cv-iv" aria-pressed={immersive} onClick={()=>view3d(!immersive)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>{immersive?'Назад':'3D-вид'}</button>}
-   <div className="cv-title-row"><h2 className="cv-title">{name(selected)}</h2>{townRank&&<button type="button" className="cv-rank" aria-label={`${townRank.rank}-е место в топ-10, подробнее`} onClick={()=>setRankOpen(selected.id)}>№{townRank.rank}</button>}</div>
+   <div className="cv-title-row">{roadShieldOfCard&&isSignKind(roadShieldOfCard.kind)&&<RoadSign kind={roadShieldOfCard.kind} text={roadShieldOfCard.text} size={60}/>}<h2 className="cv-title">{name(selected)}</h2>{townRank&&<button type="button" className="cv-rank" aria-label={`${townRank.rank}-е место в топ-10, подробнее`} onClick={()=>setRankOpen(selected.id)}>№{townRank.rank}</button>}</div>
    <div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={15}/>}{placeKind(selected)}</span>{mini&&rateKey&&<button type="button" className="cv-hpill cv-hrate" onClick={()=>{setCardView({id:selected.id,tab:'reviews'});expand(selected.id)}}><span aria-hidden="true">{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span>{rating?`${rating.toFixed(1)} · ${stars.length}`:'Оценить'}</button>}{here&&rateKey&&<span className="cv-hpill">{distanceLabel(metersBetween(here,selected))}</span>}{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div>
    {mini&&house&&<div className="cv-mini-addr">
     <button type="button" onClick={()=>void copyText(facts?`${fullAddress}, ${facts.zip}`:fullAddress,'Адрес скопирован')}>{fullAddress}{facts?`, ${facts.zip}`:''}</button>

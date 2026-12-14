@@ -8,6 +8,7 @@
  * other labels. Per-frame budgets keep the canvas cheap.
  */
 import type { Map as GLMap } from 'maplibre-gl'
+import { isSignKind, roadSign, SIGN_PATH, SIGN_RED, type SignKind } from './road-sign'
 import { buildChains, isLabelled, shieldOf, type RoadRoute, type RouteChain, type RouteHw, type ShieldKind } from './road-routes'
 
 export { buildChains } from './road-routes'
@@ -35,12 +36,8 @@ export const MAX_NAMES_PER_FRAME = 45
 export const MAX_TURN_DEG = 30
 export const MAX_TOTAL_TURN_DEG = 60
 
-/** Official shields: a white ring round the colour. The rest keep their plain look. */
-export const SHIELD_STYLE: Record<ShieldKind, { fill: string; ring: string; edge: string; text: string }> = {
-  rb: { fill: '#157a2c', ring: '#ffffff', edge: '#0b4a1a', text: '#ffffff' },
-  rj: { fill: '#2b73d6', ring: '#ffffff', edge: '#17407f', text: '#ffffff' },
-  ah: { fill: '#1648b4', ring: '#ffffff', edge: '#0d2c70', text: '#ffffff' },
-  e: { fill: '#157a2c', ring: '#ffffff', edge: '#0b4a1a', text: '#ffffff' },
+/** Numbers that are not official keep a plain plate; official ones stand on the road sign. */
+export const SHIELD_STYLE: Record<Exclude<ShieldKind, SignKind>, { fill: string; ring: string; edge: string; text: string }> = {
   // An old Soviet number (KR-303): white with a dashed grey ring, so it never passes for an official one.
   old: { fill: '#ffffff', ring: '#6f6f6f', edge: '#8a8a8a', text: '#2b2b2b' },
   local: { fill: '#ffffff', ring: '#8c8c8c', edge: '#8c8c8c', text: '#3a3a3a' },
@@ -207,19 +204,34 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath()
 }
 
+/** The Tajik road sign (lib/road-sign.ts) w CSS pixels wide at (0, 0): code on the red band, number under it. */
+function paintSign(ctx: CanvasRenderingContext2D, text: string, kind: SignKind, w: number) {
+  const sign = roadSign(kind, text), path = new Path2D(SIGN_PATH)
+  ctx.scale(w / 100, w / 100)
+  ctx.save(); ctx.translate(0, 3); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fill(path); ctx.restore()
+  ctx.fillStyle = '#fff'; ctx.fill(path)
+  ctx.strokeStyle = '#8d97a1'; ctx.lineWidth = 2; ctx.stroke(path)
+  ctx.save()
+  ctx.translate(50, 50); ctx.scale(0.9, 0.9); ctx.translate(-50, -50)
+  ctx.clip(path)
+  ctx.fillStyle = sign.color; ctx.fillRect(0, 0, 100, 102)
+  ctx.fillStyle = SIGN_RED; ctx.fillRect(0, 0, 100, 34)
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 34, 100, 4)
+  ctx.restore()
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+  ctx.font = '700 27px "Arial Narrow",Arial'
+  ctx.fillText(sign.code, 50, 31, 70)
+  ctx.font = `700 ${sign.number.length > 3 ? 34 : sign.number.length > 2 ? 40 : 48}px "Arial Narrow",Arial`
+  ctx.fillText(sign.number, 50, 75, 76)
+}
+
 /** One shield in CSS pixels at (x, y) top-left; the caller scales for the device pixel ratio. */
-function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: ShieldKind, x: number, y: number, w: number, h: number, font: number) {
+function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: Exclude<ShieldKind, SignKind>, x: number, y: number, w: number, h: number, font: number) {
   const style = SHIELD_STYLE[kind]
   const radius = 4.5
-  const official = kind === 'rb' || kind === 'rj' || kind === 'ah' || kind === 'e'
   ctx.fillStyle = style.edge
   roundRect(ctx, x, y, w, h, radius); ctx.fill()
-  if (official) {
-    ctx.fillStyle = style.ring
-    roundRect(ctx, x + 1, y + 1, w - 2, h - 2, radius - 1); ctx.fill()
-    ctx.fillStyle = style.fill
-    roundRect(ctx, x + 2.6, y + 2.6, w - 5.2, h - 5.2, radius - 2.2); ctx.fill()
-  } else if (kind === 'old') {
+  if (kind === 'old') {
     ctx.fillStyle = style.fill
     roundRect(ctx, x + 1, y + 1, w - 2, h - 2, radius - 1); ctx.fill()
     ctx.save()
@@ -240,7 +252,7 @@ function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: ShieldKi
     roundRect(ctx, x + 1.2, y + 1.2, w - 2.4, h - 2.4, radius - 1); ctx.fill()
   }
   ctx.fillStyle = style.text
-  ctx.font = `${official || kind === 'old' ? 800 : 700} ${font}px Arial`
+  ctx.font = `${kind === 'old' ? 800 : 700} ${font}px Arial`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(text, x + w / 2, y + h / 2 + 0.5)
@@ -270,12 +282,17 @@ export function createRoadLabels() {
     const key = `${text}|${kind}|${small}|${dpr}`
     let bitmap = bitmaps.get(key)
     if (!bitmap) {
-      const font = small ? 10.5 : 12, h = small ? 17 : 20
-      const w = Math.max(28, Math.ceil(measure(ctx, `800 ${font}px Arial`, text) + 14))
+      const font = small ? 10.5 : 12, sign = isSignKind(kind)
+      const w = sign ? (small ? 28 : 34) : Math.max(28, Math.ceil(measure(ctx, `800 ${font}px Arial`, text) + 14))
+      const h = sign ? Math.ceil(w * 1.02) : small ? 17 : 20
       const canvas = document.createElement('canvas')
       canvas.width = Math.ceil(w * dpr); canvas.height = Math.ceil(h * dpr)
       const paint = canvas.getContext('2d')
-      if (paint) { paint.scale(dpr, dpr); paintShield(paint, text, kind, 0, 0, w, h, font) }
+      if (paint) {
+        paint.scale(dpr, dpr)
+        if (isSignKind(kind)) paintSign(paint, text, kind, w)
+        else paintShield(paint, text, kind, 0, 0, w, h, font)
+      }
       bitmap = { canvas, w, h }
       if (bitmaps.size > 600) bitmaps.clear()
       bitmaps.set(key, bitmap)

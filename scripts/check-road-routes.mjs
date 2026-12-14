@@ -38,6 +38,8 @@ function loadHelper(relative) {
 const R = loadHelper('lib/road-routes.ts')
 const L = loadHelper('lib/road-labels.ts')
 const { refKey, refClass, searchVariants, decodeRoadRoutes, applyRouteEdits, isLabelled, routeTitle, findRoutes, routePlace, routeShape, createRouteIndex, withProjectRefs } = R
+const S = R
+globalThis.Path2D ??= class {} // Node has no canvas paths; the sign is only drawn in browsers
 
 // Cavi Maps project numbers: only on roads without a number, marked, never taken for official.
 {
@@ -49,7 +51,7 @@ const { refKey, refClass, searchVariants, decodeRoadRoutes, applyRouteEdits, isL
   const [given, official] = withProjectRefs([plain, numbered], { 'name:1': 'CM-7', 'ref:R-1': 'CM-8' })
   assert.deepEqual([given.ref, given.cls, given.project, official.ref, official.project], ['CM-7', 'project', true, 'R-1', false], 'an official number wins')
   assert.equal(routePlace(given).tags['atlas:ref-status'], 'project', 'the card says the number is the project\'s')
-  assert.equal(routePlace(official).tags['atlas:ref-status'], undefined)
+  assert.equal(routePlace(official).tags['atlas:ref-status'], 'old', 'R-1 is a Soviet-era number')
   const [renamed] = applyRouteEdits([given], { 'route/name:1': { roadId: 'route/name:1', name: 'Новый тракт' } })
   assert.deepEqual([renamed.ref, renamed.project], ['CM-7', true], 'a new name keeps the project number')
   const [typed] = applyRouteEdits([given], { 'route/name:1': { roadId: 'route/name:1', ref: 'РҶ099' } })
@@ -67,6 +69,7 @@ for (const [ref, cls] of [['RB04', 'rb'], ['РБ04', 'rb'], ['Р-303', 'local'],
 assert.equal(refKey('РБ-04'), refKey('rb 4'))
 assert.equal(refKey('РБ-04'), 'RB4')
 assert.equal(refKey('Р-303'), 'R303')
+for (const [ref, cls, text] of [['РБ04', 'rb', 'РБ04'], ['RB4', 'rb', 'РБ04'], ['РҶ060a', 'rj', 'РҶ060a'], ['AH7', 'intl', 'AH7'], ['E8', 'intl', 'E008']]) assert.equal(S.shieldOf({ ref, cls }).text, text, `shield ${ref}`)
 assert.equal(refKey('М41'), 'M41')
 assert.equal(refKey('РҶ026'), 'RJ26')
 const r303 = searchVariants('R-303')
@@ -156,7 +159,7 @@ assert.equal(applyRouteEdits(routes, { 'route/ref:РБ04': { roadId: 'route/ref:
 // --- places, shapes, index ---------------------------------------------------------------------
 const place = routePlace(byId.get('ref:R-303'))
 assert.equal(place.id, 'route:ref:R-303'); assert.equal(place.tags['atlas:type'], 'route'); assert.equal(place.tags['atlas:route-id'], 'ref:R-303')
-assert.equal(place.tags.ref, 'R-303'); assert.equal(place.tags['name:ru'], 'R-303 · Роҳи шимолӣ')
+assert.equal(place.tags.ref, 'KR-303'); assert.equal(place.tags['name:ru'], 'KR-303 · Роҳи шимолӣ')
 assert.ok(place.tags['atlas:search'].split(' ').includes('r303'))
 assert.ok(place.tags['addr:city'].startsWith('Таджикистан · '))
 near(place.lat, 40.66, 1e-6, 'place on the road'); near(place.lon, 70.367, 1e-6, 'midpoint of the joined stretch')
@@ -250,7 +253,7 @@ const frame = (zoom, lon, lat) => {
 const shieldsAt = frame(14, 70.37, 40.66)
 labels.drawShields(shieldsAt)
 assert.equal(shieldsAt.boxes.length, 1, 'a 1 km road has one shield at z14')
-assert.ok(shieldsAt.boxes.every(item => item.label.kind === 'route' && item.label.owner === 'ref:R-303' && item.label.name === 'R-303'))
+assert.ok(shieldsAt.boxes.every(item => item.label.kind === 'route' && item.label.owner === 'ref:R-303' && item.label.name === 'KR-303'))
 assert.equal(calls.drawImage, 1)
 const along = frame(14, 70.40, 40.70); labels.drawShields(along)
 const spacing = along.boxes.map(item => (item.box[0] + item.box[2]) / 2).sort((a, b) => a - b)
