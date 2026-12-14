@@ -35,6 +35,8 @@ import {photoKey,usePlacePhotos} from '@/lib/place-photos';
 import PhotoSlider from '@/components/photo-slider';
 import {useTownRank} from '@/lib/town-rank';
 import {townFacts} from '@/lib/town-facts';
+import {roadFacts} from '@/lib/road-facts';
+import {townData} from '@/lib/town-data';
 import TownRankSheet from '@/components/town-rank-sheet';
 import {flushSync} from 'react-dom';
 import type {Marker} from 'maplibre-gl';
@@ -632,6 +634,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const roadShieldOfCard=selected.tags['atlas:type']==='route'&&selected.tags.ref?shieldOf({ref:selected.tags.ref,cls:refClass(selected.tags.ref)}):null;
  const town=settlement?selected.tags.name:house?selected.tags['addr:city']:undefined;
  const facts=town?townFacts(town,selected.lat,selected.lon):undefined;
+ const about=settlement&&town?townData(town,selected.lat,selected.lon):undefined;
  const fullAddress=folds?['Таджикистан',selected.tags['atlas:region']||nearestCity(selected.lat,selected.lon)?.city.region,facts?.district,house?town:'',name(selected)].filter(Boolean).join(', '):'';
  const copyRow=(icon:React.ReactNode,text:string,sub:string,done:string)=><button type="button" className="cv-line-item" onClick={()=>void copyText(text,done)}><span className="ci">{icon}</span><span className="tx">{text}<small>{sub} · нажмите, чтобы скопировать</small></span></button>;
  const tabs=[['info','Обзор'],['near','Рядом'],...(rateKey?[['reviews','Отзывы']]:[]),...(selectedBusiness?[['about','Меню']]:[])] as ['info'|'near'|'reviews'|'about',string][];
@@ -682,8 +685,22 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   {cardTab==='info'&&<div className="cv-block">
    <b className="cv-block-h">Информация</b>
    {folds?copyRow(<Icon name="pin" size={18}/>,fullAddress,'Адрес','Адрес скопирован'):row(<Icon name="pin" size={18}/>,placeAddress(selected),selected.tags['atlas:type']==='route'?'Страна и длина':'Адрес')}
+   {roadShieldOfCard&&roadFacts(roadShieldOfCard.text)&&row(<Icon name="route" size={18}/>,roadFacts(roadShieldOfCard.text)!.course,`Куда ведёт · по перечню дорог ${roadFacts(roadShieldOfCard.text)!.km} км`)}
    {facts&&copyRow(<b aria-hidden="true">ZIP</b>,facts.zip,'Почтовый индекс','Индекс скопирован')}
    {settlement&&facts&&row(<Icon name="pin" size={18}/>,`Основан в ${facts.founded} году`,facts.status[0].toUpperCase()+facts.status.slice(1))}
+   {about&&<>
+    {row(<Icon name="city" size={18}/>,about.region,'Регион')}
+    {about.population&&row(<Icon name="user" size={18}/>,`${about.population.toLocaleString('ru-RU')} человек`,about.populationYear?`Население · ${about.populationYear} год`:'Население')}
+    {!facts&&about.founded&&row(<Icon name="clock" size={18}/>,`${about.founded} год`,'Год основания')}
+    {about.area&&row(<Icon name="map2" size={18}/>,`${about.area.toLocaleString('ru-RU')} км²`,'Площадь')}
+    {about.height&&row(<Icon name="navi" size={18}/>,`${about.height.toLocaleString('ru-RU')} м`,'Высота над уровнем моря')}
+    {!facts&&about.zip&&copyRow(<b aria-hidden="true">ZIP</b>,about.zip,'Почтовый индекс','Индекс скопирован')}
+    {about.phone&&row(<Icon name="phone" size={18}/>,about.phone,'Телефонный код')}
+    <b className="cv-block-h cv-faq-h">О городе</b>
+    <p>{about.about}</p>
+    {(cityAreas.current[town!] as {approximate?:boolean}|undefined)?.approximate&&<p className="cv-hint">Граница на карте приблизительная — обведена по застройке.</p>}
+    <p className="cv-hint">Текст и цифры: <a href={about.url} target="_blank" rel="noreferrer">Википедия «{about.title}»</a> (CC BY-SA 4.0) и Wikidata.</p>
+   </>}
    {phone&&row(<Icon name="phone" size={18}/>,phone,'Телефон','tel:'+phone)}
    <button type="button" className="cv-line-item" onClick={()=>void copyCoords()}><span className="ci"><Icon name="gps" size={18}/></span><span className="tx">{coords}<small>Координаты · нажмите, чтобы скопировать</small></span></button>
    {selected.tags['atlas:ref-status']==='project'&&<span className="cv-tag a">{selected.tags.ref}: проектный номер Cavi Maps — не официальный</span>}

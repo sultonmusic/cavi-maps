@@ -1,10 +1,9 @@
-/* Cavi Maps project numbers for main roads that carry no number in OpenStreetMap.
+/* Cavi Maps project numbers for every road that carries no number in OpenStreetMap.
  *
- * public/road-routes.json gives a route shield only to roads with a number (ref) in OpenStreetMap,
- * so many trunk, primary and secondary roads had none. This gives every such road of at least
- * MIN_KM a project number "CM-<n>", numbered from the most important class and the longest road
- * down. These are not official numbers: the map draws them on a dashed white shield and the card
- * says «Проектный номер Cavi Maps — не официальный». Tertiary roads and streets in quarters get none.
+ * Each road of public/road-routes.json without a number (ref), and each main road of
+ * road-routes-extra.json of at least MIN_KM, gets a project number "CM-<n>", so that every road has a
+ * code and a sign. These are not official numbers: the map draws them on a dashed teal plate and the
+ * card says «Проектный номер Cavi Maps — не официальный».
  *
  * Numbers stay with their road: a road numbered before keeps its number (by route id), and new
  * roads take the next free ones. An official number added in OpenStreetMap later replaces the
@@ -35,9 +34,11 @@ const kept = before?.refs ?? {};
 // The next free number: past every number given so far, even one whose road has since gone.
 let next = Math.max(before?.next ?? 1, ...Object.values(kept).map(ref => (Number(String(ref).split('-')[1]) || 0) + 1));
 
+// Main roads are numbered first, so that they keep the small numbers.
+const rank = hw => MAIN.includes(hw) ? MAIN.indexOf(hw) : MAIN.length;
 const candidates = [...labelled.routes.map(route => ({ route, extra: false })), ...extra.routes.map(route => ({ route, extra: true }))]
-  .filter(({ route }) => !route.ref && MAIN.includes(route.hw) && route.km >= MIN_KM)
-  .sort((a, b) => MAIN.indexOf(a.route.hw) - MAIN.indexOf(b.route.hw) || b.route.km - a.route.km || (a.route.id < b.route.id ? -1 : 1));
+  .filter(({ route, extra }) => !route.ref && (!extra || MAIN.includes(route.hw) && route.km >= MIN_KM))
+  .sort((a, b) => rank(a.route.hw) - rank(b.route.hw) || b.route.km - a.route.km || (a.route.id < b.route.id ? -1 : 1));
 
 const refs = {}, routes = [], names = [], nameIndex = new Map();
 for (const { route, extra: isExtra } of candidates) {
@@ -57,9 +58,9 @@ const counts = {};
 for (const { route } of candidates) counts[route.hw] = (counts[route.hw] ?? 0) + 1;
 writeFileSync(outFile, JSON.stringify({
   version: 1, kind: 'project', prefix: PREFIX,
-  note: 'Cavi Maps project numbers for trunk, primary and secondary roads without an OpenStreetMap ref. Not official road numbers.',
+  note: 'Cavi Maps project numbers for roads without an OpenStreetMap ref. Not official road numbers.',
   source: labelled.source, license: labelled.license, scale: labelled.scale,
   next, refs, names, routes,
 }));
-console.log(`${candidates.length} main roads without a number got ${PREFIX}- project numbers (${JSON.stringify(counts)}); `
+console.log(`${candidates.length} roads without a number got ${PREFIX}- project numbers (${JSON.stringify(counts)}); `
   + `${routes.length} of them are unnamed strokes copied in; next free number ${PREFIX}-${next}.`);

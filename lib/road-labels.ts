@@ -10,7 +10,7 @@
 import type { Map as GLMap } from 'maplibre-gl'
 import { signWay, type LatLng } from './navigation'
 import { createRoadGuide, type Guide } from './road-guide'
-import { isSignKind, roadSign, SIGN_PATH, SIGN_RED, type SignKind } from './road-sign'
+import { roadSign, SIGN_PATH, SIGN_RED, type SignKind } from './road-sign'
 import { buildChains, isLabelled, shieldOf, type RoadRoute, type RouteChain, type RouteHw, type ShieldKind } from './road-routes'
 
 export { buildChains } from './road-routes'
@@ -45,13 +45,8 @@ export const MAX_NAMES_PER_FRAME = 45
 export const MAX_TURN_DEG = 30
 export const MAX_TOTAL_TURN_DEG = 60
 
-/** Numbers without a road sign of their own (lib/road-sign.ts) keep a plain plate. */
-export const SHIELD_STYLE: Record<Exclude<ShieldKind, SignKind>, { fill: string; ring: string; edge: string; text: string }> = {
-  local: { fill: '#ffffff', ring: '#8c8c8c', edge: '#8c8c8c', text: '#3a3a3a' },
-  foreign: { fill: '#eeeeea', ring: '#a3a3a3', edge: '#a3a3a3', text: '#5a5a5a' },
-  // A Cavi Maps project number: white with a dashed teal edge, so it never passes for an official one.
-  project: { fill: '#ffffff', ring: '#0e8a6e', edge: '#0e8a6e', text: '#0b6b56' },
-}
+/** Direction boards name the towns only on roads with a real number, official or old. */
+const GUIDE_KINDS = new Set<ShieldKind>(['rb', 'rj', 'ah', 'e', 'old'])
 const NAME_FILL = '#4a463d', HALO = '#ffffffeb', HALO_WIDTH = 3.5
 const RAD = Math.PI / 180
 
@@ -261,9 +256,8 @@ function paintSign(ctx: CanvasRenderingContext2D, text: string, kind: SignKind, 
   ctx.fillStyle = '#fff'
   ctx.font = full ? '700 12px "Arial Narrow",Arial' : '700 27px "Arial Narrow",Arial'
   ctx.fillText(full ? sign.label : sign.code, 50, full ? 26 : 31, 76)
-  if (full) { ctx.font = '700 17px "Arial Narrow",Arial'; ctx.fillText(sign.code, 50, 53, 76) }
-  ctx.font = `700 ${sign.number.length > 3 ? 28 : sign.number.length > 2 ? (full ? 32 : 40) : (full ? 36 : 48)}px "Arial Narrow",Arial`
-  ctx.fillText(sign.number, 50, full ? 82 : 75, 76)
+  ctx.font = `700 ${sign.number.length > 3 ? 34 : sign.number.length > 2 ? 40 : 48}px "Arial Narrow",Arial`
+  ctx.fillText(sign.number, 50, 75, 76)
   ctx.restore()
 }
 /** A sign's height for its width. */
@@ -315,32 +309,6 @@ function paintBoard(ctx: CanvasRenderingContext2D, guide: Guide, own: { kind: Si
 }
 type GuideTownRow = Guide['towns'][number]
 
-/** One shield in CSS pixels at (x, y) top-left; the caller scales for the device pixel ratio. */
-function paintShield(ctx: CanvasRenderingContext2D, text: string, kind: Exclude<ShieldKind, SignKind>, x: number, y: number, w: number, h: number, font: number) {
-  const style = SHIELD_STYLE[kind]
-  const radius = 4.5
-  ctx.fillStyle = style.edge
-  roundRect(ctx, x, y, w, h, radius); ctx.fill()
-  if (kind === 'project') {
-    ctx.fillStyle = style.fill
-    roundRect(ctx, x, y, w, h, radius); ctx.fill()
-    ctx.save()
-    ctx.strokeStyle = style.ring; ctx.lineWidth = 1.2; ctx.setLineDash([2.5, 1.8])
-    roundRect(ctx, x + 0.6, y + 0.6, w - 1.2, h - 1.2, radius - 0.5); ctx.stroke()
-    ctx.restore()
-  } else {
-    ctx.fillStyle = style.ring
-    roundRect(ctx, x, y, w, h, radius); ctx.fill()
-    ctx.fillStyle = style.fill
-    roundRect(ctx, x + 1.2, y + 1.2, w - 2.4, h - 2.4, radius - 1); ctx.fill()
-  }
-  ctx.fillStyle = style.text
-  ctx.font = `700 ${font}px Arial`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(text, x + w / 2, y + h / 2 + 0.5)
-}
-
 export function createRoadLabels() {
   let shields: ShieldRoute[] = []
   let guider: ReturnType<typeof createRoadGuide> | null = null
@@ -366,16 +334,14 @@ export function createRoadLabels() {
     const key = `${text}|${kind}|${small}|${dpr}`
     let bitmap = bitmaps.get(key)
     if (!bitmap) {
-      const font = small ? 10.5 : 12, sign = isSignKind(kind)
-      const w = sign ? (kind === 'rb' ? (small ? 28 : 34) : (small ? 36 : 44)) : Math.max(28, Math.ceil(measure(ctx, `800 ${font}px Arial`, text) + 14))
-      const h = sign ? Math.ceil(w * signRatio(kind)) : small ? 17 : 20
+      const w = kind === 'rb' ? (small ? 28 : 34) : (small ? 36 : 44)
+      const h = Math.ceil(w * signRatio(kind))
       const canvas = document.createElement('canvas')
       canvas.width = Math.ceil(w * dpr); canvas.height = Math.ceil(h * dpr)
       const paint = canvas.getContext('2d')
       if (paint) {
         paint.scale(dpr, dpr)
-        if (isSignKind(kind)) paintSign(paint, text, kind, w)
-        else paintShield(paint, text, kind, 0, 0, w, h, font)
+        paintSign(paint, text, kind, w)
       }
       bitmap = { canvas, w, h }
       if (bitmaps.size > 600) bitmaps.clear()
@@ -593,7 +559,7 @@ export function createRoadLabels() {
     let best: SignSite | null = null, near = 40
     for (const item of shields) {
       const [west, south, right, top] = item.bbox
-      if (!isSignKind(item.shield.kind) || board.lon < west - 0.001 || board.lon > right + 0.001 || board.lat < south - 0.001 || board.lat > top + 0.001) continue
+      if (!GUIDE_KINDS.has(item.shield.kind) || board.lon < west - 0.001 || board.lon > right + 0.001 || board.lat < south - 0.001 || board.lat > top + 0.001) continue
       for (const { line } of item.chains) for (let i = 1; i < line.length; i++) {
         const ax = (line[i - 1][0] - board.lon) * east, ay = (line[i - 1][1] - board.lat) * north
         const dx = (line[i][0] - line[i - 1][0]) * east, dy = (line[i][1] - line[i - 1][1]) * north, long = Math.hypot(dx, dy)
