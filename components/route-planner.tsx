@@ -1,7 +1,7 @@
 import {siteUrl} from '@/lib/site-url';
 import {useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useBackLayer} from '@/lib/back';
-import {ArrowDown,ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,Pause,Play,RotateCcw,RotateCw,Bookmark,Bus,Car,CarTaxiFront,Check,Flag,Footprints,List,LocateFixed,MapPin,Navigation,Scooter,Search,Square,Volume2,VolumeX,X} from 'lucide-react';
+import {ArrowDown,ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,Pause,Play,Bookmark,Bus,Car,CarTaxiFront,Check,Flag,Footprints,List,LocateFixed,MapPin,Navigation,Scooter,Search,Square,Volume2,VolumeX,X} from 'lucide-react';
 import {alongRoute,buildManeuvers,distance,navigationSnapshot,routeAhead,type LatLng} from '@/lib/navigation';
 import {MODES,MODE_LABELS,MODE_NETWORK,MODE_SPEEDS,arrivalPhrase,isMode,turnPrompt,type Mode} from '@/lib/travel.mjs';
 import {hush,say,speechAvailable} from '@/lib/voice';
@@ -40,11 +40,11 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  const current=useRef({route,destination,maneuvers,nav,following,busy,mode,voiceOn});current.current={route,destination,maneuvers,nav,following,busy,mode,voiceOn};
  const started=nav==='live'||nav==='acquiring';
  // A demo drive: no GPS, a car moved along the route that the reader steers with buttons or arrow keys.
- // Its speed is the driver's own while `manual` is set (the − and + buttons), else it keeps to the limit like a careful driver.
- const demo=useRef<{timer:number;metres:number;speed:number;manual:number|null;look:number;paused:boolean}|null>(null),[demoOn,setDemoOn]=useState(false),[demoTick,setDemoTick]=useState(0);
+ // It keeps to the limit like a careful driver; the reader only moves it on, back or stops it.
+ const demo=useRef<{timer:number;metres:number;speed:number;paused:boolean}|null>(null),[demoOn,setDemoOn]=useState(false),[demoTick,setDemoTick]=useState(0);
  // Between fixes the arrow, the camera and the green line glide along the route at the car's speed, frame by frame.
  const glide=useRef<{metres:number;target:number;speed:number;at:number;heading:number|null;frame:number;last:number;drawn:number}|null>(null);
- const lastSnap=useRef<ReturnType<typeof navigationSnapshot>|null>(null),[limit,setLimit]=useState<number|null>(null),limitRef=useRef<number|null>(null),limitAt=useRef(0),[dockOpen,setDockOpen]=useState(true);
+ const resetView=useRef(false),lastSnap=useRef<ReturnType<typeof navigationSnapshot>|null>(null),[limit,setLimit]=useState<number|null>(null),limitRef=useRef<number|null>(null),limitAt=useRef(0),[dockOpen,setDockOpen]=useState(true);
  const stopGlide=useCallback(()=>{if(glide.current){cancelAnimationFrame(glide.current.frame);glide.current=null}},[]);
  const stopDemo=useCallback(()=>{if(demo.current){window.clearInterval(demo.current.timer);demo.current=null;setDemoOn(false)}},[]);
  const stopWatch=useCallback(()=>{stopDemo();stopGlide();gpsEpoch.current++;setLocating(false);if(watch.current!==null){navigator.geolocation?.clearWatch(watch.current);watch.current=null}},[]);
@@ -78,7 +78,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  useEffect(()=>{if(!started)return;const id=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(id)},[started]);
  // The status line announces a change, then gets out of the way of the road.
  useEffect(()=>{if(!started&&nav!=='arrived')return;setBannerShown(true);const id=setTimeout(()=>setBannerShown(false),3500);return()=>clearTimeout(id)},[status,nav,started]);
- useEffect(()=>{const atlas=atlasRef.current;if(!ready||!atlas)return;const handler=()=>{if(current.current.nav!=='idle')setFollowing(false)};atlas.map.on('dragstart',handler);return()=>{atlas.map.off('dragstart',handler)}},[ready,atlasRef]);
+ useEffect(()=>{const atlas=atlasRef.current;if(!ready||!atlas)return;const handler=()=>{if(current.current.nav!=='idle')setFollowing(false)},turned=(e:{originalEvent?:unknown})=>{if(e.originalEvent)handler()};atlas.map.on('dragstart',handler);atlas.map.on('rotatestart',turned);return()=>{atlas.map.off('dragstart',handler);atlas.map.off('rotatestart',turned)}},[ready,atlasRef]);
  useEffect(()=>{originMarker.current?.remove();originMarker.current=null;const atlas=atlasRef.current;if(!open||!origin||started||!ready||!atlas)return;
   originMarker.current=atlas.marker('<span class="route-pin route-pin-a">А</span>','route-pin-wrap').setLngLat([origin.lon,origin.lat]).addTo(atlas.map)},[origin,open,started,ready,atlasRef]);
  useEffect(()=>{
@@ -173,14 +173,16 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  }
  function overview(){setFollowing(false);showRouteOverview()}
  /** A driver's camera: tilted steeply to see far down the road, turned to the direction of travel, the arrow low on screen. */
+ // The reader's own zoom, tilt (2D or 3D) and turn of the map are kept: the camera is tilted and zoomed only when a drive starts or the reader returns to the car.
  function follow(here:[number,number],heading:number|null,duration:number){
   const atlas=atlasRef.current;if(!atlas)return;
   const height=atlas.map.getCanvas().clientHeight||600;
   // The arrow sits low, but in the part of the map the bottom panel leaves free.
   const dock=document.querySelector('.navigation-dock')?.getBoundingClientRect(),box=atlas.map.getCanvas().getBoundingClientRect();
   const free=dock&&dock.width>box.width*.7?Math.max(height*.4,dock.top-box.top):height;
-  atlas.map.easeTo({center:here,bearing:(heading??atlas.map.getBearing())+(demo.current?.look??0),pitch:70,
-   zoom:Math.min(19,Math.max(16.5,atlas.map.getZoom())),offset:[0,free*0.7-height/2],duration,easing:t=>t});
+  const fresh=resetView.current;resetView.current=false;
+  atlas.map.easeTo({center:here,bearing:heading??atlas.map.getBearing(),offset:[0,free*0.7-height/2],duration,easing:t=>t,
+   ...(fresh?{pitch:70,zoom:Math.min(19,Math.max(16.5,atlas.map.getZoom()))}:{})});
  }
  /** One frame of the glide: the car carried on from its last fix at its speed, never more than two seconds ahead. */
  function glideFrame(time:number){
@@ -193,7 +195,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   const was=g.heading??at.heading,turn=((at.heading-was+540)%360)-180;g.heading=(was+turn*Math.min(1,dt*5)+360)%360;
   const here:[number,number]=[at.point[1],at.point[0]];
   atlas.setLocationArrow({lon:here[0],lat:here[1],heading:g.heading});
-  if(c.following)follow(here,g.heading,0);
+  if(c.following&&!atlas.map.isMoving())follow(here,g.heading,0);
   // The green line starts under the arrow: nothing of it is left behind the car.
   if(lines.current&&time-g.drawn>120){g.drawn=time;lines.current={...lines.current,remaining:toLngLat(routeAhead(r.path,g.metres+g.speed*0.15))};atlas.setRoutes(lines.current)}
  }
@@ -237,24 +239,22 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
    if(d.paused)d.speed=0;else{
     // Up to the limit, slower into a turn; speeding up at 2 m/s² and braking at 3 m/s², like a real car.
     const s=lastSnap.current,turning=!!s?.nextManeuver&&s.nextManeuver.kind!=='arrive'&&s.metersToManeuver<120;
-    const want=d.manual??Math.min((limitRef.current??60)/3.6,turning?25/3.6:Infinity);
+    const want=Math.min((limitRef.current??60)/3.6,turning?25/3.6:Infinity);
     d.speed=Math.max(0,d.speed+Math.max(-0.75,Math.min(0.5,want-d.speed)));d.metres+=d.speed*0.25}
    const at=alongRoute(r.path,Math.max(0,d.metres));if(!at)return;d.metres=Math.min(d.metres,at.total);
    applyFix({point:at.point,accuracy:5,speed:d.paused?0:d.speed,heading:at.heading,time:Date.now()});
-   setStatus(`Демо-поездка без GPS · ${Math.round((d.paused?0:d.speed)*3.6)} км/ч`);setDemoTick(t=>t+1)};
-  demo.current={timer:window.setInterval(step,250),metres:0,speed:0,manual:null,look:0,paused:false};setDemoOn(true);step();
+   setDemoTick(t=>t+1)};
+  demo.current={timer:window.setInterval(step,250),metres:0,speed:0,paused:false};setDemoOn(true);resetView.current=true;step();
  }
- /** Buttons and arrow keys of the demo: along the route, faster or slower, the view turned aside. */
- function steer(action:'ahead'|'back'|'left'|'right'|'faster'|'slower'|'pause'){
+ /** Buttons and arrow keys of the demo: on or back along the route, or stop and go. */
+ function steer(action:'ahead'|'back'|'pause'){
   const d=demo.current;if(!d)return;
   if(action==='ahead')d.metres+=150;else if(action==='back'){d.metres=Math.max(0,d.metres-150);progress.current=undefined}
-  else if(action==='left')d.look=Math.max(-90,d.look-30);else if(action==='right')d.look=Math.min(90,d.look+30);
-  else if(action==='faster')d.manual=Math.min(150/3.6,(d.manual??d.speed)+10/3.6);else if(action==='slower')d.manual=Math.max(10/3.6,(d.manual??d.speed)-10/3.6);
   else d.paused=!d.paused;
-  setFollowing(true);setDemoTick(t=>t+1);
+  setDemoTick(t=>t+1);
  }
  useEffect(()=>{if(!demoOn)return;
-  const key=(e:KeyboardEvent)=>{const action=({ArrowUp:'ahead',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right','+':'faster','-':'slower',' ':'pause'} as const)[e.key as 'ArrowUp'];
+  const key=(e:KeyboardEvent)=>{const action=({ArrowUp:'ahead',ArrowDown:'back',' ':'pause'} as const)[e.key as 'ArrowUp'];
    if(action){e.preventDefault();steer(action)}};
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[demoOn]);
  function startNavigation(){
@@ -264,7 +264,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   const listen=()=>{
    stopWatch();clearProgress();
    setStepsOpen(false);setError('');setFollowing(true);setNow(Date.now());lastReroute.current=0;
-   setNav('acquiring');setStatus('Запрашиваем GPS · маршрут уже доступен');atlasRef.current?.setDrivingView(true);showRouteOverview();
+   setNav('acquiring');setStatus('Запрашиваем GPS · маршрут уже доступен');atlasRef.current?.setDrivingView(true);resetView.current=true;showRouteOverview();
    const epoch=++gpsEpoch.current;
    try{watch.current=navigator.geolocation.watchPosition(p=>{
      if(!alive.current||epoch!==gpsEpoch.current)return;
@@ -309,21 +309,17 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  const moving=nav==='live';
  const displayedKind=snapshot?.nextManeuver?.kind;
  if(started||nav==='arrived')return <>
-  <div className={'gps-status '+(stale||(nav==='live'&&(!fix||fix.accuracy>80))?'gps-weak':'')+(!bannerShown&&!busy?' is-hidden':'')} role="status"><span className="live-dot"/><span>{stale?'Сигнал GPS потерян. Ожидаем обновление…':status}</span>{busy&&<span className="mini-spinner"/>}</div>
+  <div className={'gps-status '+(stale||(nav==='live'&&(!fix||fix.accuracy>80))?'gps-weak':'')+((!bannerShown||demoOn)&&!busy?' is-hidden':'')} role="status"><span className="live-dot"/><span>{stale?'Сигнал GPS потерян. Ожидаем обновление…':status}</span>{busy&&<span className="mini-spinner"/>}</div>
   <div className="maneuver-card" aria-live="polite">{nav==='arrived'?<Check size={26}/>:displayedKind==='left'?<ArrowLeft size={26}/>:displayedKind==='right'?<ArrowRight size={26}/>:displayedKind==='uturn'?<ArrowDownUp size={26}/>:displayedKind==='arrive'?<Flag size={26}/>:<ArrowUp size={26}/>}<div><strong>{nav==='arrived'?(atDestination?'Вы на месте':'Конец маршрута'):snapshot?metersText(snapshot.metersToManeuver):nav==='acquiring'?'GPS':'—'}</strong><span>{nav==='arrived'?(atDestination?pointName(destination):`До точки Б ещё ${metersText(distance(fix!.point,[destination.lat,destination.lon]))}`):snapshot?.instruction||(nav==='acquiring'?'Определяем местоположение':'Двигайтесь прямо')}</span></div></div>
   {moving&&fix&&<div className="speed-panel" aria-live="off"><div className={'speed-now'+(limit&&fix.speed!=null&&fix.speed*3.6>limit+3?' over':'')}><strong>{fix.speed!=null?Math.round(fix.speed*3.6):'—'}</strong><span>км/ч</span></div>{limit&&<div className="speed-limit" role="img" aria-label={`Ограничение скорости ${limit} км/ч`}>{limit}</div>}</div>}
-  {moving&&!following&&<button className="follow-position" onClick={()=>{setFollowing(true);if(fix)follow([fix.point[1],fix.point[0]],fix.heading,500)}}><LocateFixed size={20}/>Вернуть к себе</button>}
+  {moving&&!following&&<button className="follow-position" onClick={()=>{setFollowing(true);resetView.current=true;if(fix)follow([fix.point[1],fix.point[0]],fix.heading,500)}}><LocateFixed size={20}/>Вернуть к себе</button>}
   <section className={'navigation-dock'+(dockOpen?'':' folded')} aria-label="Навигация">
    <button className="dock-handle" aria-expanded={dockOpen} aria-label={dockOpen?'Свернуть панель':'Развернуть панель'} onClick={()=>setDockOpen(!dockOpen)}/>
    <div className="trip-stats" onClick={()=>setDockOpen(!dockOpen)}><div><strong>{nav==='arrived'?0:minutes(seconds)}</strong><span>мин · оценка</span></div><div><strong>{arrival}</strong><span>прибытие</span></div><div><strong>{metersText(remaining)}</strong><span>осталось</span></div><div><strong>{fix?.speed!=null?Math.round(fix.speed*3.6):'—'}</strong><span>км/ч</span></div></div>
-   {demoOn&&<div className="demo-controls" role="group" aria-label="Управление демо-поездкой" data-tick={demoTick}>
+   {demoOn&&<div className="demo-controls" role="group" aria-label="Демо-поездка" data-tick={demoTick}>
     <button onClick={()=>steer('back')} aria-label="Назад на 150 м"><ArrowDown size={18}/>Назад</button>
-    <button onClick={()=>steer('left')} aria-label="Посмотреть влево"><RotateCcw size={18}/>Влево</button>
-    <button onClick={()=>steer('pause')} aria-label={demo.current?.paused?'Ехать':'Пауза'}>{demo.current?.paused?<Play size={18}/>:<Pause size={18}/>}{demo.current?.paused?'Ехать':'Пауза'}</button>
-    <button onClick={()=>steer('right')} aria-label="Посмотреть вправо"><RotateCw size={18}/>Вправо</button>
+    <button onClick={()=>steer('pause')} aria-label={demo.current?.paused?'Ехать':'Стоять'}>{demo.current?.paused?<Play size={18}/>:<Pause size={18}/>}{demo.current?.paused?'Ехать':'Стоять'}</button>
     <button onClick={()=>steer('ahead')} aria-label="Вперёд на 150 м"><ArrowUp size={18}/>Вперёд</button>
-    <button onClick={()=>steer('slower')} aria-label="Медленнее">−</button>
-    <button onClick={()=>steer('faster')} aria-label="Быстрее">+</button>
    </div>}
    <div className="trip-actions"><button onClick={()=>setStepsOpen(!stepsOpen)}><List size={18}/>Шаги</button><button onClick={overview}><MapPin size={18}/>Обзор</button>{speechAvailable()&&<button className={voiceOn?'voice-toggle':'voice-toggle off'} aria-pressed={voiceOn} onClick={toggleVoice}>{voiceOn?<Volume2 size={18}/>:<VolumeX size={18}/>}Голос</button>}<button className="stop-navigation" onClick={stopNavigation}><Square size={16}/>{nav==='arrived'?'Завершить':'Стоп'}</button></div>
    {stepsOpen&&<ol className="turn-list">{maneuvers.map((m,i)=><li key={i}><span>{m.instruction}</span><small>{metersText(m.metersFromStart)}</small></li>)}</ol>}

@@ -622,7 +622,9 @@ export function createRoadLabels() {
     found.sort((a, b) => a.y - b.y)
     ctx.save()
     for (const { item, site, x, y, scale, face } of found) {
-      // A flat board across the road: seen at a slant it narrows, from behind it shows its grey back.
+      // One board a place, on the driver's right: the oncoming side only ever sees its back, so it is not drawn twice.
+      // A flat board across the road, so seen at a slant it narrows.
+      if (face <= 0.05) continue
       const full = scale * BOARD_METERS, w = full * Math.max(Math.abs(face), 0.05)
       if (full < 14 || full > width * 3 || x - w > width || x + w < 0) continue
       guider ??= createRoadGuide(shields.map(entry => entry.route))
@@ -637,11 +639,6 @@ export function createRoadLabels() {
       ctx.beginPath(); ctx.ellipse(x, y, thick * 1.8, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
       ctx.fillStyle = '#8d97a1'; ctx.fillRect(x - thick / 2, top + h * 0.2, thick, y - top - h * 0.2)
       ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - thick / 2, top + h * 0.2, thick * 0.35, y - top - h * 0.2)
-      if (face < 0) {
-        ctx.fillStyle = '#9aa3ad'; ctx.fillRect(left, top, w, h)
-        ctx.fillStyle = '#7d8691'; ctx.fillRect(left, top + h * 0.45, w, Math.max(1, h * 0.06))
-        continue
-      }
       ctx.drawImage(bitmap.canvas, left, top, w, h)
       frame.boxes.push({ box: [left, top, x + 4, y], label: { lon: site.road.lon, lat: site.road.lat, name: item.shield.text, kind: 'route', owner: item.route.id, minzoom: 0, maxzoom: null } })
     }
