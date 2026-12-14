@@ -66,6 +66,9 @@ body:has(.cv-app){background:var(--cv-bg);font-family:var(--cv-font);color:var(-
 .cv-sheet{position:absolute;left:0;right:0;z-index:30;bottom:calc(var(--cv-nav-h) + var(--cv-safe-b));height:calc(100% - var(--cv-nav-h) - var(--cv-safe-b) - var(--cv-safe-t) - 24px);background:var(--cv-card);color:var(--cv-text);border-radius:26px 26px 0 0;box-shadow:0 -10px 40px -10px rgba(0,0,0,.2);transform:translateY(calc(100% - 74px));transition:transform .4s var(--cv-ease);display:flex;flex-direction:column}
 .cv-sheet.half{transform:translateY(45%)}
 .cv-sheet.open{transform:translateY(0)}
+/* The search list opens a third of the way down, and higher still with the keyboard up. */
+.cv-sheet.cv-search.half{transform:translateY(34%)}
+.cv-app.kb-open .cv-sheet.cv-search.half{transform:translateY(22%)}
 .cv-sheet.gone{transform:translateY(110%)!important;pointer-events:none;visibility:hidden;transition:transform .4s var(--cv-ease),visibility 0s .4s}
 .cv-handle{flex:none;display:grid;place-items:center;height:18px;width:100%;cursor:grab;touch-action:none}
 .cv-handle::before{content:"";width:36px;height:4px;border-radius:9px;background:color-mix(in srgb,var(--cv-text) 18%,transparent)}
@@ -90,10 +93,10 @@ body:has(.cv-app){background:var(--cv-bg);font-family:var(--cv-font);color:var(-
 .cv-sec-h span{font-size:13px;color:var(--cv-muted)}
 .cv-cats{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:8px -16px 0;padding:0 10px 2px}
 .cv-cats::-webkit-scrollbar{display:none}
-.cv-cat{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 2px;border-radius:16px;font-size:12px;font-weight:600}
+.cv-cat{flex:none;width:62px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 2px;border-radius:14px;font-size:11px;font-weight:600}
 .cv-cat:active{background:var(--cv-card2)}
-.cv-cat .ci{width:50px;height:50px;border-radius:17px;display:grid;place-items:center;color:#fff;transition:transform .2s}
-.cv-cat .ci svg{stroke:currentColor}
+.cv-cat .ci{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;color:#fff;transition:transform .2s}
+.cv-cat .ci svg{width:18px;height:18px;stroke:currentColor}
 .cv-cat.on .ci{box-shadow:0 0 0 3px var(--cv-card),0 0 0 5px var(--cv-ink)}
 .cv-app .cv-cat .ci svg,.cv-app .cv-chip .dot svg{color:#fff}
 
@@ -555,7 +558,7 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-share-manual{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--cv-muted)}
 .cv-share-manual input{height:46px;border-radius:12px;padding:0 12px;background:var(--cv-card2);color:var(--cv-text);border:1px solid var(--cv-line);font-size:14px}
 /* Long category names (Tajik, larger text) take the width they need; every way of travel stays on screen. */
-.cv-cat{width:auto;min-width:76px;white-space:nowrap}
+.cv-cat{width:auto;min-width:62px;white-space:nowrap}
 .cv-app .route-planner .mode-chips{flex-wrap:wrap;overflow:visible}
 [data-text=large] .cv-nav button{font-size:14px}
 [data-text=large] .cv-app .route-planner .mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}

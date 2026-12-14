@@ -334,7 +334,7 @@ useEffect(()=>{const instance=atlas.current,map=instance?.map;if(!instance||!map
  const me=hereNow.current,onSpot=!!(me&&area&&inArea(area,me.lon,me.lat));
  const centre:[number,number]|null=onSpot?[me!.lon,me!.lat]:town?[town.lon,town.lat]:pts.length?[pts[0].lon,pts[0].lat]:null;
  if(!centre)return;
- const h=map.getCanvas().clientHeight||700,bottom=sheetNow.current==='peek'?200:Math.round(h*.6),padding={top:70,bottom,left:40,right:70};
+ const h=map.getCanvas().clientHeight||700,bottom=sheetNow.current==='peek'?200:Math.round(h*.68),padding={top:70,bottom,left:40,right:70};
  // The view holds me (or the middle of town) and the three nearest of the town, as close as they allow.
  const near=[...pts].sort((a,b)=>Math.hypot(a.lon-centre[0],a.lat-centre[1])-Math.hypot(b.lon-centre[0],b.lat-centre[1])).slice(0,3);
  if(near.length){const lons=[centre[0],...near.map(p=>p.lon)],lats=[centre[1],...near.map(p=>p.lat)];
@@ -367,7 +367,7 @@ useEffect(()=>{setLimit(60);pointIndex.current=new Map(results.map(p=>[p.id,p]))
  // Browsing, far-out zooms keep to the important places; a search, a chip or the saved list shows every match.
  const searching=!!query.trim()||cat!=='all'||onlySaved;
  atlas.current?.setPoints(nearbyPoints.map(p=>{const style=poiStyle(p.id,p.tags);return {id:p.id,lat:p.lat,lon:p.lon,name:name(p),category:category(p),icon:style.icon,rank:searching?0:style.rank,plain:PLAIN_ICONS.has(style.icon),plainZoom:style.icon==='signpost'?16:style.icon==='route'?14:13}}))},[results,nearbyPoints,ready,query,cat,onlySaved]);
-function sheetOffset(state:Sheet,height:number){return state==='full'?0:state==='half'?height*0.45:Math.max(0,height-74)}
+function sheetOffset(state:Sheet,height:number){return state==='full'?0:state==='half'?height*(kb?0.22:0.34):Math.max(0,height-74)}
 function gripDown(event:React.PointerEvent<HTMLElement>,capture=true){
  const element=sheetNode.current;if(!element)return;
  const height=element.getBoundingClientRect().height;
