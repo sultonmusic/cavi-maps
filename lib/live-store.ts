@@ -4,7 +4,7 @@ import { siteUrl } from './site-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app'
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInAnonymously, signOut, type Auth } from 'firebase/auth'
-import { collection, deleteDoc, doc, getFirestore, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, type Firestore, type Unsubscribe } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getFirestore, onSnapshot, query, getDocs, getCountFromServer, serverTimestamp, setDoc, updateDoc, where, type Firestore, type Unsubscribe } from 'firebase/firestore'
 import { validateBuilding, validateBuildingInfo, encodeCloudBuilding, decodeCloudBuilding } from './building-data.mjs'
 import { validateCityObject, encodeCloudCityObject, decodeCloudCityObject } from './city-objects.mjs'
 import { isLanes, type Lanes } from './lanes.mjs'
@@ -184,6 +184,18 @@ export function useLiveMap(admin = false) {
       await setDoc(ref, { ...clean(input), id: ref.id, status: 'pending', createdAt: serverTimestamp(), authorUid: user.uid })
     } else await api('reviews', 'POST', input)
   }), [perform])
+  /** Every star given to a town or village, for the ranking of the best ones. */
+  const townVotes = useCallback(async () => {
+    const db = runtime.current?.db
+    if (!db) return []
+    const snap = await getDocs(query(collection(db, 'placeRatings'), where('placeKey', '>=', 'town:'), where('placeKey', '<', 'town;')))
+    return snap.docs.map(doc => { const data = doc.data(); return { key: String(data.placeKey), rating: Number(data.rating), at: data.updatedAt?.toMillis?.() ?? 0 } })
+  }, [])
+  const reviewCount = useCallback(async (commentsId: string) => {
+    const db = runtime.current?.db
+    if (!db) return 0
+    return (await getCountFromServer(query(collection(db, 'reviews'), where('businessId', '==', commentsId), where('status', '==', 'approved')))).data().count
+  }, [])
   /** Live stars and published reviews of one place, for as long as its card is open. */
   const watchPlace = useCallback((placeKey: string, commentsId: string, listener: (social: PlaceSocial) => void) => {
     const db = runtime.current?.db, auth = runtime.current?.auth
@@ -215,5 +227,5 @@ export function useLiveMap(admin = false) {
     await setDoc(ref, { id: ref.id, businessId: commentsId, place: place.replace(/[<>]/g, '').slice(0, 200), name, text, rating, status: 'pending', createdAt: serverTimestamp(), authorUid: uid })
   }, [])
   const moderateReview = useCallback((id: string, status: Review['status']) => perform(async () => { if (!sessionRef.current?.admin) throw new Error('Войдите в панель администратора'); if (!['pending', 'approved', 'rejected'].includes(status)) throw new Error('Некорректный статус'); if (runtime.current?.db) await updateDoc(doc(runtime.current.db, 'reviews', firebaseId(id)), { status, updatedAt: Date.now() }); else await api('reviews/moderate', 'PUT', { id, status }) }), [perform])
-  return { state, ready, connected, error, session, login, logout, saveRoad, deleteRoad, saveDistrict, saveBusiness, deleteBusiness, saveBuilding, deleteBuilding, saveBuildingInfo, deleteBuildingInfo, saveCityObject, deleteCityObject, submitReview, moderateReview, watchPlace, ratePlace, commentPlace }
+  return { state, ready, connected, error, session, login, logout, saveRoad, deleteRoad, saveDistrict, saveBusiness, deleteBusiness, saveBuilding, deleteBuilding, saveBuildingInfo, deleteBuildingInfo, saveCityObject, deleteCityObject, submitReview, moderateReview, townVotes, reviewCount, watchPlace, ratePlace, commentPlace }
 }

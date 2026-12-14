@@ -30,6 +30,8 @@ import {cityAt,inCity} from '@/lib/cities.mjs';
 import {CITY_PHOTOS} from '@/lib/city-photos';
 import {photoKey,usePlacePhotos} from '@/lib/place-photos';
 import PhotoSlider from '@/components/photo-slider';
+import {useTownRank} from '@/lib/town-rank';
+import {flushSync} from 'react-dom';
 import type {Marker} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import BusinessDetails,{businessPlace} from '@/components/business-details';
@@ -461,6 +463,19 @@ const searchTab=tab==='search'&&!plannerOpen&&!navigating;
 const placeOpen=!!selected&&searchTab;
 const immersive=placeOpen&&immersiveId===selected!.id;
 const settlement=placeOpen&&isSettlement(selected!),mini=settlement&&fullId!==selected!.id;
+// A town's small card rises into the full one and sinks back, instead of changing at once (phone only).
+const smallHeight=useRef(290),folding=useRef(false);
+const slide=(card:HTMLElement,from:number,to:number,ms:number,hold=false)=>card.animate([{transform:`translateY(${from}px)`},{transform:`translateY(${to}px)`}],{duration:ms,easing:'cubic-bezier(.22,.8,.24,1)',fill:hold?'forwards':'none'});
+function expand(id:string){const card=document.querySelector<HTMLElement>('.cv-place');
+ if(!card||window.innerWidth>700){setFullId(id);return}
+ smallHeight.current=card.offsetHeight;flushSync(()=>setFullId(id));slide(card,Math.max(0,card.offsetHeight-smallHeight.current),0,340)}
+function collapse(pulled=0){const card=document.querySelector<HTMLElement>('.cv-place');
+ if(!card||window.innerWidth>700){setFullId('');return}
+ if(folding.current)return;folding.current=true;
+ card.querySelector('.cv-sheet-body')?.scrollTo(0,0);
+ const down=slide(card,pulled,Math.max(pulled,card.offsetHeight-smallHeight.current),280,true);
+ const done=()=>{if(!folding.current)return;folding.current=false;flushSync(()=>setFullId(''));down.cancel()};
+ down.onfinish=done;setTimeout(done,450)}
 // Photographs the administrator added. One that arrives for a town without its own picture makes the small card taller.
 const uploaded=usePlacePhotos(placeOpen?photoKey(selected!):'');
 useEffect(()=>{if(mini&&uploaded.length&&selected&&!CITY_PHOTOS[selected.tags.name])fitTown(selected.tags.name,true)},[uploaded.length]);
@@ -483,10 +498,10 @@ useEffect(()=>{if(!placeOpen||immersive||window.innerWidth>700)return;
   start={x:e.touches[0].clientX,y:e.touches[0].clientY,at:e.timeStamp}};
  const move=(e:TouchEvent)=>{if(!start)return;if(e.touches.length!==1)return rest();
   const dx=e.touches[0].clientX-start.x,dy=e.touches[0].clientY-start.y;
-  if(!pull){if(mini&&dy<0){if(e.cancelable)e.preventDefault();if(dy<-30&&-dy>Math.abs(dx)){rest();setFullId(selected!.id)}return}
+  if(!pull){if(mini&&dy<0&&-dy>=Math.abs(dx)){if(e.cancelable)e.preventDefault();if(dy<-30&&-dy>Math.abs(dx)){rest();expand(selected!.id)}return}
    if(dy<-8||Math.abs(dx)>Math.max(12,dy))return rest();if(dy<12)return}
   if(e.cancelable)e.preventDefault();pull=Math.max(1,dy);card.style.transition='none';card.style.transform=`translateY(${pull}px)`};
- const up=(e:TouchEvent)=>{const close=!!start&&e.type==='touchend'&&(pull>130||(pull>50&&e.timeStamp-start.at<300));rest();if(close){if(settlement&&!mini)setFullId('');else setSelected(null)}};
+ const up=(e:TouchEvent)=>{const close=!!start&&e.type==='touchend'&&(pull>130||(pull>50&&e.timeStamp-start.at<300)),pulled=pull;rest();if(close){if(settlement&&!mini)collapse(pulled);else setSelected(null)}};
  window.addEventListener('touchstart',down,{passive:true});window.addEventListener('touchmove',move,{passive:false});
  window.addEventListener('touchend',up);window.addEventListener('touchcancel',up);
  return()=>{rest();window.removeEventListener('touchstart',down);window.removeEventListener('touchmove',move);window.removeEventListener('touchend',up);window.removeEventListener('touchcancel',up)}},[placeOpen,immersive,mini,selected?.id]);
@@ -507,7 +522,7 @@ useBackLayer(plannerOpen,()=>{setPlannerOpen(false);setNavigating(false);setTab(
 useBackLayer(tab==='search'&&narrow&&sheet!=='peek',()=>{searchRef.current?.blur();setSheet('peek')});
 useBackLayer(tab==='search'&&!browsing,()=>{setQuery('');setCat('all');setOnlySaved(false)});
 useBackLayer(placeOpen,()=>setSelected(null));
-useBackLayer(settlement&&!mini&&narrow,()=>setFullId(''));
+useBackLayer(settlement&&!mini&&narrow,()=>collapse());
 useBackLayer(!!pickHome,()=>setPickHome(null));
 useBackLayer(aboutOpen,()=>setAboutOpen(false));
 const navTab:Tab=tab==='search'&&plannerOpen?'route':tab;
@@ -527,6 +542,7 @@ const seen=social.key===rateKey?social:{votes:[],reviews:[] as Review[],uid:''};
 // Older reviews of organisations carry their own stars; they count unless the same device has rated since.
 const stars=[...seen.votes.map(v=>v.rating),...seen.reviews.filter(r=>!seen.votes.some(v=>v.uid===r.authorUid)&&!r.businessId.startsWith('place:')).map(r=>r.rating)];
 const rating=stars.length?stars.reduce((sum,n)=>sum+n,0)/stars.length:0,myRating=seen.votes.find(v=>v.uid===seen.uid)?.rating??0;
+const townRank=useTownRank(rateKey.startsWith('town:')?rateKey:'',live.ready,live,`${rateKey}:${stars.length}:${rating}`);
 const cardTab=selected&&cardView.id===selected.id?cardView.tab:'info';
 const nearby=selected&&cardTab==='near'?places.filter(p=>p.id!==selected.id&&(p.tags.name||p.tags['name:ru'])).map(p=>({p,m:metersBetween(selected,p)})).sort((a,b)=>a.m-b.m).slice(0,8):[];
 // «Куда?» on the route tab: the next place picked becomes point B.
@@ -582,7 +598,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const copyCoords=async()=>{try{await navigator.clipboard.writeText(coords);setNotice('Координаты скопированы')}catch{setNotice(coords)}};
  const tabs=[['info','Обзор'],['near','Рядом'],...(rateKey?[['reviews','Отзывы']]:[]),...(selectedBusiness?[['about','Меню']]:[])] as ['info'|'near'|'reviews'|'about',string][];
  const photo=settlement?CITY_PHOTOS[selected.tags.name]:undefined;
- const commons=photo&&<figure className="cv-city-photo" key={photo.file}><img src={siteUrl('/city-photos/'+photo.file)} alt={name(selected)} onError={e=>{(e.currentTarget.parentElement as HTMLElement).hidden=true}}/><figcaption><a href={photo.page} target="_blank" rel="noreferrer">Фото: {photo.author} · {photo.license}</a></figcaption></figure>;
+ const commons=photo&&<PhotoSlider key={photo.file} alt={name(selected)} photos={[{id:photo.file,src:siteUrl('/city-photos/'+photo.file),credit:<a href={photo.page} target="_blank" rel="noreferrer">Фото: {photo.author} · {photo.license}</a>}]}/>;
  // Added photographs stand in place of the one from Wikipedia, in the order they were added. A town's full
  // card carries them at the top, where the map would be; a building keeps the map and has them below.
  const own=uploaded.length?<PhotoSlider key={'photos-'+selected.id} alt={name(selected)} photos={uploaded.map(p=>({id:p.id,src:p.data}))}/>:null;
@@ -590,16 +606,16 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const row=(icon:React.ReactNode,title:string,sub:string,href?:string)=>{const inner=<><span className="ci">{icon}</span><span className="tx">{title}<small>{sub}</small></span></>;return href?<a className="cv-line-item" href={href}>{inner}</a>:<div className="cv-line-item">{inner}</div>};
  return <>
  <div className="cv-hero" style={{['--hero' as string]:hue}}>
-  {mini&&picture}
+  {mini&&picture&&<div className="cv-float">{picture}</div>}
   {cover&&<div className="cv-cover">{cover}</div>}
-  <button className="cv-handle" aria-label="Закрыть карточку" onPointerDown={e=>{placeDrag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const from=placeDrag.current;placeDrag.current=null;if(from===null)return;if(e.clientY-from>50)setSelected(null);else if(mini)setFullId(selected.id)}}/>
-  <button className="cv-round close" aria-label={immersive?'Вернуться к карточке':settlement&&!mini?'Свернуть':'Закрыть'} onClick={()=>{if(immersive)view3d(false);else if(settlement&&!mini&&window.innerWidth<=700)setFullId('');else setSelected(null)}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={immersive?'M6 15l6-6 6 6':mini?'M6 6l12 12M18 6L6 18':'M6 9l6 6 6-6'}/></svg></button>
+  <button className="cv-handle" aria-label="Закрыть карточку" onPointerDown={e=>{placeDrag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const from=placeDrag.current;placeDrag.current=null;if(from===null)return;if(e.clientY-from>50)setSelected(null);else if(mini)expand(selected.id)}}/>
+  <button className="cv-round close" aria-label={immersive?'Вернуться к карточке':settlement&&!mini?'Свернуть':'Закрыть'} onClick={()=>{if(immersive)view3d(false);else if(settlement&&!mini&&window.innerWidth<=700)collapse();else setSelected(null)}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={immersive?'M6 15l6-6 6 6':mini?'M6 6l12 12M18 6L6 18':'M6 9l6 6 6-6'}/></svg></button>
   <details className="cv-menu" key={selected.id}><summary className="cv-round" aria-label="Ещё"><svg width="18" height="4" viewBox="0 0 18 4" aria-hidden="true"><circle cx="2" cy="2" r="1.6" fill="currentColor"/><circle cx="9" cy="2" r="1.6" fill="currentColor"/><circle cx="16" cy="2" r="1.6" fill="currentColor"/></svg></summary>
    <div onClick={e=>(e.currentTarget.parentElement as HTMLDetailsElement).open=false}><button onClick={()=>{setHomePlace('home',selected);setNotice('Адрес «Дом» сохранён')}}>Сделать домом</button><button onClick={()=>{setHomePlace('work',selected);setNotice('Адрес «Работа» сохранён')}}>Сделать работой</button>{source&&<a target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/'+source}>Данные источника ↗</a>}</div></details>
   <div className="cv-hero-tx">
    {!settlement&&<button className="cv-iv" aria-pressed={immersive} onClick={()=>view3d(!immersive)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>{immersive?'Назад':'3D-вид'}</button>}
    <h2 className="cv-title">{name(selected)}</h2>
-   <div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={15}/>}{placeKind(selected)}</span>{mini&&rateKey&&<button type="button" className="cv-hpill cv-hrate" onClick={()=>{setFullId(selected.id);setCardView({id:selected.id,tab:'reviews'})}}><span aria-hidden="true">{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span>{rating?`${rating.toFixed(1)} · ${stars.length}`:'Оценить'}</button>}{here&&rateKey&&<span className="cv-hpill">{distanceLabel(metersBetween(here,selected))}</span>}{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div>
+   <div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={15}/>}{placeKind(selected)}</span>{townRank>0&&<span className="cv-hpill cv-rank" title={`${townRank}-е место в топ-10 городов и сёл`}>✓ №{townRank}</span>}{mini&&rateKey&&<button type="button" className="cv-hpill cv-hrate" onClick={()=>{setCardView({id:selected.id,tab:'reviews'});expand(selected.id)}}><span aria-hidden="true">{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span>{rating?`${rating.toFixed(1)} · ${stars.length}`:'Оценить'}</button>}{here&&rateKey&&<span className="cv-hpill">{distanceLabel(metersBetween(here,selected))}</span>}{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div>
   </div>
  </div>
  <div className="cv-sheet-body">
