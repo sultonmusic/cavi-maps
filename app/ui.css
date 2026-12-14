@@ -626,8 +626,6 @@ button.cv-stat{text-align:center}
 .cv-hrate>span{color:#fbbc04;letter-spacing:1px}
 .cv-place.mini .cv-chips-row{flex-wrap:nowrap;margin-right:-54px;gap:8px}
 .cv-place.mini .cv-chips-row .cv-hpill{white-space:nowrap;padding:0 12px}
-.cv-place button.cv-hrate{margin-left:auto}
-.cv-rank{font-weight:700;color:#1a6fe8!important}
 .cv-slides img{cursor:zoom-in}
 .cv-viewer{position:fixed;inset:0;z-index:3000;margin:0;background:#000;display:flex;flex-direction:column;justify-content:center}
 .cv-viewer .cv-slides{touch-action:pan-x pinch-zoom}
@@ -637,3 +635,8 @@ button.cv-stat{text-align:center}
 .cv-viewer figcaption{position:absolute;left:12px;right:12px;bottom:calc(52px + var(--cv-safe-b,0px));text-align:center;font-size:12px}
 .cv-viewer figcaption a{color:#fff;text-decoration:none}
 .cv-viewer-close{position:absolute;right:14px;top:calc(14px + var(--cv-safe-t,0px));width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);color:#fff}
+.cv-title-row{display:flex;align-items:flex-end;gap:10px;min-width:0}
+.cv-title-row .cv-title{min-width:0}
+.cv-rank{flex:none;display:inline-flex;align-items:center;height:28px;padding:0 11px;margin-bottom:5px;border-radius:14px;background:#1a6fe8;color:#fff;font-size:14px;font-weight:700;white-space:nowrap}
+.cv-place.mini .cv-title-row{align-items:center}
+.cv-place.mini .cv-rank{margin-bottom:8px}
