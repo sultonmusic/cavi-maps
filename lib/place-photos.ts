@@ -27,20 +27,20 @@ async function database(){
 const read=(d:QueryDocumentSnapshot<DocumentData>):PlacePhoto=>{const v=d.data({serverTimestamps:'estimate'});return {id:d.id,place:String(v.place),title:String(v.title),data:String(v.data),at:v.at?.toMillis?.()??Date.now()}};
 const safe=(p:PlacePhoto)=>p.data.startsWith('data:image/jpeg;base64,');
 
-// A card asks once a visit: opening the same place again costs no further reads.
-const seen=new Map<string,PlacePhoto[]>();
+// Photographs found are kept for a few minutes, so opening the same place again costs no further reads.
+// A place with none is asked every time: one may have been added while the map stood open.
+const seen=new Map<string,{photos:PlacePhoto[];at:number}>(),FRESH=5*60_000;
 /** The photographs of the place on a card, oldest first. */
 export function usePlacePhotos(key:string){
  const [found,setFound]=useState<{key:string;photos:PlacePhoto[]}>({key:'',photos:[]});
  useEffect(()=>{
   if(!key)return;
   const known=seen.get(key);
-  if(known){setFound({key,photos:known});return}
+  if(known&&Date.now()-known.at<FRESH){setFound({key,photos:known.photos});return}
   let cancelled=false;
   database().then(db=>getDocs(query(collection(db,'placePhotos'),where('place','==',key),limit(8)))).then(snap=>{
    const photos=snap.docs.map(read).filter(safe).sort((a,b)=>a.at-b.at);
-   // An empty answer from the offline cache is no answer: ask again the next time.
-   if(!snap.metadata.fromCache)seen.set(key,photos);
+   if(photos.length&&!snap.metadata.fromCache)seen.set(key,{photos,at:Date.now()});
    if(!cancelled)setFound({key,photos});
   }).catch(()=>{});
   return()=>{cancelled=true};
