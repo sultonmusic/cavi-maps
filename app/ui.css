@@ -503,15 +503,22 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-city-photo img{display:block;width:100%;height:170px;object-fit:cover}
 .cv-city-photo figcaption{position:absolute;right:8px;bottom:6px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.55);font-size:10.5px;line-height:1.5}
 .cv-city-photo figcaption a{color:#fff!important;text-decoration:none}
-.cv-photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px 0 9px;touch-action:pan-x pan-y;scrollbar-width:none}
-.cv-photos .cv-city-photo{flex:0 0 100%;margin:0;scroll-snap-align:start}
-.cv-photos.many .cv-city-photo{flex-basis:86%}
 .cv-cover{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:auto}
 .cv-cover .cv-city-photo{position:absolute;inset:0;margin:0;border-radius:0}
 .cv-cover .cv-city-photo img{height:100%}
 .cv-cover::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(17,18,20,0) 45%,rgba(17,18,20,.7) 72%,#111214 100%)}
 .cv-cover .cv-city-photo figcaption{z-index:1;bottom:12px}
 [data-theme=light] .cv-cover::after{background:linear-gradient(180deg,rgba(255,255,255,0) 45%,rgba(255,255,255,.78) 74%,#fff 100%)}
+.cv-slides img{display:block;object-fit:cover;width:100%}
+.cv-slides{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none}
+.cv-slides::-webkit-scrollbar{display:none}
+.cv-slides img{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.cv-dots{position:absolute;top:10px;left:0;right:0;z-index:2;display:flex;justify-content:center;pointer-events:none}
+.cv-place .cv-dots button{width:16px;height:16px;padding:0;display:grid;place-items:center;pointer-events:auto}
+.cv-dots button::before{content:'';width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 1px 4px rgba(0,0,0,.55)}
+.cv-dots button.on::before{background:#fff;width:9px;height:9px}
+.cv-cover .cv-dots{top:calc(30px + var(--cv-safe-t))}
+.cv-place.mini .cv-dots{top:22px}
 .cv-place button.cv-stat{display:block;width:100%;text-align:left;color:#fff;border-radius:22px}
 .cv-stat b .cv-stars.none{color:#6b6e72;font-size:22px;vertical-align:baseline}
 .cv-place .cv-rv-stars{display:flex;gap:6px;margin-top:12px}

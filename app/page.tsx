@@ -29,6 +29,7 @@ import {onProfileChange,readBuildingDetail} from '@/lib/profile-store';
 import {cityAt,inCity} from '@/lib/cities.mjs';
 import {CITY_PHOTOS} from '@/lib/city-photos';
 import {photoKey,usePlacePhotos} from '@/lib/place-photos';
+import PhotoSlider from '@/components/photo-slider';
 import type {Marker} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import BusinessDetails,{businessPlace} from '@/components/business-details';
@@ -580,11 +581,10 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const tabs=[['info','Обзор'],['near','Рядом'],...(rateKey?[['reviews','Отзывы']]:[]),...(selectedBusiness?[['about','Меню']]:[])] as ['info'|'near'|'reviews'|'about',string][];
  const photo=settlement?CITY_PHOTOS[selected.tags.name]:undefined;
  const commons=photo&&<figure className="cv-city-photo" key={photo.file}><img src={siteUrl('/city-photos/'+photo.file)} alt={name(selected)} onError={e=>{(e.currentTarget.parentElement as HTMLElement).hidden=true}}/><figcaption><a href={photo.page} target="_blank" rel="noreferrer">Фото: {photo.author} · {photo.license}</a></figcaption></figure>;
- // Added photographs stand before the one from Wikipedia: the newest on the small card, all of them on the full one.
- // A town's full card carries its newest picture at the top, where the map would be; the rest stay below.
- const own=[...uploaded].reverse().map(p=><figure className="cv-city-photo" key={p.id}><img src={p.data} alt={name(selected)}/></figure>);
- const cover=settlement&&!mini?(own[0]||commons||null):null,below=cover?own.slice(1):own;
- const picture=mini?(own[0]||commons):below.length?<div className={'cv-photos'+(below.length>1?' many':'')}>{below}</div>:null;
+ // Added photographs stand in place of the one from Wikipedia, in the order they were added. A town's full
+ // card carries them at the top, where the map would be; a building keeps the map and has them below.
+ const own=uploaded.length?<PhotoSlider key={'photos-'+selected.id} alt={name(selected)} photos={uploaded.map(p=>({id:p.id,src:p.data}))}/>:null;
+ const cover=settlement&&!mini?(own||commons||null):null,picture=cover?null:mini?(own||commons):own;
  const row=(icon:React.ReactNode,title:string,sub:string,href?:string)=>{const inner=<><span className="ci">{icon}</span><span className="tx">{title}<small>{sub}</small></span></>;return href?<a className="cv-line-item" href={href}>{inner}</a>:<div className="cv-line-item">{inner}</div>};
  return <>
  <div className="cv-hero" style={{['--hero' as string]:hue}}>
