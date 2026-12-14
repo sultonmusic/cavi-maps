@@ -1,6 +1,6 @@
 // A new version of the site: the build leaves its number in version.json (vite.config.ts), the
-// running page carries the number it was built with. A newer one is installed by itself as soon as
-// the person is not in the middle of something; «Скачать обновление» in the Profile does it at once.
+// running page carries the number it was built with. A newer one is downloaded in the background and
+// the page moves to it while it is out of sight; «Скачать обновление» in the Profile does it at once.
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {siteUrl} from '@/lib/site-url';
 import {dropAppFiles,savingMaps} from '@/lib/offline-maps';
@@ -25,9 +25,21 @@ function installed(worker:ServiceWorker){return new Promise<boolean>(done=>{
  worker.addEventListener('statechange',check);check();
 })}
 
-/** Downloads the new version and reloads into it. Throws, changing nothing, when the server is out of reach.
- *  A gentle update (the automatic one) never deletes saved files: if the new worker is not ready it waits for another time. */
-export async function applyUpdate(gentle=false):Promise<void>{
+/** Saves the new version next to the running one, deleting nothing. Throws when it is not ready to be moved to. */
+async function download():Promise<void>{
+ if(!await serverBuild())throw Error('offline');
+ const registration='serviceWorker' in navigator?await navigator.serviceWorker.getRegistration():undefined;
+ if(registration){
+  await registration.update();
+  // No worker on its way means the new one has already taken over.
+  const worker=registration.installing||registration.waiting;
+  if(worker&&!await Promise.race([installed(worker),wait(5*60_000).then(()=>false)]))throw Error('not ready');
+ }
+ await fetch(location.href,{cache:'reload'});
+}
+
+/** Downloads the new version and reloads into it. Throws, changing nothing, when the server is out of reach. */
+export async function applyUpdate():Promise<void>{
  if(!await serverBuild())throw Error('offline');
  let ready=false;
  const registration='serviceWorker' in navigator?await navigator.serviceWorker.getRegistration().catch(()=>undefined):undefined;
@@ -36,11 +48,8 @@ export async function applyUpdate(gentle=false):Promise<void>{
    await registration.update();
    const worker=registration.installing||registration.waiting;
    if(worker)ready=await Promise.race([installed(worker),wait(90000).then(()=>false)]);
-   // No worker on its way means the new one already took over while this old page stayed open.
-   else if(gentle)ready=true;
   }catch{/* the forced way below */}
  }
- if(gentle&&registration&&!ready)throw Error('not ready');
  // No new worker took over: drop the old one and the app's files, so the reload can only come from the server.
  if(!ready){
   if(registration)await registration.unregister().catch(()=>false);
@@ -62,8 +71,9 @@ function typing(){
 
 export type Update={available:boolean;checking:boolean;installing:boolean;failed:string;check():Promise<void>;install():Promise<void>};
 
-/** Asks for a newer build at start, on coming back to the app and every five minutes, and installs it
- *  once neither the caller (`busy`: a route on screen) nor an open field stands in the way. */
+/** Asks for a newer build at start, on coming back to the app and every five minutes. It is downloaded
+ *  without a word; the page reloads into it only while hidden, and not when the caller (`busy`: a route
+ *  or a card on screen) or an open field has something a reload would lose. */
 export function useUpdate(busy=false):Update{
  const [newer,setNewer]=useState(''),busyNow=useRef(busy);busyNow.current=busy;
  const [available,setAvailable]=useState(false),[checking,setChecking]=useState(false),[installing,setInstalling]=useState(false),[failed,setFailed]=useState('');
@@ -80,16 +90,21 @@ export function useUpdate(busy=false):Update{
   try{await applyUpdate()}catch{setInstalling(false);setFailed('Не удалось скачать обновление. Проверьте интернет и попробуйте ещё раз.')}},[]);
  useEffect(()=>{
   if(!newer)return;
-  let running=false;
-  const go=async()=>{
-   if(running||document.visibilityState!=='visible'||busyNow.current||typing()||triedLately(newer))return;
-   running=true;setInstalling(true);
+  let fetching=false,ready=false;
+  const move=()=>{
+   if(!ready||document.visibilityState!=='hidden'||busyNow.current||typing()||triedLately(newer))return;
    try{localStorage.setItem(TRIED,JSON.stringify({build:newer,at:Date.now()}))}catch{/* private mode: the page still updates */}
-   try{await applyUpdate(true)}catch{setInstalling(false);running=false}
+   location.reload();
   };
-  void go();
-  const timer=setInterval(()=>void go(),15000);
-  return()=>clearInterval(timer);
+  const fetchIt=async()=>{
+   if(ready||fetching)return;fetching=true;
+   try{await download();ready=true;move()}catch{/* asked again in a minute */}
+   fetching=false;
+  };
+  void fetchIt();
+  const timer=setInterval(()=>void fetchIt(),60_000);
+  document.addEventListener('visibilitychange',move);
+  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',move)};
  },[newer]);
  return {available,checking,installing,failed,check,install};
 }

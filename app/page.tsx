@@ -429,7 +429,7 @@ useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),6000);retu
 const hadSelected=useRef(false);
 // Leaving the search tab (the bottom menu on a wide screen) puts the card away.
 useEffect(()=>{if(tab!=='search')setSelected(null)},[tab]);
-const update=useUpdate(navigating||plannerOpen);
+const update=useUpdate(navigating||plannerOpen||!!selected);
 // Inside the Android app: its opening screen stays up until the map is drawn here.
 useEffect(()=>{if(!EMBED||!ready||window.parent===window)return;
  let told=false;const tell=()=>{if(!told){told=true;window.parent.postMessage({type:'cavi-maps-ready'},'*')}};
@@ -533,7 +533,6 @@ const nearby=selected&&cardTab==='near'?places.filter(p=>p.id!==selected.id&&(p.
 const wantRoute=useRef(false);
 function goSearch(){setTab('search');setPlannerOpen(false);setSelected(null);setSheet('half');setTimeout(()=>searchRef.current?.focus(),80)}
 return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(plannerOpen?" route-planning":"")+(navigating?" is-navigating":"")+(placeOpen?" place-open":"")+(kb?" kb-open":"")+(kbSnap?" kb-snap":"")+(sheet==='full'&&searchTab&&!placeOpen?" sheet-tall":"")} data-tab={navTab} style={{'--sheet-peek':peek+'px'} as React.CSSProperties}>
- {update.installing&&<div className="cv-updating" role="status"><span className="mini-spinner"/>Обновляем карту…</div>}
 <section className="map-wrap" aria-label="Интерактивная карта"><div ref={node} className="map"/><RoutePlanner atlasRef={atlas} ready={ready} places={allPlaces} saved={saved} destination={destination} open={plannerOpen} onClose={()=>setPlannerOpen(false)} onDestinationChange={setDestination} onNavigationChange={setNavigating} pickRef={routePick} findHouses={findHouses}/></section>
 
 {/* Map buttons: view and north at the top, zoom in the middle, «where am I» above the sheet. */}
@@ -600,7 +599,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   <div className="cv-hero-tx">
    {!settlement&&<button className="cv-iv" aria-pressed={immersive} onClick={()=>view3d(!immersive)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>{immersive?'Назад':'3D-вид'}</button>}
    <h2 className="cv-title">{name(selected)}</h2>
-   <div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={15}/>}{placeKind(selected)}</span>{here&&rateKey&&<span className="cv-hpill">{distanceLabel(metersBetween(here,selected))}</span>}{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div>
+   <div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={15}/>}{placeKind(selected)}</span>{mini&&rateKey&&<button type="button" className="cv-hpill cv-hrate" onClick={()=>{setFullId(selected.id);setCardView({id:selected.id,tab:'reviews'})}}><span aria-hidden="true">{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span>{rating?`${rating.toFixed(1)} · ${stars.length}`:'Оценить'}</button>}{here&&rateKey&&<span className="cv-hpill">{distanceLabel(metersBetween(here,selected))}</span>}{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div>
   </div>
  </div>
  <div className="cv-sheet-body">

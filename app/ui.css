@@ -624,5 +624,5 @@ button.cv-stat{text-align:center}
  [data-theme=light] .cv-place.mini .cv-handle::before{background:rgba(0,0,0,.18)}
  [data-theme=light] .cv-place.mini .cv-round{background:#f0f1f3!important}
 }
-.cv-updating{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;gap:12px;background:rgba(17,18,20,.86);color:#fff;font-weight:600}
-.cv-updating .mini-spinner{border-color:rgba(255,255,255,.3);border-top-color:#fff}
+.cv-place button.cv-hrate{gap:7px;border:0;font:inherit;color:inherit;cursor:pointer}
+.cv-hrate>span{color:#fbbc04;letter-spacing:1px}
