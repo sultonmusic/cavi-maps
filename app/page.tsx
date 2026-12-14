@@ -517,7 +517,9 @@ const phone=selected?(selected.tags.phone||selected.tags['contact:phone']):undef
 const siteRaw=selected?(selectedBusiness?.website||selected.tags.website||selected.tags['contact:website']):undefined,website=siteRaw&&/^https?:\/\//i.test(siteRaw)?siteRaw:undefined;
 // Stars and reviews: for named places, not for a bare point, a street or an organisation that switched reviews off.
 const roadLike=!!selected&&(!!selected.tags['atlas:road-id']||['street','route'].includes(selected.tags['atlas:type']));
-const rateKey=selected&&!roadLike&&!isSettlement(selected)&&!/^(point|label):/.test(selected.id)&&!selected.tags['atlas:road-id']&&!(selectedBusiness&&!selectedBusiness.reviewsEnabled)?selected.id.replace(/\//g,'~').slice(0,150):'';
+// A town is rated under its name and rough position, so that villages sharing a name keep their own stars.
+const rateKey=!selected||roadLike?'':isSettlement(selected)?`town:${(selected.tags.name||'').replace(/\//g,' ')}@${selected.lat.toFixed(1)},${selected.lon.toFixed(1)}`.slice(0,150)
+ :!/^(point|label):/.test(selected.id)&&!selected.tags['atlas:road-id']&&!(selectedBusiness&&!selectedBusiness.reviewsEnabled)?selected.id.replace(/\//g,'~').slice(0,150):'';
 const commentsId=selectedBusiness?selectedBusiness.id:'place:'+rateKey;
 const [social,setSocial]=useState<{key:string;votes:{uid:string;rating:number}[];reviews:Review[];uid:string}>({key:'',votes:[],reviews:[],uid:''});
 useEffect(()=>{if(!rateKey||!live.ready)return;return live.watchPlace(rateKey,commentsId,data=>setSocial({key:rateKey,...data}))},[rateKey,commentsId,live.ready]);
