@@ -53,6 +53,11 @@ const CLASS_RANK: Record<RouteClass, number> = { rb: 0, rj: 1, local: 2, intl: 3
 const RAD = Math.PI / 180
 const EARTH = 6_371_008.8
 
+/** The data calls a main road «РБ»; the sign says «РОҲИ АСОСӢ», so it is shown as «РА». */
+export function shownRefs(text: string): string {
+  return text.replace(/РБ(?=[\s-]?\d)/g, 'РА')
+}
+
 /** Road numbers compared loosely: 'РБ-04', 'rb 4' and 'RB04' are all 'RB4'; 'Р-303' is 'R303'. */
 export function refKey(text: string): string {
   return latinKey(text).replace(/\d+/g, digits => digits.replace(/^0+(?=\d)/, ''))
@@ -65,6 +70,8 @@ const TRANSLIT: Record<string, string> = {
 /** refKey with leading zeros kept ('РҶ026' -> 'RJ026'), so '026' still finds it. */
 function latinKey(text: string): string {
   return String(text ?? '').toUpperCase().replace(/[\s\-_.·–—]/g, '').replace(/[А-ЯЁҶ]/g, char => TRANSLIT[char] ?? char)
+    // «РА19» as shown is «РБ19» in the data: both are the same road.
+    .replace(/^RA(?=\d)/, 'RB')
 }
 
 export function refClass(ref: string | null): RouteClass {
@@ -92,7 +99,7 @@ export function shieldOf(route: { ref: string | null; cls: RouteClass }): { kind
   const old = latinKey(ref).match(/^([MAR])(\d+)$/)
   if (old && route.cls !== 'project') return { kind: 'old', text: `K${old[1]}-${Number(old[2])}`, project: false }
   switch (route.cls) {
-    case 'rb': return { kind: 'rb', text: `РБ${digits.padStart(2, '0')}${suffix}`, project: false }
+    case 'rb': return { kind: 'rb', text: `РА${digits.padStart(2, '0')}${suffix}`, project: false }
     case 'rj': return { kind: 'rj', text: `РҶ${digits.padStart(3, '0')}${suffix}`, project: false }
     case 'intl': {
       const match = latinKey(ref).match(/^([A-Z]+)(\d+)/)
@@ -207,11 +214,11 @@ export function decodeRoadRoutes(file: RoadRoutesFile): RoadRoute[] {
         if (lat < south) south = lat
         if (lat > north) north = lat
       }
-      ways.push({ id: `way/${id}`, name: nameIndex >= 0 && nameIndex < names.length ? names[nameIndex] : null, oneway: !!(flags & 1), link: !!(flags & 2), line })
+      ways.push({ id: `way/${id}`, name: nameIndex >= 0 && nameIndex < names.length ? shownRefs(names[nameIndex]) : null, oneway: !!(flags & 1), link: !!(flags & 2), line })
     }
     if (!ways.length) continue
     const ref = typeof record.ref === 'string' && record.ref ? record.ref : null
-    const name = typeof record.name === 'string' && record.name ? record.name : null
+    const name = typeof record.name === 'string' && record.name ? shownRefs(record.name) : null
     routes.push({
       id: record.id, ref, refs: Array.isArray(record.refs) ? record.refs.filter(value => typeof value === 'string') : [], name,
       hw: (HWS as readonly string[]).includes(record.hw) ? record.hw as RouteHw : 'other', km: Number(record.km) || 0,

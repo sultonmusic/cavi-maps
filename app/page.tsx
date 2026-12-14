@@ -14,7 +14,7 @@ import {readPrefs,rememberPlace,setHomePlace,type HomeSlot,homePlace,recentPlace
 import {createStreetIndex,type Road} from '@/lib/street-index';
 import {roadPlace,districtPlace,districtAt,type District} from '@/lib/map-places';
 import {useRoadRoutes} from '@/lib/use-road-routes';
-import {refClass,shieldOf} from '@/lib/road-routes';
+import {refClass,shieldOf,shownRefs} from '@/lib/road-routes';
 import {RoadSign} from '@/components/road-sign';
 import {isSignKind} from '@/lib/road-sign';
 import RoutePlanner from '@/components/route-planner';
@@ -112,7 +112,7 @@ function placeKind(p:Place){
  // The singular word for the place itself («Аптека», «Школа»), not the name of its chip.
  return kindLabel(p.tags);
 }
-function name(p:Place){return p.tags['name:ru']||p.tags.name||p.tags['name:en']||'Без названия'}
+function name(p:Place){return shownRefs(p.tags['name:ru']||p.tags.name||p.tags['name:en']||'Без названия')}
 function address(p:Place){return [p.tags['addr:city'],p.tags['atlas:street']||p.tags['addr:street'],p.tags['addr:housenumber']].filter(Boolean).join(', ')}
 export default function Home(){
 const [shareTo,setShareTo]=useState<{title:string,url:string,manual?:boolean}|null>(null);
@@ -149,7 +149,7 @@ useEffect(()=>{if(!searchIndex.length)return;let stopped=false,timer=0;
 const [aboutOpen,setAboutOpen]=useState(false),[sheet,setSheet]=useState<Sheet>(EMBED||(typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches)?'peek':'half'),[tab,setTab]=useState<Tab>('search'),[recents,setRecents]=useState<Recent[]>(loadRecents),searchRef=useRef<HTMLInputElement>(null),touched=useRef(false),cardAtDown=useRef(false),cardClosedAt=useRef(0),[tilted,setTilted]=useState(false),placeDrag=useRef<number|null>(null);
 const cityAreas=useRef<Record<string,SelectionGeometry>>({}),atlas=useRef<AtlasGL|null>(null),node=useRef<HTMLDivElement>(null),sheetNode=useRef<HTMLElement>(null),drag=useRef<{y:number;height:number;from:number;moved:boolean}|null>(null),destinationMarker=useRef<Marker|null>(null),locationMarker=useRef<Marker|null>(null),pointIndex=useRef(new Map<string,Place>()),houseShape=useRef<SelectionGeometry|null>(null),routePick=useRef<((p:Place)=>boolean)|null>(null),pointHandler=useRef<(p:Place,label?:LabelHit)=>void>(()=>{});
 useEffect(()=>{let cancelled=false;try{setSaved(JSON.parse(localStorage.getItem('atlas-saved')||'[]'))}catch{}fetch(siteUrl('/places.json')).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{if(!cancelled){let custom:Place[]=[];try{const value=JSON.parse(localStorage.getItem('atlas-custom-points')||'[]');if(Array.isArray(value))custom=value.filter(p=>(p?.id?.startsWith('point:')||p?.id?.startsWith('house:'))&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&p.tags)}catch{}{const known=new Set((data as Place[]).map(p=>p.id));setPlaces([...(data as Place[]),...landmarkPlaces().filter(p=>!known.has(p.id)),...CAVI_PLACES,...custom])}}}).catch(()=>setError('Не удалось загрузить места. Обновите страницу.'));
-fetch(siteUrl('/streets.json')).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{if(!cancelled)setRoads(d.roads)}).catch(()=>{if(!cancelled)setError('Названия улиц не загрузились. Обновите страницу.')});
+fetch(siteUrl('/streets.json')).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{if(!cancelled)setRoads(d.roads.map((road:Road)=>road.name||road.ref?{...road,name:road.name&&shownRefs(road.name),ref:road.ref&&shownRefs(road.ref)}:road))}).catch(()=>{if(!cancelled)setError('Названия улиц не загрузились. Обновите страницу.')});
 fetch(siteUrl('/admin-roads.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d?.roads)setBakedRoads(d.roads)}).catch(()=>{});
 fetch(siteUrl('/city-boundaries.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d)cityAreas.current=d}).catch(()=>{});
 fetch(siteUrl('/districts.json')).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d)setDistricts(d.districts)}).catch(()=>{});
@@ -418,7 +418,7 @@ function placeAddress(p:Place){
  // A building off Shaydon's numbered streets still stands on a street: its town and the nearest one.
  if(known&&(p.tags['atlas:type']!=='house'||p.tags['atlas:street']))return known;
  const hit=streetIndex.nearest(p.lat,p.lon,90);
- const street=hit?.road.name||hit?.road.ref;
+ const street=shownRefs(hit?.road.name||hit?.road.ref||'');
  return street?[p.tags['addr:city'],street].filter(Boolean).join(', '):known||`${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`;
 }
 // A house or a shop comes close; a town, a road or a micro-district opens at the zoom that shows it whole.

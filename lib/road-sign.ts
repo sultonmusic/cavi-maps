@@ -1,6 +1,6 @@
 /**
  * Road signs: every kind of number has its own look, everywhere it is drawn (map, card, 3D view).
- * РБ is the Tajik shield with a red band (Menga Maps' proposed sign standard); РҶ a rounded green
+ * РА (РБ in the data) is the Tajik shield with a red band (Menga Maps' proposed sign standard); РҶ a rounded green
  * plate; AH a blue one; E a square-cornered green one; an old Soviet number a white dashed plate,
  * so it never passes for an official one.
  */
@@ -18,7 +18,7 @@ type SignStyle = {
   dashed?: boolean
 }
 const SIGNS: Record<SignKind, SignStyle> = {
-  rb: { label: 'РОҲИ АСОСӢ', code: 'РБ', color: '#00663d', text: '#ffffff', ring: '#ffffff', round: 0 },
+  rb: { label: 'РОҲИ АСОСӢ', code: 'РА', color: '#00663d', text: '#ffffff', ring: '#ffffff', round: 0 },
   rj: { label: 'РОҲИ МАҲАЛЛӢ', code: 'РҶ', color: '#0b7a43', text: '#ffffff', ring: '#ffffff', round: 0.34 },
   ah: { label: 'РОҲИ ОСИЁ', code: 'AH', color: '#1650b0', text: '#ffffff', ring: '#ffffff', round: 0.16 },
   e: { label: 'РОҲИ АВРУПО', code: 'E', color: '#157a2c', text: '#ffffff', ring: '#ffffff', round: 0.04 },

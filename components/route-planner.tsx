@@ -6,6 +6,7 @@ import {alongRoute,buildManeuvers,distance,navigationSnapshot,routeAhead,type La
 import {MODES,MODE_LABELS,MODE_NETWORK,MODE_SPEEDS,arrivalPhrase,isMode,turnPrompt,type Mode} from '@/lib/travel.mjs';
 import {hush,say,speechAvailable} from '@/lib/voice';
 import {readTurnBoards} from '@/lib/profile-store';
+import {shownRefs} from '@/lib/road-routes';
 import {indexPlaces,searchPlaces} from '@/lib/place-search';
 import {rememberRoute} from '@/lib/profile-store';
 import type {AtlasGL,RouteLines} from '@/lib/atlas-gl';
@@ -15,7 +16,7 @@ export type RoutePoint={id:string;lat:number;lon:number;tags:Record<string,strin
 type Route={path:LatLng[];meters:number;seconds:number};
 type Fix={point:LatLng;accuracy:number;speed:number|null;heading:number|null;time:number};
 type Props={atlasRef:MutableRefObject<AtlasGL|null>;ready:boolean;places:RoutePoint[];saved:string[];destination:RoutePoint|null;open:boolean;onClose:()=>void;onDestinationChange:(p:RoutePoint)=>void;onNavigationChange:(active:boolean)=>void;pickRef:MutableRefObject<((p:RoutePoint)=>boolean)|null>;findHouses:(text:string,limit:number)=>RoutePoint[]};
-const pointName=(p:RoutePoint)=>p.tags['name:ru']||p.tags.name||'Точка на карте';
+const pointName=(p:RoutePoint)=>shownRefs(p.tags['name:ru']||p.tags.name||'Точка на карте');
 const pointAddress=(p:RoutePoint)=>[p.tags['addr:city'],p.tags['addr:street'],p.tags['addr:housenumber']].filter(Boolean).join(', ');
 const metersText=(n:number)=>n<1000?`${Math.max(0,Math.round(n/10)*10)} м`:`${(n/1000).toFixed(1)} км`;
 const minutes=(seconds:number)=>Math.max(1,Math.ceil(seconds/60));

@@ -8,12 +8,12 @@ import {Check, Maximize2, Pencil, Search, Signpost, Undo2, X} from 'lucide-react
 import type {RoadEdit} from '@/lib/live-store';
 import {RoadSign} from './road-sign';
 import {isSignKind} from '@/lib/road-sign';
-import {isLabelled, refClass, routeTitle, shieldOf, type RoadRoute, type RouteClass, type RouteHw} from '@/lib/road-routes';
+import {isLabelled, refClass, shownRefs, routeTitle, shieldOf, type RoadRoute, type RouteClass, type RouteHw} from '@/lib/road-routes';
 import type {RoadRoutesApi} from '@/lib/use-road-routes';
 import './route-shield.css';
 
 const HW_TITLE: Record<RouteHw, string> = {motorway: 'Автомагистраль', trunk: 'Магистраль', primary: 'Основная дорога', secondary: 'Второстепенная дорога', tertiary: 'Местная дорога', other: 'Проезд'};
-const FILTERS = [['all', 'Все'], ['rb', 'РБ'], ['rj', 'РҶ'], ['local', 'Местные'], ['intl', 'Международные'], ['none', 'Без номера']] as const;
+const FILTERS = [['all', 'Все'], ['rb', 'РА'], ['rj', 'РҶ'], ['local', 'Местные'], ['intl', 'Международные'], ['none', 'Без номера']] as const;
 type Filter = typeof FILTERS[number][0];
 const CLASS_ORDER: Record<RouteClass, number> = {rb: 0, rj: 1, local: 2, intl: 3, foreign: 4, none: 5};
 const LIMIT = 150;
@@ -79,12 +79,12 @@ export default function AdminRoutes({api, edits, selectedId, busy, onSelect, onS
   }
 
   return <>
-    <div className="admin-search"><Search size={18}/><input aria-label="Поиск дорог" placeholder="Номер или название дороги: R-303, РБ04, Памирский тракт" value={query} onChange={event => setQuery(event.target.value)}/>{query && <button type="button" aria-label="Очистить поиск" onClick={() => setQuery('')}><X size={16}/></button>}</div>
+    <div className="admin-search"><Search size={18}/><input aria-label="Поиск дорог" placeholder="Номер или название дороги: R-303, РА04, Памирский тракт" value={query} onChange={event => setQuery(event.target.value)}/>{query && <button type="button" aria-label="Очистить поиск" onClick={() => setQuery('')}><X size={16}/></button>}</div>
     <div className="admin-review-filters admin-routes-filters" role="group" aria-label="Тип дороги">{FILTERS.map(([key, title]) => <button type="button" key={key} className={filter === key ? 'active' : ''} aria-pressed={filter === key} onClick={() => setFilter(key)}>{title}</button>)}</div>
     <div className="admin-list">
       {found.slice(0, LIMIT).map(item => <button type="button" key={item.id} className="admin-list-item" onClick={() => onSelect(item.id)}>
         <RouteShield text={item.ref || '—'} cls={item.cls}/>
-        <span><strong>{item.name || (item.ref ? `Дорога ${item.ref}` : item.ways.find(way => way.name)?.name || 'Дорога без номера')}</strong><small>{km(item)} · {HW_TITLE[item.hw]}{item.edited ? ' · изменено' : ''}</small></span>
+        <span><strong>{item.name || (item.ref ? `Дорога ${shownRefs(item.ref)}` : item.ways.find(way => way.name)?.name || 'Дорога без номера')}</strong><small>{km(item)} · {HW_TITLE[item.hw]}{item.edited ? ' · изменено' : ''}</small></span>
         <Pencil size={15}/>
       </button>)}
       {found.length > LIMIT && <p className="admin-help">Показаны первые {LIMIT} из {found.length.toLocaleString('ru-RU')}. Уточните номер или название.</p>}

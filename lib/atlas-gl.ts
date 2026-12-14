@@ -31,6 +31,7 @@ import { countryKey, liftOffset, pickBuilding, standsBefore, type BuildingCatalo
 import { createRoadLabels, SIGNS_MIN_PITCH, SIGNS_MIN_ZOOM } from './road-labels'
 import type { SignRouter, TurnBoard } from './road-labels'
 import type { RoadRoute } from './road-routes'
+import { shownRefs } from './road-routes'
 
 type Bundle = Record<string, RawFeature[]>
 type RawFeature = [string, number, number[][][], { style?: string; way?: number; offsets?: number[] }?]
@@ -2318,6 +2319,6 @@ export async function baseLabels(): Promise<AtlasLabel[]> {
     const [lon, lat] = unproject(nx, ny)
     // A district name has to survive zooming in, or it cannot be tapped.
     const cap = kind === 'neighbourhood' || kind === 'district' ? null : maxzoom ?? null
-    return { lon, lat, name, kind, minzoom, maxzoom: cap, owner }
+    return { lon, lat, name: shownRefs(name), kind, minzoom, maxzoom: cap, owner }
   })
 }
