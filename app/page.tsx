@@ -31,6 +31,7 @@ import {CITY_PHOTOS} from '@/lib/city-photos';
 import {photoKey,usePlacePhotos} from '@/lib/place-photos';
 import PhotoSlider from '@/components/photo-slider';
 import {useTownRank} from '@/lib/town-rank';
+import TownRankSheet from '@/components/town-rank-sheet';
 import {flushSync} from 'react-dom';
 import type {Marker} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -552,6 +553,7 @@ const seen=social.key===rateKey?social:{votes:[],reviews:[] as Review[],uid:''};
 // Older reviews of organisations carry their own stars; they count unless the same device has rated since.
 const stars=[...seen.votes.map(v=>v.rating),...seen.reviews.filter(r=>r.status==='approved'&&!seen.votes.some(v=>v.uid===r.authorUid)&&!r.businessId.startsWith('place:')).map(r=>r.rating)];
 const rating=stars.length?stars.reduce((sum,n)=>sum+n,0)/stars.length:0,myRating=seen.votes.find(v=>v.uid===seen.uid)?.rating??0;
+const [rankOpen,setRankOpen]=useState('');
 const townRank=useTownRank(rateKey.startsWith('town:')?rateKey:'',live.ready,live,`${rateKey}:${stars.length}:${rating}`);
 const cardTab=selected&&cardView.id===selected.id?cardView.tab:'info';
 const nearby=selected&&cardTab==='near'?places.filter(p=>p.id!==selected.id&&(p.tags.name||p.tags['name:ru'])).map(p=>({p,m:metersBetween(selected,p)})).sort((a,b)=>a.m-b.m).slice(0,8):[];
@@ -624,7 +626,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
    <div onClick={e=>(e.currentTarget.parentElement as HTMLDetailsElement).open=false}><button onClick={()=>{setHomePlace('home',selected);setNotice('Адрес «Дом» сохранён')}}>Сделать домом</button><button onClick={()=>{setHomePlace('work',selected);setNotice('Адрес «Работа» сохранён')}}>Сделать работой</button>{source&&<a target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/'+source}>Данные источника ↗</a>}</div></details>
   <div className="cv-hero-tx">
    {!settlement&&<button className="cv-iv" aria-pressed={immersive} onClick={()=>view3d(!immersive)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>{immersive?'Назад':'3D-вид'}</button>}
-   <div className="cv-title-row"><h2 className="cv-title">{name(selected)}</h2>{townRank>0&&<span className="cv-rank" title={`${townRank}-е место в топ-10 городов и сёл`}>✓ №{townRank}</span>}</div>
+   <div className="cv-title-row"><h2 className="cv-title">{name(selected)}</h2>{townRank&&<button type="button" className="cv-rank" aria-label={`${townRank.rank}-е место в топ-10, подробнее`} onClick={()=>setRankOpen(selected.id)}>№{townRank.rank}</button>}</div>
    <div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={15}/>}{placeKind(selected)}</span>{mini&&rateKey&&<button type="button" className="cv-hpill cv-hrate" onClick={()=>{setCardView({id:selected.id,tab:'reviews'});expand(selected.id)}}><span aria-hidden="true">{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span>{rating?`${rating.toFixed(1)} · ${stars.length}`:'Оценить'}</button>}{here&&rateKey&&<span className="cv-hpill">{distanceLabel(metersBetween(here,selected))}</span>}{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div>
   </div>
  </div>
@@ -671,6 +673,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
 </div></section>
 
 {pickHome&&<div className="cv-banner" role="status"><span>Адрес «{pickHome==='home'?'Дом':'Работа'}»: нажмите на карту или найдите место в поиске.</span><button onClick={()=>setPickHome(null)}>Отмена</button></div>}
+{townRank&&selected&&rankOpen===selected.id&&<TownRankSheet name={name(selected)} info={townRank} close={()=>setRankOpen('')}/>}
 {shareTo&&<div className="cv-share" role="dialog" aria-label="Поделиться местом" onClick={e=>{if(e.target===e.currentTarget)setShareTo(null)}}><div><b>Поделиться</b><span>{shareTo.title}</span>
  <a href={`https://t.me/share/url?url=${encodeURIComponent(shareTo.url)}&text=${encodeURIComponent(shareTo.title)}`} target="_blank" rel="noreferrer" onClick={()=>setShareTo(null)}>Telegram</a>
  <a href={`https://wa.me/?text=${encodeURIComponent(shareTo.title+' '+shareTo.url)}`} target="_blank" rel="noreferrer" onClick={()=>setShareTo(null)}>WhatsApp</a>

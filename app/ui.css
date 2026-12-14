@@ -644,3 +644,24 @@ button.cv-stat{text-align:center}
 .cv-rv-acts{display:flex;gap:10px;margin-top:8px}
 .cv-place .cv-rv-acts button{height:36px;padding:0 16px;border:0;border-radius:18px;background:var(--cv-card2);color:var(--cv-text);font-size:14px}
 .cv-place .cv-rv-acts button.danger{color:#e5484d}
+button.cv-rank{border:0;cursor:pointer}
+.cv-rank-layer{position:fixed;inset:0;z-index:2500;background:rgba(0,0,0,.25);display:flex;align-items:flex-end;justify-content:center}
+.cv-rank-sheet{width:100%;max-width:520px;height:max(25%,230px);display:flex;flex-direction:column;border-radius:26px 26px 0 0;background:#111214;color:#fff;box-shadow:0 -10px 40px -10px rgba(0,0,0,.4);transition:height .34s cubic-bezier(.22,.8,.24,1);animation:cv-rank-up .3s cubic-bezier(.22,.8,.24,1)}
+.cv-rank-sheet.full{height:100%;border-radius:0}
+@keyframes cv-rank-up{from{transform:translateY(100%)}}
+.cv-rank-grip{flex:none;height:28px;border:0;background:none;touch-action:none;display:grid;place-items:center;padding-top:var(--cv-safe-t,0px);box-sizing:content-box}
+.cv-rank-grip::before{content:'';width:40px;height:4px;border-radius:2px;background:rgba(128,128,128,.6)}
+.cv-rank-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 18px calc(20px + var(--cv-safe-b,0px));font-size:14px;line-height:1.5}
+.cv-rank-body h3{margin:0 0 2px;font-size:22px}
+.cv-rank-body dt{margin-top:12px;font-size:12px;opacity:.65}
+.cv-rank-body dd{margin:2px 0 0}
+.cv-rank-more{width:100%;height:44px;margin-top:16px;border:0;border-radius:22px;background:#1a6fe8;color:#fff;font-size:15px;font-weight:600}
+.cv-rank-year{margin-top:16px}
+.cv-rank-year small{margin-left:8px;opacity:.65}
+.cv-rank-year ol{list-style:none;margin:8px 0 0;padding:0}
+.cv-rank-year li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid rgba(128,128,128,.22)}
+.cv-rank-year li.on{font-weight:700;color:#4a90f0}
+.cv-rank-year li span{width:34px;flex:none}
+.cv-rank-year li em{margin-left:auto;font-style:normal;opacity:.65}
+.cv-rank-empty{margin-top:14px;opacity:.75}
+[data-theme=light] .cv-rank-sheet{background:#fff;color:#1f1f1f}

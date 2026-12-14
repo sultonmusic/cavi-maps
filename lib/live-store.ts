@@ -1,10 +1,11 @@
 'use client'
 
 import { siteUrl } from './site-url'
+import { dueYear, standings, type RankedTown } from './town-rank'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app'
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInAnonymously, signOut, type Auth } from 'firebase/auth'
-import { collection, deleteDoc, doc, getFirestore, onSnapshot, query, getDocs, getCountFromServer, serverTimestamp, setDoc, updateDoc, where, type Firestore, type Unsubscribe } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getFirestore, onSnapshot, query, getDocs, getDoc, getCountFromServer, serverTimestamp, setDoc, updateDoc, where, type Firestore, type Unsubscribe } from 'firebase/firestore'
 import { validateBuilding, validateBuildingInfo, encodeCloudBuilding, decodeCloudBuilding } from './building-data.mjs'
 import { validateCityObject, encodeCloudCityObject, decodeCloudCityObject } from './city-objects.mjs'
 import { isLanes, type Lanes } from './lanes.mjs'
@@ -191,11 +192,25 @@ export function useLiveMap(admin = false) {
     const snap = await getDocs(query(collection(db, 'placeRatings'), where('placeKey', '>=', 'town:'), where('placeKey', '<', 'town;')))
     return snap.docs.map(doc => { const data = doc.data(); return { key: String(data.placeKey), rating: Number(data.rating), at: data.updatedAt?.toMillis?.() ?? 0 } })
   }, [])
+  const rankings = useCallback(async () => {
+    const db = runtime.current?.db
+    if (!db) return []
+    const snap = await getDocs(collection(db, 'rankings'))
+    return snap.docs.map(doc => { const data = doc.data(); return { year: Number(data.year), at: data.at?.toMillis?.() ?? 0, places: (data.places ?? []) as RankedTown[] } })
+  }, [])
   const reviewCount = useCallback(async (commentsId: string) => {
     const db = runtime.current?.db
     if (!db) return 0
     return (await getCountFromServer(query(collection(db, 'reviews'), where('businessId', '==', commentsId), where('status', '==', 'approved')))).data().count
   }, [])
+  /** The administrator's panel makes the year's list once it is due; an existing one is left as it is. */
+  const publishRanking = useCallback(async () => {
+    const db = runtime.current?.db, year = dueYear()
+    if (!db || !year || !sessionRef.current?.admin) return
+    const ref = doc(db, 'rankings', String(year))
+    if ((await getDoc(ref)).exists()) return
+    await setDoc(ref, { year, at: serverTimestamp(), places: await standings({ townVotes, reviewCount }) })
+  }, [townVotes, reviewCount])
   /** Live stars and published reviews of one place, for as long as its card is open. */
   const watchPlace = useCallback((placeKey: string, commentsId: string, listener: (social: PlaceSocial) => void) => {
     const db = runtime.current?.db, auth = runtime.current?.auth
@@ -245,5 +260,5 @@ export function useLiveMap(admin = false) {
     await deleteDoc(doc(db, 'reviews', firebaseId(id)))
   }, [])
   const moderateReview = useCallback((id: string, status: Review['status']) => perform(async () => { if (!sessionRef.current?.admin) throw new Error('Войдите в панель администратора'); if (!['pending', 'approved', 'rejected'].includes(status)) throw new Error('Некорректный статус'); if (runtime.current?.db) await updateDoc(doc(runtime.current.db, 'reviews', firebaseId(id)), { status, updatedAt: Date.now() }); else await api('reviews/moderate', 'PUT', { id, status }) }), [perform])
-  return { state, ready, connected, error, session, login, logout, saveRoad, deleteRoad, saveDistrict, saveBusiness, deleteBusiness, saveBuilding, deleteBuilding, saveBuildingInfo, deleteBuildingInfo, saveCityObject, deleteCityObject, submitReview, moderateReview, townVotes, reviewCount, watchPlace, ratePlace, commentPlace, editReview, deleteReview }
+  return { state, ready, connected, error, session, login, logout, saveRoad, deleteRoad, saveDistrict, saveBusiness, deleteBusiness, saveBuilding, deleteBuilding, saveBuildingInfo, deleteBuildingInfo, saveCityObject, deleteCityObject, submitReview, moderateReview, townVotes, reviewCount, watchPlace, ratePlace, commentPlace, editReview, deleteReview, rankings, publishRanking }
 }
