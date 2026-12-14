@@ -17,7 +17,7 @@ export { buildChains } from './road-routes'
 type FrameLabel = { lon: number; lat: number; name: string; kind: string; minzoom: number; maxzoom: number | null; owner?: string; offset?: number }
 export type RoadLabelFrame = {
   ctx: CanvasRenderingContext2D
-  map: Pick<GLMap, 'project'> & Partial<Pick<GLMap, 'getBearing'>>
+  map: Pick<GLMap, 'project'> & Partial<Pick<GLMap, 'getBearing' | 'getPitch'>>
   zoom: number; width: number; height: number; floor: number
   west: number; east: number; south: number; north: number
   /** Screen boxes [x0, y0, x1, y1] already taken by labels drawn this frame. */
@@ -180,35 +180,40 @@ export function layoutAlong(points: { x: number; y: number }[], advances: number
   return result
 }
 
-type ShieldRoute = { route: RoadRoute; shield: NonNullable<ReturnType<typeof shieldOf>>; minZoom: number; bbox: RoadRoute['bbox']; anchors: Anchor[]; chains: RouteChain[]; posts?: SignPost[] }
-/** Where signs stand in the 3D view: (lon, lat) beside the carriageway, on the right of the way the
- * line runs; `road` on it, on the segment from `a` to `b`, heading `heading` degrees from north. */
-export type SignPost = { lon: number; lat: number; road: { lon: number; lat: number }; a: [number, number]; b: [number, number]; heading: number; guides?: (Guide | undefined)[] }
-export const SIGN_POST_METERS = 100
-export const SIGN_POST_OFFSET = 9
+type ShieldRoute = { route: RoadRoute; shield: NonNullable<ReturnType<typeof shieldOf>>; minZoom: number; bbox: RoadRoute['bbox']; anchors: Anchor[]; chains: RouteChain[]; sites?: SignSite[] }
+/** Where a direction board is installed in the 3D view: at `road`, on the segment from `a` to `b`,
+ * for someone driving towards `b`, which is `heading` degrees from north. It stays there. */
+export type SignSite = { road: { lon: number; lat: number }; a: [number, number]; b: [number, number]; heading: number; guide?: Guide }
+export const SIGN_SITE_METERS = 300
+/** A board is BOARD_METERS wide on the ground, far wider than a real one so it can be read; its pole
+ * holds it STEM_METERS up, and it starts EDGE_METERS left of the middle of the road. */
+const BOARD_METERS = 46, STEM_METERS = 11, EDGE_METERS = 6
 /** The 3D signs: from this tilt and zoom on. */
 export const SIGNS_MIN_PITCH = 30
 export const SIGNS_MIN_ZOOM = 14.5
-const MAX_SIGNS_PER_FRAME = 24
-const MAX_BOARDS = 3
 
-/** A post 40 m into each stretch, then every SIGN_POST_METERS. */
-export function signPosts(chains: RouteChain[]): SignPost[] {
-  const posts: SignPost[] = []
+/** A site in each direction 150 m into each stretch, then every SIGN_SITE_METERS. The two sides of
+ * a dual carriageway get one between them. */
+export function signSites(chains: RouteChain[]): SignSite[] {
+  const sites: SignSite[] = []
   for (const chain of chains) {
     const { line, cum, length } = chain
     let i = 1
-    for (let s = Math.min(40, length / 2); s < length; s += SIGN_POST_METERS) {
-      while (i < line.length - 1 && cum[i] < s) i++
+    for (let at = Math.min(150, length / 2); at < length; at += SIGN_SITE_METERS) {
+      while (i < line.length - 1 && cum[i] < at) i++
       const [lon0, lat0] = line[i - 1], [lon1, lat1] = line[i]
-      const t = cum[i] > cum[i - 1] ? Math.min(1, Math.max(0, (s - cum[i - 1]) / (cum[i] - cum[i - 1]))) : 0
+      const t = cum[i] > cum[i - 1] ? Math.min(1, Math.max(0, (at - cum[i - 1]) / (cum[i] - cum[i - 1]))) : 0
       const kx = 111320 * Math.cos(lat0 * RAD), ky = 110540
-      const dx = (lon1 - lon0) * kx, dy = (lat1 - lat0) * ky, run = Math.hypot(dx, dy) || 1
       const road = { lon: lon0 + (lon1 - lon0) * t, lat: lat0 + (lat1 - lat0) * t }
-      posts.push({ lon: road.lon + dy / run * SIGN_POST_OFFSET / kx, lat: road.lat - dx / run * SIGN_POST_OFFSET / ky, road, a: line[i - 1], b: line[i], heading: Math.atan2(dx, dy) / RAD })
+      const heading = Math.atan2((lon1 - lon0) * kx, (lat1 - lat0) * ky) / RAD
+      for (const [a, b, way] of [[line[i - 1], line[i], heading], [line[i], line[i - 1], heading + 180]] as const) {
+        const taken = sites.some(other => Math.cos((other.heading - way) * RAD) > 0.7 &&
+          Math.hypot((other.road.lon - road.lon) * kx, (other.road.lat - road.lat) * ky) < 150)
+        if (!taken) sites.push({ road, a, b, heading: way })
+      }
     }
   }
-  return posts
+  return sites
 }
 type NamePart = { chain: RouteChain; bbox: RoadRoute['bbox']; anchors: Anchor[] }
 /** The ways of one road that carry one name. Their stretches and anchors are worked out the first
@@ -568,141 +573,73 @@ export function createRoadLabels() {
     ctx.restore()
   }
 
-  function signBitmap(text: string, kind: SignKind, dpr: number) {
-    const key = `post|${text}|${kind}|${dpr}`
+  function boardBitmap(guide: Guide, own: { kind: SignKind; text: string }, turn: BoardTurn, dpr: number) {
+    const key = `board|${own.text}|${JSON.stringify(guide)}|${dpr}`
     let bitmap = bitmaps.get(key)
     if (!bitmap) {
-      // Painted once, large; drawn smaller the farther the post stands.
-      const w = 128, h = Math.ceil(w * signRatio(kind))
+      const h = boardHeight(guide, turn)
       const canvas = document.createElement('canvas')
-      canvas.width = Math.ceil(w * dpr); canvas.height = Math.ceil(h * dpr)
+      // Painted at twice the size: a near board is drawn larger than it was designed.
+      canvas.width = Math.ceil(BOARD_W * dpr * 2); canvas.height = Math.ceil(h * dpr * 2)
       const paint = canvas.getContext('2d')
-      if (paint) { paint.scale(dpr, dpr); paintSign(paint, text, kind, w, true) }
-      bitmap = { canvas, w, h }
+      if (paint) { paint.scale(dpr * 2, dpr * 2); paintBoard(paint, guide, own, turn) }
+      bitmap = { canvas, w: BOARD_W, h }
       if (bitmaps.size > 600) bitmaps.clear()
       bitmaps.set(key, bitmap)
     }
     return bitmap
   }
 
-  /** Direction boards on one pole at the left of the road, for someone driving the way the camera
-   * looks: up to MAX_BOARDS, the near one larger. Returns their screen boxes. */
-  function drawBoards(frame: RoadLabelFrame, dpr: number) {
+  /**
+   * The 3D view's direction boards. Each is installed on the ground, across the left side of its
+   * road, and turns, grows and shrinks with the map like a building: it never follows the screen.
+   * Its back is not drawn.
+   */
+  function drawSigns(frame: RoadLabelFrame) {
     const { ctx, map, width, height } = frame
-    const bearing = map.getBearing?.() ?? 0, turn = bearing * RAD
-    /** `metres` to the camera's right of a point on the ground (negative: to the left). */
-    const beside = (at: { lon: number; lat: number }, metres: number): [number, number] =>
-      [at.lon + metres * Math.cos(turn) / (111320 * Math.cos(at.lat * RAD)), at.lat - metres * Math.sin(turn) / 110540]
-    const ahead: { item: ShieldRoute; post: SignPost; forward: boolean; x: number; y: number; w: number }[] = []
+    const dpr = ctx.getTransform?.().a || 1
+    const turn = (map.getBearing?.() ?? 0) * RAD, lift = Math.sin((map.getPitch?.() ?? 60) * RAD)
+    const found: { item: ShieldRoute; site: SignSite; pole: { x: number; y: number }; edge: { x: number; y: number }; scale: number }[] = []
     for (const item of shields) {
       if (!isSignKind(item.shield.kind) || !inView(item.bbox, frame)) continue
-      for (const post of item.posts ??= signPosts(item.chains)) {
-        const { lon, lat } = post.road
+      for (const site of item.sites ??= signSites(item.chains)) {
+        const { lon, lat } = site.road
         if (lon < frame.west || lon > frame.east || lat < frame.south || lat > frame.north) continue
-        const angle = ((post.heading - bearing) % 360 + 540) % 360 - 180
-        const forward = Math.abs(angle) <= 40
-        if (!forward && Math.abs(angle) < 140) continue
-        const point = map.project([lon, lat])
-        if (point.x < 0 || point.x > width || point.y < height * 0.3 || point.y > height * 0.7) continue
-        // Screen pixels of 10 m across the view: the perspective at this post.
-        const side = map.project(beside(post.road, 10))
-        const scale = Math.hypot(side.x - point.x, side.y - point.y) / 10
-        const edge = map.project(beside(post.road, -8))
-        ahead.push({ item, post, forward, x: edge.x, y: edge.y, w: Math.max(132, Math.min(width * 0.46, 210, scale * 55)) })
+        const east = 111320 * Math.cos(lat * RAD), north = 110540, way = site.heading * RAD
+        const left = (metres: number): [number, number] => [lon - Math.cos(way) * metres / east, lat + Math.sin(way) * metres / north]
+        const pole = map.project(left(EDGE_METERS + BOARD_METERS)), edge = map.project(left(EDGE_METERS))
+        // Seen from behind or edge-on.
+        if (!(edge.x - pole.x >= 40)) continue
+        if (edge.x < 0 || pole.x > width || Math.max(pole.y, edge.y) < height * 0.25 || Math.min(pole.y, edge.y) > height + 160) continue
+        // Screen pixels of a ground metre at the sign: its height follows the perspective.
+        const point = map.project([lon, lat]), side = map.project([lon + 10 * Math.cos(turn) / east, lat - 10 * Math.sin(turn) / north])
+        found.push({ item, site, pole, edge, scale: Math.hypot(side.x - point.x, side.y - point.y) / 10 })
       }
     }
-    ahead.sort((a, b) => b.y - a.y)
-    const placed: { box: number[]; draw: () => void }[] = [], said = new Set<string>()
-    for (const { item, post, forward, x, y, w } of ahead) {
-      if (placed.length >= MAX_BOARDS) break
-      post.guides ??= []
+    // Far ones first, so the near stand in front.
+    found.sort((a, b) => a.pole.y - b.pole.y)
+    for (const { item, site, pole, edge, scale } of found) {
       guider ??= createRoadGuide(shields.map(entry => entry.route))
-      const guide = post.guides[forward ? 1 : 0] ??= guider.guide(item.route.id, post.road, forward ? post.a : post.b, forward ? post.b : post.a)
-      // The same words again a hundred metres on say nothing new: one board for each message.
-      const message = item.shield.text + guide.towns.map(town => town.name).join() + (guide.turn?.name ?? '')
-      if (!guide.towns.length || said.has(message)) continue
+      const guide = site.guide ??= guider.guide(item.route.id, site.road, site.a, site.b)
+      if (!guide.towns.length) continue
       const other = guide.turn ? shields.find(entry => entry.route.id === guide.turn!.route) : undefined
       const turnSign: BoardTurn = other && isSignKind(other.shield.kind) ? { kind: other.shield.kind, text: other.shield.text } : null
-      const own = { kind: item.shield.kind as SignKind, text: item.shield.text }
-      const tall = boardHeight(guide, turnSign), h = tall * w / BOARD_W
-      const stem = Math.max(34, h * 0.9), left = Math.max(4, Math.min(width - w - 4, x - w)), top = y - stem - h
-      const box = [left, top, left + w, y]
-      if (top < 44 || overlaps(box, placed.map(board => board.box))) continue
-      const draw = () => {
-        const key = `board|${own.text}|${JSON.stringify(guide)}|${dpr}`
-        let bitmap = bitmaps.get(key)
-        if (!bitmap) {
-          const canvas = document.createElement('canvas')
-          canvas.width = Math.ceil(BOARD_W * dpr); canvas.height = Math.ceil(tall * dpr)
-          const paint = canvas.getContext('2d')
-          if (paint) { paint.scale(dpr, dpr); paintBoard(paint, guide, own, turnSign) }
-          bitmap = { canvas, w: BOARD_W, h: tall }
-          if (bitmaps.size > 600) bitmaps.clear()
-          bitmaps.set(key, bitmap)
-        }
-        // One pole at the outer edge; the board reaches from it towards the road.
-        const thick = Math.max(4, w * 0.035), pole = left + thick
-        ctx.fillStyle = 'rgba(0,0,0,.22)'
-        ctx.beginPath(); ctx.ellipse(pole + thick / 2, y, thick * 1.6, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = '#8d97a1'; ctx.fillRect(pole, top + h / 2, thick, y - top - h / 2)
-        ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(pole, top + h / 2, thick * 0.35, y - top - h / 2)
-        ctx.drawImage(bitmap.canvas, left, top, w, h)
-        frame.boxes.push({ box, label: { lon: post.road.lon, lat: post.road.lat, name: item.shield.text, kind: 'route', owner: item.route.id, minzoom: 0, maxzoom: null } })
-      }
-      placed.push({ box, draw })
-      said.add(message)
-    }
-    ctx.save()
-    for (const board of [...placed].reverse()) board.draw()
-    ctx.restore()
-    return placed.map(board => board.box)
-  }
-
-  /** The 3D view's road signs: upright on a post, smaller the farther away, the near ones in front. */
-  function drawSigns(frame: RoadLabelFrame) {
-    const { ctx, map, width, height, floor } = frame
-    const dpr = ctx.getTransform?.().a || 1
-    const boards = drawBoards(frame, dpr)
-    const turn = (map.getBearing?.() ?? 0) * RAD
-    const found: { item: ShieldRoute; post: SignPost; x: number; y: number; w: number }[] = []
-    for (const item of shields) {
-      if (!isSignKind(item.shield.kind) || !inView(item.bbox, frame)) continue
-      for (const post of item.posts ??= signPosts(item.chains)) {
-        if (post.lon < frame.west || post.lon > frame.east || post.lat < frame.south || post.lat > frame.north) continue
-        const point = map.project([post.lon, post.lat])
-        if (!Number.isFinite(point.x) || point.x < -20 || point.x > width + 20 || point.y < floor + 40 || point.y > height + 40) continue
-        // Screen pixels of 10 m across the view at the post: its perspective.
-        const side = map.project([post.lon + 10 * Math.cos(turn) / (111320 * Math.cos(post.lat * RAD)), post.lat - 10 * Math.sin(turn) / 110540])
-        const w = Math.min(96, Math.hypot(side.x - point.x, side.y - point.y) * 1.8)
-        if (w >= 30) found.push({ item, post, x: point.x, y: point.y, w })
-      }
-    }
-    // Near posts first, so a far one never hides behind them half seen.
-    found.sort((a, b) => b.y - a.y)
-    const taken: number[][] = [...boards], kept: typeof found = []
-    for (const sign of found) {
-      const tall = sign.w * 1.75
-      const box = [sign.x - sign.w / 2 - 6, sign.y - tall - 4, sign.x + sign.w / 2 + 6, sign.y]
-      if (overlaps(box, taken)) continue
-      taken.push(box)
-      kept.push(sign)
-      if (kept.length >= MAX_SIGNS_PER_FRAME) break
-    }
-    ctx.save()
-    for (const { item, post, x, y, w } of kept.reverse()) {
-      const bitmap = signBitmap(item.shield.text, item.shield.kind as SignKind, dpr)
-      const h = bitmap.h / bitmap.w * w, stem = w * 0.7, top = y - stem - h
+      const bitmap = boardBitmap(guide, { kind: item.shield.kind as SignKind, text: item.shield.text }, turnSign, dpr)
+      const rise = scale * lift
+      const h = BOARD_METERS * bitmap.h / BOARD_W * rise, stem = STEM_METERS * rise
+      const thick = Math.max(2, scale * 1.1)
+      ctx.save()
       ctx.fillStyle = 'rgba(0,0,0,.22)'
-      ctx.beginPath(); ctx.ellipse(x, y, w * 0.3, w * 0.09, 0, 0, Math.PI * 2); ctx.fill()
-      const thick = Math.max(2, w * 0.07)
-      ctx.fillStyle = '#8d97a1'; ctx.fillRect(x - thick / 2, top + h * 0.85, thick, y - top - h * 0.85)
-      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - thick / 2, top + h * 0.85, thick * 0.35, y - top - h * 0.85)
-      ctx.drawImage(bitmap.canvas, x - w / 2, top, w, h)
-      const box = [x - w / 2, top, x + w / 2, y]
-      frame.occupied.push(box)
-      frame.boxes.push({ box, label: { lon: post.lon, lat: post.lat, name: item.shield.text, kind: 'route', owner: item.route.id, minzoom: 0, maxzoom: null } })
+      ctx.beginPath(); ctx.ellipse(pole.x, pole.y, thick * 1.6, thick * 0.6, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#8d97a1'; ctx.fillRect(pole.x - thick / 2, pole.y - stem - h / 2, thick, stem + h / 2)
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(pole.x - thick / 2, pole.y - stem - h / 2, thick * 0.35, stem + h / 2)
+      // The board stands upright across the road side: its top edge runs as the ground under it does.
+      ctx.transform((edge.x - pole.x) / BOARD_W, (edge.y - pole.y) / BOARD_W, 0, h / bitmap.h, pole.x, pole.y - stem - h)
+      ctx.drawImage(bitmap.canvas, 0, 0, BOARD_W, bitmap.h)
+      ctx.restore()
+      const box = [pole.x, Math.min(pole.y, edge.y) - stem - h, edge.x, Math.max(pole.y, edge.y)]
+      frame.boxes.push({ box, label: { lon: site.road.lon, lat: site.road.lat, name: item.shield.text, kind: 'route', owner: item.route.id, minzoom: 0, maxzoom: null } })
     }
-    ctx.restore()
   }
 
   return {
