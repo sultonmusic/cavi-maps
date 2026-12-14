@@ -209,7 +209,9 @@ export function useLiveMap(admin = false) {
     if (!db || !year || !sessionRef.current?.admin) return
     const ref = doc(db, 'rankings', String(year))
     if ((await getDoc(ref)).exists()) return
-    await setDoc(ref, { year, at: serverTimestamp(), places: await standings({ townVotes, reviewCount }) })
+    const places = await standings({ townVotes, reviewCount })
+    // An empty list would stand for the whole year, so wait until there is something to rank.
+    if (places.length) await setDoc(ref, { year, at: serverTimestamp(), places })
   }, [townVotes, reviewCount])
   /** Live stars and published reviews of one place, for as long as its card is open. */
   const watchPlace = useCallback((placeKey: string, commentsId: string, listener: (social: PlaceSocial) => void) => {
