@@ -221,7 +221,7 @@ export default function Admin() {
   /** What a shipped footprint is called in the editor: its OSM name or its Cavi Maps house number. */
   function footprintTitle(key:string) {
     if(key.startsWith('osm:'))return {title:osmBuildings.find(item=>`osm:${item.id}`===key)?.name||'Здание OpenStreetMap',source:'Контур OpenStreetMap · ODbL'};
-    const index=Number(key.slice(3)),number=buildingData?.number?.[index],slot=buildingData?.street?.[index]??-1,street=slot>=0?buildingData?.streets?.[slot]:undefined;
+    const index=Number(key.slice(3)),number=buildingData?.number?.[index]?`${buildingData.number[index]}${buildingData.letter?.[index]??''}`:'',slot=buildingData?.street?.[index]??-1,street=slot>=0?buildingData?.streets?.[slot]:undefined;
     return {title:number?(street?`${street}, дом ${number}`:`Дом ${number}`):'Здание без номера',source:'Контур Microsoft · ODbL'};
   }
   function selectFootprint(key:string,pan=true) {

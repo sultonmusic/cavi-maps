@@ -25,7 +25,7 @@ export type BuildingRecord = {
   holes?: number[][][]
   /** Metres to the top of the walls. */
   height: number
-  number?: number
+  number?: number | string
   street?: string
   label?: string
   /** Floors, when the admin or OpenStreetMap gives them. */
@@ -45,7 +45,7 @@ export type BuildingCatalogue = {
   solids: () => Iterable<BuildingSolid>
 }
 export type BuildingHit = BuildingRecord & {
-  number: number
+  number: number | string
   street: string
   label: string
   /** The closed outline and its middle, averaged over the corners exactly as page.tsx's house search does,

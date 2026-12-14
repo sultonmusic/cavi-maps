@@ -110,8 +110,16 @@ houses.number.forEach((number, index) => {
   list.push(number);
   perStreet.set(slot, list);
 });
+// The houses Cavi Maps traced count in the same mahallas as the footprints.
+for (const own of (await read('cavi-buildings.json')).buildings) {
+  if (typeof own.number !== 'number') continue;
+  const slot = houses.streets.indexOf(own.street);
+  assert(slot >= 0, `${own.id} is numbered in a mahalla that does not exist`);
+  perStreet.get(slot).push(own.number);
+}
 for (const [slot, list] of perStreet) {
-  const sorted = [...list].sort((a, b) => a - b);
+  // A later house repeats its neighbour's number with a letter.
+  const sorted = [...new Set(list)].sort((a, b) => a - b);
   assert.deepEqual(sorted, sorted.map((_, index) => index + 1),
     `houses on ${houses.streets[slot]} must be numbered 1..${list.length} without gaps`);
 }
@@ -140,5 +148,5 @@ assert.equal(onRoad, 0, `${onRoad} footprints still sit on a carriageway`);
 
 const numbered = houses.number.filter(Boolean).length;
 console.log(`Shaydon: ${ordered.length} streets numbered 1..${numbers[numbers.length - 1]} north to south, ` +
-  `4 microdistricts, ${houses.buildings.length} houses (${numbered} numbered across ${houses.streets.length} streets), ` +
+  `4 microdistricts, ${houses.buildings.length} houses (${numbered} numbered across ${houses.streets.length} mahallas), ` +
   'none on a carriageway');

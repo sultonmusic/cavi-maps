@@ -44,7 +44,7 @@ import {useBackLayer,keepUrl} from '@/lib/back';
 import Icon,{Needle} from '@/components/cv-icons';
 type Place={id:string;lat:number;lon:number;tags:Record<string,string>};
 type LabelHit={name:string;kind:string;owner?:string;lat:number;lon:number};
-type HouseHit={number:number;street:string;label:string;lat:number;lon:number;key?:string;levels?:number;height?:number;stated?:boolean};
+type HouseHit={number:number|string;street:string;label:string;lat:number;lon:number;key?:string;levels?:number;height?:number;stated?:boolean};
 /** "улица 87 дом 77", "ул 87, 77" and "87 77" all have to reach the same house. */
 const NOISE=/^(дом|д|улица|ул|кӯча|куча|k|№|no)$/;
 function terms(value:string){
@@ -305,17 +305,23 @@ const houseIndex=useMemo(()=>{
   const flat=data.buildings[i];let x=0,y=0,sumLon=0,sumLat=0,count=0;
   for(let j=0;j<flat.length;j+=2){x+=flat[j];y+=flat[j+1];sumLon+=originLon+x/scale;sumLat+=originLat+y/scale;count++}
   const lon=sumLon/count,lat=sumLat/count,slot=data.street?.[i]??-1;
-  const street=slot>=0?data.streets?.[slot]:undefined;
-  out.push({words:terms(`${street||''} ${house}`),place:housePlace({number:house,street:street||'',label:'',lat,lon})});
+  const street=slot>=0?data.streets?.[slot]:undefined,number=`${house}${data.letter?.[i]??''}`;
+  out.push({words:terms(`${street||''} ${number}`),place:housePlace({number,street:street||'',label:'',lat,lon})});
  }
+ // The houses Cavi Maps drew itself carry their own numbers.
+ for(const own of modelBuildings){if(!own.number||!own.street)continue;
+  const ring=own.geometry.coordinates[0].slice(0,-1),lon=ring.reduce((sum,p)=>sum+p[0],0)/ring.length,lat=ring.reduce((sum,p)=>sum+p[1],0)/ring.length;
+  out.push({words:terms(`${own.street} ${own.number}`),place:housePlace({number:own.number,street:own.street,label:'',lat,lon})})}
  return out;
-},[buildingData]);
+},[buildingData,modelBuildings]);
 // Houses by street and number, for the search list and for point A of a route.
 const findHouses=useCallback((text:string,limit:number)=>{
  const wanted=terms(text);
  if(!wanted.length||!houseIndex.length)return [] as Place[];
+ // «Махалля 63 дом 21» means that order, not mahalla 21: a match as written comes before the others.
+ const typed=` ${wanted.join(' ')} `,exact=(words:string[])=>` ${words.join(' ')} `.includes(typed)?0:1;
  return houseIndex.filter(entry=>wanted.every(part=>entry.words.some(word=>word.startsWith(part))))
-  .slice(0,limit).map(entry=>entry.place);
+  .sort((a,b)=>exact(a.words)-exact(b.words)).slice(0,limit).map(entry=>entry.place);
 },[houseIndex]);
 const houseMatches=useMemo(()=>findHouses(query,40),[query,findHouses]);
 // Browsing lists the town on screen nearest first; a query searches the whole country, best match first.

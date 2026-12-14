@@ -39,6 +39,8 @@ export type LiveRoad = { coordinates: number[][]; asphalt: number; oneway?: bool
 export type BuildingData = {
   origin: [number, number]; scale: number; buildings: number[][]
   streets?: string[]; street?: number[]; number?: number[]
+  /** A later house between two numbered ones: 5А. */
+  letter?: Record<string, string>
 }
 export type AtlasLabel = { lon: number; lat: number; name: string; kind: string; minzoom: number; maxzoom: number | null; owner?: string; offset?: number; priority?: number }
 export type LabelHit = { name: string; kind: string; owner?: string; lat: number; lon: number }
@@ -51,7 +53,7 @@ export type RouteLines = {
   connectors?: number[][][] | null
   accuracy?: { centre: [number, number]; radius: number } | null
 }
-export type AdminBuilding = { id: string; name?: string; height?: number; levels?: number; roof?: RoofShape; colour?: string; roofColour?: string; roofPitch?: number; base?: number; style?: string; bays?: number; doors?: number[]; doorEdge?: number; geometry: { coordinates: number[][][] } }
+export type AdminBuilding = { id: string; name?: string; height?: number; levels?: number; roof?: RoofShape; colour?: string; roofColour?: string; roofPitch?: number; base?: number; style?: string; bays?: number; doors?: number[]; doorEdge?: number; number?: number | string; street?: string; geometry: { coordinates: number[][][] } }
 /** One of Shaydon's OpenStreetMap buildings, shipped with its id so floors can attach to it. */
 export type OsmBuilding = { id: string; name?: string; levels?: number; height?: number; ring: number[][] }
 /** Landscaping to draw: paving and lawns, a fountain basin, a flagpole and park details. */
@@ -1721,7 +1723,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       const info = heightInfo[properties.key] ?? osmByKey.get(properties.key)
       return [properties.key, {
         key: properties.key, source: 'houses', ring: geometry.coordinates[0], height: properties.height,
-        number: properties.house, street: properties.street, label: properties.label,
+        number: properties.key.startsWith('ms:') ? houseName(Number(properties.key.slice(3))) : properties.house, street: properties.street, label: properties.label,
         ...(heightStated({ levels: info?.levels }) ? { levels: info?.levels } : {}), stated: heightStated(info),
       }]
     }))
@@ -1767,11 +1769,46 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     return ring
   }
 
+  /** The number on a Shaydon footprint as it is written: 5, or 5А for a house that came later. */
+  function houseName(index: number): number | string {
+    const number = houseData?.number?.[index] ?? 0, letter = houseData?.letter?.[index]
+    return number && letter ? `${number}${letter}` : number
+  }
+
+  /** Numbers of the houses Cavi Maps drew itself, and of the ones the administrator has added since:
+      such a house takes the number of its nearest neighbour with a letter. */
+  function ownNumbers() {
+    const east = Math.cos(40.66 * Math.PI / 180), taken = new Set<string>()
+    const numbered = houseShapes.flatMap(shape => {
+      const number = houseData?.number?.[shape.index], slot = houseData?.street?.[shape.index] ?? -1
+      const street = slot >= 0 ? houseData?.streets?.[slot] : undefined
+      if (!number || !street) return []
+      taken.add(`${street} ${houseName(shape.index)}`)
+      return [{ lon: shape.centre[0], lat: shape.centre[1], number, street }]
+    })
+    for (const building of adminDrawn) if (building.number && building.street) taken.add(`${building.street} ${building.number}`)
+    return [...adminDrawn].sort((a, b) => a.id.localeCompare(b.id)).flatMap(building => {
+      const ring = building.geometry.coordinates[0].slice(0, -1)
+      const lon = ring.reduce((sum, p) => sum + p[0], 0) / ring.length, lat = ring.reduce((sum, p) => sum + p[1], 0) / ring.length
+      let { number, street } = building
+      if (!number && /^house-/.test(building.id) && !building.name) {
+        let best: (typeof numbered)[number] | undefined, gap = 0.0015 // about 150 m
+        for (const house of numbered) {
+          const d = Math.hypot((house.lon - lon) * east, house.lat - lat)
+          if (d < gap) { gap = d; best = house }
+        }
+        const letter = best && [...'АБВГДЕЖИКЛМНОПРСТУФХ'].find(l => !taken.has(`${best!.street} ${best!.number}${l}`))
+        if (best && letter) { number = `${best.number}${letter}`; street = best.street; taken.add(`${street} ${number}`) }
+      }
+      return number && street ? [{ id: building.id, lon, lat, number, street }] : []
+    })
+  }
+
   /** House numbers; in the plain look only over houses that are drawn. */
   function numberHouses() {
     const drawn = plainPlots ? new Set(houseFeatures.map(feature => feature.properties.key)) : null
     houseLabels = houseShapes.flatMap(shape => {
-      const number = houseData?.number?.[shape.index]
+      const number = houseName(shape.index)
       if (!number || (drawn && !drawn.has(`ms:${shape.index}`))) return []
       const streetIndex = houseData?.street?.[shape.index] ?? -1
       const street = streetIndex >= 0 ? houseData?.streets?.[streetIndex] : undefined
@@ -1780,6 +1817,11 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
         minzoom: 17, maxzoom: null, owner: street ? `house:${street}:${number}` : undefined,
       }]
     })
+    for (const house of ownNumbers()) {
+      const record = adminByKey.get(`admin:${house.id}`)
+      if (record) { record.number = house.number; record.street = house.street }
+      houseLabels.push({ lon: house.lon, lat: house.lat, name: String(house.number), kind: 'house', minzoom: 17, maxzoom: null, owner: `house:${house.street}:${house.number}` })
+    }
   }
 
   function setBuildings(data: BuildingData | null) {
@@ -1900,6 +1942,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       ? [{ key: `admin:${building.id}`, ring: building.geometry.coordinates[0], shape: building.roof, base: wallHeight(building), colour: hexVec(building.roofColour), gable: hexVec(building.colour), pitch: roofPitch(building.roofPitch) }] : [])
     showMeshes()
     adminDrawn = drawn
+    numberHouses()
     detail.invalidate()
   }
 
