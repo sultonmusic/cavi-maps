@@ -1,10 +1,11 @@
 import {PartnerApiPanel} from '../components/partner-api-panel';
 import {siteUrl} from '@/lib/site-url';
 import {useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent} from 'react';
-import {Armchair, ArrowLeft, Building2, Check, ChevronLeft, Download, Droplets, Eye, Flag, Footprints, Lamp, Landmark, Layers, LocateFixed, LogOut, MapPin, MessageSquare, Minus, MousePointer2, Pencil, Plus, Search, ShieldCheck, Sprout, Square, Store, Trash2, TreeDeciduous, Trees, Undo2, X} from 'lucide-react';
+import {Armchair, Image as ImageIcon, ArrowLeft, Building2, Check, ChevronLeft, Download, Droplets, Eye, Flag, Footprints, Lamp, Landmark, Layers, LocateFixed, LogOut, MapPin, MessageSquare, Minus, MousePointer2, Pencil, Plus, Search, ShieldCheck, Sprout, Square, Store, Trash2, TreeDeciduous, Trees, Undo2, X} from 'lucide-react';
 import {useLiveMap, type Business, type Building, type CityKind, type CityObject} from '../lib/live-store';
 import {useChats} from '@/lib/support-chat';
 import AdminChat from '@/components/admin-chat';
+import AdminPhotos from '@/components/admin-photos';
 import {createAtlasGL, composeLabels, baseLabels, wallHeight, roofFits, type AtlasGL, type AtlasLabel, type BuildingData,
   type EditorShape, type OsmBuilding, type RoofShape, type SelectionGeometry} from '../lib/atlas-gl';
 import type {Marker} from 'maplibre-gl';
@@ -18,7 +19,7 @@ import {APP_ADMIN_TITLE} from '../lib/brand.mjs';
 import {SIDE, square} from '../lib/plots.mjs';
 import './admin.css';
 
-type Tab = 'roads' | 'districts' | 'businesses' | 'buildings' | 'city' | 'reviews' | 'chat' | 'api';
+type Tab = 'roads' | 'districts' | 'businesses' | 'buildings' | 'city' | 'reviews' | 'chat' | 'photos' | 'api';
 type Selection = {kind: 'road' | 'district' | 'business' | 'building' | 'footprint' | 'city'; id: string} | null;
 /** A shipped footprint being given floors and a roof; the inputs stay text until they are saved. */
 type Footprint = {key: string; levels: string; height: string; roof: RoofShape | ''};
@@ -45,6 +46,7 @@ function shapeAround([lon, lat]: [number, number], shape: 'rectangle' | 'circle'
 }
 const TABS = [
   {id: 'chat', title: 'Чат', icon: MessageSquare},
+  {id: 'photos', title: 'Фото', icon: ImageIcon},
   {id: 'roads', title: 'Улицы', icon: MousePointer2},
   {id: 'districts', title: 'Районы', icon: Layers},
   {id: 'businesses', title: 'Организации', icon: Store},
@@ -521,7 +523,8 @@ export default function Admin() {
           <p className="admin-help">Ручной контур Cavi Maps. Указывайте фактическое положение здания по собственным данным.</p><button className="admin-button primary" disabled={busy||pickMode==='building'||!building.geometry.coordinates.length}><Check size={18}/>{busy?'Сохранение…':'Сохранить здание'}</button>{live.state.buildings.some(value=>value.id===building.id)&&deleteButtons(()=>live.deleteBuilding(building.id),'здание')}
         </form>:<>
           {tab==='chat'&&<AdminChat chats={chats}/>}
-          {tab!=='reviews'&&tab!=='chat'&&<div className="admin-search"><Search size={18}/><input aria-label="Поиск объектов" placeholder={tab==='roads'?'Название улицы или номер дороги':'Найти по названию'} value={query} onChange={event=>setQuery(event.target.value)}/>{query&&<button aria-label="Очистить поиск" onClick={()=>setQuery('')}><X size={16}/></button>}</div>}
+          {tab==='photos'&&<AdminPhotos businesses={live.state.businesses} districts={districts} labels={shippedLabels} onShow={(lat,lon)=>panTo(lat,lon,16)}/>}
+          {tab!=='reviews'&&tab!=='chat'&&tab!=='photos'&&<div className="admin-search"><Search size={18}/><input aria-label="Поиск объектов" placeholder={tab==='roads'?'Название улицы или номер дороги':'Найти по названию'} value={query} onChange={event=>setQuery(event.target.value)}/>{query&&<button aria-label="Очистить поиск" onClick={()=>setQuery('')}><X size={16}/></button>}</div>}
           {tab==='roads'&&<><label className="admin-scope"><input type="checkbox" checked={allCountry} onChange={event=>setAllCountry(event.target.checked)}/>Весь Таджикистан<span>{filteredRoads.length.toLocaleString('ru-RU')}</span></label><div className="admin-list">{filteredRoads.slice(0,150).map(road=><button key={road.id} className="admin-list-item" onClick={()=>selectRoad(road)}><MousePointer2 size={18}/><span><strong>{roadTitle(road)}</strong><small>{road.ref?`${road.ref} · `:''}{road.namingStatus==='proposed'?'Название Cavi Maps':road.tags.highway==='service'?'Проезд':'Улица'}{live.state.roads[road.id]?' · изменено':''}</small></span><Pencil size={15}/></button>)}{filteredRoads.length>150&&<p className="admin-help">Первые 150 участков. Уточните название или выберите улицу на карте.</p>}{!filteredRoads.length&&<p className="admin-empty">{baseRoads.length?'Ничего не найдено':'Загружаем улицы…'}</p>}</div></>}
           {tab==='districts'&&<div className="admin-list">{districts.filter(area=>area.name.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru'))).map(area=><button key={area.id} className="admin-list-item" onClick={()=>selectDistrict(area)}><Layers size={19}/><span><strong>{area.name}</strong><small>Шайдон · проектная зона</small></span><Pencil size={15}/></button>)}<p className="admin-help">Районы пронумерованы с севера на юг. Границы приблизительные.</p></div>}
           {tab==='businesses'&&<div className="admin-list">{live.state.businesses.filter(value=>`${value.name} ${value.address}`.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru'))).map(value=><button key={value.id} className="admin-list-item" onClick={()=>selectBusiness(value)}><Store size={19}/><span><strong>{value.name}</strong><small>{value.published?'На карте':'Черновик'} · {categories.find(([key])=>key===value.category)?.[1]||value.category}</small></span><i className={`admin-status-dot ${value.published?'published':''}`}/></button>)}{!live.state.businesses.length&&<div className="admin-empty"><Store size={34}/><h2>Добавьте первую организацию</h2><p>Выберите место, заполните контакты, услуги и меню.</p><button className="admin-button primary" onClick={()=>{selectBusiness(newBusiness(),false);setPickMode('business')}}><Plus size={17}/>Добавить организацию</button></div>}</div>}

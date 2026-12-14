@@ -28,6 +28,7 @@ import {isShaydonKey} from '@/lib/building-pick';
 import {onProfileChange,readBuildingDetail} from '@/lib/profile-store';
 import {cityAt,inCity} from '@/lib/cities.mjs';
 import {CITY_PHOTOS} from '@/lib/city-photos';
+import {photoKey,usePlacePhotos} from '@/lib/place-photos';
 import type {Marker} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import BusinessDetails,{businessPlace} from '@/components/business-details';
@@ -214,16 +215,17 @@ function cityHere(lat:number,lon:number):string|null{for(const name of Object.ke
 // The zoom at which the town's whole outline fills the screen. A tap inside it opens the town only up to
 // about that zoom; closer in, where its streets and quarters read, the tap is about the place itself.
 function townZoom(name:string){const map=atlas.current?.map;if(!map)return 0;return map.cameraForBounds(areaBox(cityAreas.current[name] as SelectionGeometry),{padding:{top:90,left:24,right:24,bottom:Math.min(300,(map.getCanvas().clientHeight||700)*.42)}})?.zoom??0}
+// The town stays above its card, which is taller with a photograph.
+function fitTown(town:string,pictured:boolean){const map=atlas.current?.map,area=cityAreas.current[town] as SelectionGeometry|undefined;if(!map||!area)return;
+ const h=map.getCanvas().clientHeight||700,room=window.innerWidth>700?Math.min(300,h*.42):Math.min(pictured?390:260,h*.48);
+ map.fitBounds(areaBox(area),{padding:{top:90,left:24,right:24,bottom:room},maxZoom:16,duration:600})}
 function choosePoint(p:Place,label?:LabelHit):boolean|void{
  // The name of a town with an outline, or a tap inside the outline from town-wide zoom: the town fits the screen with its border.
  const zoomNow=atlas.current?.map.getZoom()||16;
  const town=!label&&isSettlement(p)&&cityAreas.current[p.tags.name]?p.tags.name:null;
  if(p.id.startsWith('point:')||label||town){const named=town??(label&&label.kind!=='road'&&label.kind!=='house'&&cityAreas.current[label.name]?label.name:null),here=!named&&p.id.startsWith('point:')&&!label?cityHere(p.lat,p.lon):null,inside=here&&zoomNow<=townZoom(here)+.35?here:null,city=cityPlace(named||inside||'');
   if(city&&!pickedHome(city)&&!routePick.current?.(city)){setSheet('peek');setDestination(city);if(tab==='route'||plannerOpen||wantRoute.current){wantRoute.current=false;setTab('route');setSelected(null);setPlannerOpen(true)}else{setPlannerOpen(false);setSelected(city)}
-   const box=areaBox(cityAreas.current[city.tags.name] as SelectionGeometry),h=atlas.current?.map.getCanvas().clientHeight||700;
-   // The town stays above its card, which is taller with a photograph.
-   const room=window.innerWidth>700?Math.min(300,h*.42):Math.min(CITY_PHOTOS[city.tags.name]?390:260,h*.48);
-   atlas.current?.map.fitBounds(box,{padding:{top:90,left:24,right:24,bottom:room},maxZoom:16,duration:600});return true}}
+   fitTown(city.tags.name,!!CITY_PHOTOS[city.tags.name]);return true}}
  if(label?.kind==='route'&&label.owner){const route=roadRoutes.place(label.owner,undefined,{lat:p.lat,lon:p.lon});if(route)p=route}
  else if(label&&p.id.startsWith('point:')){
   const road=label.owner?streetIndex.byId.get(label.owner):undefined,area=label.owner?districts.find(d=>d.id===label.owner):undefined,tapped={lat:p.lat,lon:p.lon},named=road?roadPlace(road,tapped):null;
@@ -458,6 +460,9 @@ const searchTab=tab==='search'&&!plannerOpen&&!navigating;
 const placeOpen=!!selected&&searchTab;
 const immersive=placeOpen&&immersiveId===selected!.id;
 const settlement=placeOpen&&isSettlement(selected!),mini=settlement&&fullId!==selected!.id;
+// Photographs the administrator added. One that arrives for a town without its own picture makes the small card taller.
+const uploaded=usePlacePhotos(placeOpen?photoKey(selected!):'');
+useEffect(()=>{if(mini&&uploaded.length&&selected&&!CITY_PHOTOS[selected.tags.name])fitTown(selected.tags.name,true)},[uploaded.length]);
 // On a phone the top of the card is the map itself: the chosen point is kept in that window, above the card.
 function framePlace(p:Place){const map=atlas.current?.map;if(!map||window.innerWidth>700||isSettlement(p))return;const zoom=focusZoom(p.tags);if(zoom<15)return;
  map.easeTo({center:[p.lon,p.lat],zoom:Math.max(zoom,map.getZoom()),pitch:0,offset:[0,130-map.getCanvas().clientHeight/2],duration:400})}
@@ -574,7 +579,10 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const copyCoords=async()=>{try{await navigator.clipboard.writeText(coords);setNotice('Координаты скопированы')}catch{setNotice(coords)}};
  const tabs=[['info','Обзор'],['near','Рядом'],...(rateKey?[['reviews','Отзывы']]:[]),...(selectedBusiness?[['about','Меню']]:[])] as ['info'|'near'|'reviews'|'about',string][];
  const photo=settlement?CITY_PHOTOS[selected.tags.name]:undefined;
- const picture=photo&&<figure className="cv-city-photo" key={photo.file}><img src={siteUrl('/city-photos/'+photo.file)} alt={name(selected)} onError={e=>{(e.currentTarget.parentElement as HTMLElement).hidden=true}}/><figcaption><a href={photo.page} target="_blank" rel="noreferrer">Фото: {photo.author} · {photo.license}</a></figcaption></figure>;
+ const commons=photo&&<figure className="cv-city-photo" key={photo.file}><img src={siteUrl('/city-photos/'+photo.file)} alt={name(selected)} onError={e=>{(e.currentTarget.parentElement as HTMLElement).hidden=true}}/><figcaption><a href={photo.page} target="_blank" rel="noreferrer">Фото: {photo.author} · {photo.license}</a></figcaption></figure>;
+ // Added photographs stand before the one from Wikipedia: the newest on the small card, all of them on the full one.
+ const own=[...uploaded].reverse().map(p=><figure className="cv-city-photo" key={p.id}><img src={p.data} alt={name(selected)}/></figure>);
+ const picture=own.length?(mini?own[0]:<div className={'cv-photos'+(own.length>1?' many':'')}>{own}</div>):commons;
  const row=(icon:React.ReactNode,title:string,sub:string,href?:string)=>{const inner=<><span className="ci">{icon}</span><span className="tx">{title}<small>{sub}</small></span></>;return href?<a className="cv-line-item" href={href}>{inner}</a>:<div className="cv-line-item">{inner}</div>};
  return <>
  <div className="cv-hero" style={{['--hero' as string]:hue}}>

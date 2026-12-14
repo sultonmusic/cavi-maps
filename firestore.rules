@@ -64,6 +64,12 @@ service cloud.firestore {
         allow delete: if admin();
       }
     }
+    // Photographs on place cards: small JPEGs kept in the database, added by the administrator, seen by all.
+    match /placePhotos/{id} {
+      allow read: if true;
+      allow create: if admin() && request.resource.data.keys().hasOnly(['place','title','data','at']) && nonempty(request.resource.data.place,150) && request.resource.data.title is string && request.resource.data.title.size() <= 200 && request.resource.data.data is string && request.resource.data.data.size() <= 140000 && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+') && request.resource.data.at == request.time;
+      allow delete: if admin();
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

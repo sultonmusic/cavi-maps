@@ -500,6 +500,9 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-city-photo img{display:block;width:100%;height:170px;object-fit:cover}
 .cv-city-photo figcaption{position:absolute;right:8px;bottom:6px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.55);font-size:10.5px;line-height:1.5}
 .cv-city-photo figcaption a{color:#fff!important;text-decoration:none}
+.cv-photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px 0 9px;touch-action:pan-x pan-y;scrollbar-width:none}
+.cv-photos .cv-city-photo{flex:0 0 100%;margin:0;scroll-snap-align:start}
+.cv-photos.many .cv-city-photo{flex-basis:86%}
 .cv-place button.cv-stat{display:block;width:100%;text-align:left;color:#fff;border-radius:22px}
 .cv-stat b .cv-stars.none{color:#6b6e72;font-size:22px;vertical-align:baseline}
 .cv-place .cv-rv-stars{display:flex;gap:6px;margin-top:12px}
