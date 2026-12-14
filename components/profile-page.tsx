@@ -382,7 +382,6 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
    {me&&!me.displayName?<NameStep onDone={refresh}/>:<>
    <div className={'cv-pf-head'+(scrolled?' sh':'')}><h1>Профиль</h1></div>
    <div className="cv-page-in">
-    {update.available&&<div className="cv-update" role="status"><b>Доступна новая версия</b><span>Скачайте обновление: карта сразу перезапустится в новой версии.</span><button type="button" className="cv-btn primary" disabled={update.installing} onClick={()=>void update.install()}><Icon name="download" size={18}/>{update.installing?'Скачиваем…':'Скачать обновление'}</button></div>}
     {update.failed&&<p className="cv-hint" role="alert">{update.failed}</p>}
     {me?<button type="button" className="cv-me cv-me-btn" onClick={()=>openSub('account')}>
      {me.photoURL?<img className="cv-me-ava" src={me.photoURL} alt="" referrerPolicy="no-referrer"/>:<span className="cv-me-ava">{(me.displayName||'?').trim()[0].toUpperCase()}</span>}
@@ -488,7 +487,7 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
   {sub('about','О приложении',<>
    <div className="cv-about-logo"><b>CAVI MAPS</b><small>{APP_BYLINE} · версия {APP_VERSION}</small></div>
    <div className="cv-group">
-    {!update.available&&<button type="button" className="cv-row" disabled={update.checking} onClick={()=>void update.check()}><span className="ic"><Icon name="refresh" size={18}/></span><span className="tx"><b>Проверить обновление</b><small>{update.checking?'Проверяем…':'Установлена последняя версия'}</small></span></button>}
+    <button type="button" className="cv-row" disabled={update.checking||update.installing} onClick={()=>void(update.available?update.install():update.check())}><span className="ic"><Icon name="refresh" size={18}/></span><span className="tx"><b>{update.available?'Обновить сейчас':'Проверить обновление'}</b><small>{update.installing?'Скачиваем…':update.checking?'Проверяем…':update.available?'Новая версия установится сама':'Установлена последняя версия'}</small></span></button>
     {!standalone&&!embedded&&!('CaviNative' in window)&&<button type="button" className="cv-row" onClick={()=>void install()}><span className="ic"><Icon name="phoneApp" size={18}/></span><span className="tx"><b>Установить на телефон</b><small>{APP_NAME} на главном экране, как обычное приложение</small></span></button>}
     <button type="button" className="cv-row" onClick={()=>void share()}><span className="ic"><Icon name="share" size={18}/></span><span className="tx"><b>Поделиться картой</b><small>Отправить ссылку на {APP_NAME}</small></span></button>
     <a className="cv-row" href={siteUrl('/gps-help.html')} target="_blank" rel="noreferrer"><span className="ic"><Icon name="gps" size={18}/></span><span className="tx"><b>Как включить GPS</b><small>Если навигатор не видит местоположение</small></span><Icon name="chev" size={16} className="chev"/></a>

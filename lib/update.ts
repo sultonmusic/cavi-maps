@@ -63,17 +63,21 @@ export async function applyUpdate():Promise<void>{
 // The same build is not tried twice within ten minutes, so a stale copy on the way cannot make the page reload in a circle.
 const TRIED='cavi:update-tried';
 function triedLately(build:string){try{const last=JSON.parse(localStorage.getItem(TRIED)||'null');return last?.build===build&&Date.now()-last.at<10*60_000}catch{return false}}
-/** Something a reload would lose: text being typed, a sign-in code awaited, offline maps downloading. */
+/** Something a reload would lose: a text half written, a sign-in code awaited, offline maps downloading.
+ *  Words left in the search field do not count, or the update would wait for ever. */
 function typing(){
- const fields=document.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])');
- return savingMaps()||!!document.querySelector('.cv-resend')||[...fields].some(field=>field===document.activeElement||!!field.value);
+ const active=document.activeElement;
+ const writing=(active instanceof HTMLInputElement||active instanceof HTMLTextAreaElement)&&!!active.value;
+ return writing||savingMaps()||!!document.querySelector('.cv-resend')||[...document.querySelectorAll('textarea')].some(field=>!!field.value);
 }
+// A map nobody has touched for this long counts as out of sight: not every app shell says when it is hidden.
+const IDLE=3*60_000;
 
 export type Update={available:boolean;checking:boolean;installing:boolean;failed:string;check():Promise<void>;install():Promise<void>};
 
 /** Asks for a newer build at start, on coming back to the app and every five minutes. It is downloaded
- *  without a word; the page reloads into it only while hidden, and not when the caller (`busy`: a route
- *  or a card on screen) or an open field has something a reload would lose. */
+ *  without a word; the page reloads into it while hidden or left alone, and not when the caller (`busy`:
+ *  a route on screen) or an open field has something a reload would lose. */
 export function useUpdate(busy=false):Update{
  const [newer,setNewer]=useState(''),busyNow=useRef(busy);busyNow.current=busy;
  const [available,setAvailable]=useState(false),[checking,setChecking]=useState(false),[installing,setInstalling]=useState(false),[failed,setFailed]=useState('');
@@ -90,9 +94,10 @@ export function useUpdate(busy=false):Update{
   try{await applyUpdate()}catch{setInstalling(false);setFailed('Не удалось скачать обновление. Проверьте интернет и попробуйте ещё раз.')}},[]);
  useEffect(()=>{
   if(!newer)return;
-  let fetching=false,ready=false;
+  let fetching=false,ready=false,touched=Date.now();
+  const touch=()=>{touched=Date.now()};
   const move=()=>{
-   if(!ready||document.visibilityState!=='hidden'||busyNow.current||typing()||triedLately(newer))return;
+   if(!ready||(document.visibilityState!=='hidden'&&Date.now()-touched<IDLE)||busyNow.current||typing()||triedLately(newer))return;
    try{localStorage.setItem(TRIED,JSON.stringify({build:newer,at:Date.now()}))}catch{/* private mode: the page still updates */}
    location.reload();
   };
@@ -102,9 +107,11 @@ export function useUpdate(busy=false):Update{
    fetching=false;
   };
   void fetchIt();
-  const timer=setInterval(()=>void fetchIt(),60_000);
-  document.addEventListener('visibilitychange',move);
-  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',move)};
+  const timer=setInterval(()=>{if(ready)move();else void fetchIt()},20_000);
+  document.addEventListener('visibilitychange',move);window.addEventListener('pagehide',move);
+  window.addEventListener('pointerdown',touch,true);window.addEventListener('keydown',touch,true);
+  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',move);window.removeEventListener('pagehide',move);
+   window.removeEventListener('pointerdown',touch,true);window.removeEventListener('keydown',touch,true)};
  },[newer]);
  return {available,checking,installing,failed,check,install};
 }

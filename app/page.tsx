@@ -431,7 +431,7 @@ useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),6000);retu
 const hadSelected=useRef(false);
 // Leaving the search tab (the bottom menu on a wide screen) puts the card away.
 useEffect(()=>{if(tab!=='search')setSelected(null)},[tab]);
-const update=useUpdate(navigating||plannerOpen||!!selected);
+const update=useUpdate(navigating||plannerOpen);
 // Inside the Android app: its opening screen stays up until the map is drawn here.
 useEffect(()=>{if(!EMBED||!ready||window.parent===window)return;
  let told=false;const tell=()=>{if(!told){told=true;window.parent.postMessage({type:'cavi-maps-ready'},'*')}};
@@ -678,7 +678,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  setTab('search');setPlannerOpen(false);setSelected(null);if(EMBED){searchRef.current?.blur();setSheet('peek')}else setSheet(tab==='search'&&!selected&&!plannerOpen?(sheet==='peek'?'half':'peek'):'peek')}}><span className="tic"><Icon name="search" size={21}/></span>Поиск</button>
 <button className={'cv-tab'+(navTab==='route'?' on':'')} aria-current={navTab==='route'?'page':undefined} onClick={()=>{setTab('route');setSheet('peek');if(destination)setPlannerOpen(true)}}><span className="tic"><Icon name="route" size={21}/></span>Маршрут</button>
 <button className={'cv-tab'+(navTab==='places'?' on':'')} aria-current={navTab==='places'?'page':undefined} onClick={()=>{wantRoute.current=false;setPlannerOpen(false);setSelected(null);setTab('places');setSheet('peek')}}><span className="tic"><Icon name="bookmark" size={21}/></span>Мои места</button>
-<button className={'cv-tab'+(navTab==='profile'?' on':'')} aria-current={navTab==='profile'?'page':undefined} onClick={()=>{if(tab==='profile')setProfileReset(n=>n+1);wantRoute.current=false;setTab('profile');setSheet('peek')}}><span className="tic"><Icon name="user" size={21}/>{update.available&&<i className="cv-dot" aria-label="Есть обновление"/>}</span>Профиль</button>
+<button className={'cv-tab'+(navTab==='profile'?' on':'')} aria-current={navTab==='profile'?'page':undefined} onClick={()=>{if(tab==='profile')setProfileReset(n=>n+1);wantRoute.current=false;setTab('profile');setSheet('peek')}}><span className="tic"><Icon name="user" size={21}/></span>Профиль</button>
 </nav>
 <MyPlaces open={tab==='places'} saved={saved} placeById={id=>placeById.get(id)}
  onOpenPlace={p=>{setTab('search');setPlannerOpen(false);open(p)}} onRoute={p=>{setTab('route');beginRoute(p)}} onToggleSaved={save}
