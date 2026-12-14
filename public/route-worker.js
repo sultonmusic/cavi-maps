@@ -409,7 +409,29 @@ function classMetres(g, route, S, T) {
   return metres.map(Math.round);
 }
 
+/* Direction signs ask which way the road to a town goes. They are answered one at a time, with their
+   own search arrays, so they neither cancel nor disturb a route being built for the driver. */
+let signGraph = null, signQueue = Promise.resolve();
+async function signPath(data) {
+  const g = await load(), net = network(g, 'car');
+  if (!signGraph || Object.getPrototypeOf(signGraph) !== g) { signGraph = Object.create(g); signGraph.scratch = null; }
+  const S = snapEdge(g, net, data.start, data.heading), T = snapEdge(g, net, data.end);
+  if (!S || !T || pieceOf(net, S.u) !== pieceOf(net, T.u)) return null;
+  const found = await search(signGraph, net, S, T, () => {});
+  if (!found) return null;
+  const route = finish(signGraph, net, S, T, found);
+  // Only the first turns matter: the first few kilometres of the way are enough.
+  const path = [route.path[0]];
+  for (let i = 1, gone = 0; i < route.path.length && gone < 3000; i++) { gone += R.distance(route.path[i - 1], route.path[i]); path.push(route.path[i]); }
+  return { path, meters: route.meters };
+}
+
 self.onmessage = async ({ data }) => {
+  if (data?.sign) {
+    signQueue = signQueue.then(() => signPath(data)).catch(() => null)
+      .then(found => self.postMessage({ sign: data.sign, ...(found ?? {}) }));
+    return;
+  }
   // Warming only starts the download: it must not cancel a route already being built.
   if (data?.warm) { load().then(() => self.postMessage({ progress: 1 }), () => {}); return; }
   const request = ++generation;

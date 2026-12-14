@@ -34,6 +34,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  const [mode,setMode]=useState<Mode>(()=>{try{const last=localStorage.getItem('atlas-mode');return isMode(last)?last:'car'}catch{return 'car'}}),[modeAsked,setModeAsked]=useState(false);
  const [voiceOn,setVoiceOn]=useState(()=>{try{return localStorage.getItem('atlas-voice')!=='off'}catch{return true}});
  const spoken=useRef<{index:number;stage:number}|null>(null);
+ const signAsks=useRef(new Map<number,(found:{path:LatLng[];meters:number}|null)=>void>()),signId=useRef(0);
  const gpsEpoch=useRef(0),cacheEpoch=useRef(0);
  const worker=useRef<Worker|null>(null),request=useRef(0),watch=useRef<number|null>(null),lines=useRef<RouteLines|null>(null),originMarker=useRef<Marker|null>(null),offRouteCount=useRef(0),lastReroute=useRef(0),progress=useRef<number|undefined>(undefined),alive=useRef(true);
  const route=routes[active];const maneuvers=useMemo(()=>route?buildManeuvers(route.path):[],[route]);
@@ -124,6 +125,8 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   if(worker.current)return worker.current;
   const created=new Worker(siteUrl('/route-worker.js'));
   created.onmessage=({data})=>{if(alive.current&&typeof data?.progress==='number')setGraphProgress(data.progress)};
+  // Direction boards' questions are answered on the side, whatever else listens to the worker.
+  created.addEventListener('message',({data})=>{if(!data?.sign)return;const done=signAsks.current.get(data.sign);signAsks.current.delete(data.sign);done?.(data.path?{path:data.path,meters:data.meters}:null)});
   worker.current=created;return created;
  }
  function calculate(start:RoutePoint,end:RoutePoint,recalculating=false,heading:number|null=null){
@@ -303,7 +306,8 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  function close(){request.current++;stopNavigation();setRoutes([]);setOrigin(null);setOriginText('');setPicking(false);setEditing(false);onClose()}
  // «Назад»: first the guidance stops, then the list of steps or the point A search closes; the planner itself is closed by the page.
  useBackLayer(open&&nav!=='idle',stopNavigation);
- useEffect(()=>{atlasRef.current?.setRouteTurns(started&&route?maneuvers.filter(m=>m.kind==='left'||m.kind==='right'||m.kind==='uturn').map(m=>({lat:route.path[m.index][0],lon:route.path[m.index][1]})):[])},[started,route,maneuvers,atlasRef]);
+ useEffect(()=>{if(!started||!ready)return;
+  atlasRef.current?.setSignRouter((from,heading,to)=>new Promise(resolve=>{const id=++signId.current;signAsks.current.set(id,resolve);routeWorker().postMessage({sign:id,start:from,heading,end:to})}))},[started,ready,atlasRef]);
  useBackLayer(open&&stepsOpen,()=>setStepsOpen(false));
  useBackLayer(open&&(editing&&!!origin||picking),()=>{setEditing(false);setPicking(false)});
  // Named places first, then houses by street and number.

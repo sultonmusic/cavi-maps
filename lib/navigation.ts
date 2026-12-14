@@ -91,6 +91,27 @@ export function routeAhead(path: LatLng[], metres: number): LatLng[] {
   return [atDistance(path, data.cumulative, target), ...path.slice(next)];
 }
 
+/** Which way a direction sign should point for a place whose route starts with `path`, read by someone
+    heading `heading`: the first real change of direction within 2 km, judged across the whole junction
+    so a roundabout counts as the way it lets you out. Null when the route turns back. */
+export function signWay(path: LatLng[], heading: number): 'ahead' | 'left' | 'right' | null {
+  const data = pathData(path);
+  if (!data || data.total < 30) return null;
+  const at = (metres: number) => atDistance(path, data.cumulative, metres);
+  const turned = (from: number, to: number) => ((to - from + 540) % 360) - 180;
+  if (Math.abs(turned(heading, bearing(at(0), at(Math.min(60, data.total))))) > 120) return null;
+  for (const step of buildManeuvers(path)) {
+    const m = step.metersFromStart;
+    if (step.kind === 'straight' || step.kind === 'arrive' || m > 2000) continue;
+    const before = m > 40 ? bearing(at(Math.max(0, m - 90)), at(m - 30)) : heading;
+    const after = bearing(at(Math.min(data.total, m + 120)), at(Math.min(data.total, m + 200)));
+    const change = turned(before, after);
+    if (Math.abs(change) > 150) return null;
+    if (Math.abs(change) > 40) return change > 0 ? 'right' : 'left';
+  }
+  return 'ahead';
+}
+
 /** Move a point a number of metres towards a compass heading. */
 export function moveTowards(point: LatLng, headingDegrees: number, metres: number): LatLng {
   if (!validPoint(point)) throw new RangeError('Некорректные координаты');

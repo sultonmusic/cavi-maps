@@ -8,6 +8,7 @@
  * other labels. Per-frame budgets keep the canvas cheap.
  */
 import type { Map as GLMap } from 'maplibre-gl'
+import { signWay, type LatLng } from './navigation'
 import { createRoadGuide, type Guide } from './road-guide'
 import { isSignKind, roadSign, SIGN_PATH, SIGN_RED, type SignKind } from './road-sign'
 import { buildChains, isLabelled, shieldOf, type RoadRoute, type RouteChain, type RouteHw, type ShieldKind } from './road-routes'
@@ -24,8 +25,9 @@ export type RoadLabelFrame = {
   occupied: number[][]
   /** The 3D view: official numbers stand as signs by the road instead of lying flat on it. */
   banners?: boolean
-  /** Turns of the route being driven; no board stands within SIGN_TURN_METERS of one. */
-  turns?: { lat: number; lon: number }[]
+  /** Finds the road from a board to a town; boards are only shown once their arrows are known from it. */
+  router?: SignRouter
+  redraw?: () => void
   /** Tap targets: a road label comes back from labelAt/pick as kind 'route' with the route id as owner. */
   boxes: { box: number[]; label: FrameLabel }[]
 }
@@ -185,14 +187,14 @@ export function layoutAlong(points: { x: number; y: number }[], advances: number
 type ShieldRoute = { route: RoadRoute; shield: NonNullable<ReturnType<typeof shieldOf>>; minZoom: number; bbox: RoadRoute['bbox']; anchors: Anchor[]; chains: RouteChain[]; sites?: SignSite[] }
 /** Where a direction board is installed in the 3D view: at `road`, on the segment from `a` to `b`,
  * for someone driving towards `b`, which is `heading` degrees from north. It stays there. */
-export type SignSite = { road: { lon: number; lat: number }; a: [number, number]; b: [number, number]; heading: number; guide?: Guide }
+export type SignSite = { road: { lon: number; lat: number }; a: [number, number]; b: [number, number]; heading: number; guide?: Guide | null }
 export const SIGN_SITE_METERS = 800
-const SIGN_TURN_METERS = 500
+export type SignRouter = (from: LatLng, heading: number, to: LatLng) => Promise<{ path: LatLng[]; meters: number } | null>
 /** Half the width of the carriageway, in metres, by kind of road: the pole stands just past it. */
 const HALF_ROAD: Record<RouteHw, number> = { motorway: 11, trunk: 9, primary: 7, secondary: 6, tertiary: 5, other: 4.5 }
 /** The board spans the lanes of its direction from the pole on the right shoulder, as a real one does. */
 /** A board is BOARD_METERS wide and stands STEM_METERS up: bigger than a real one, so it can be read. */
-const POLE_GAP = 2, BOARD_METERS = 56, STEM_METERS = 11
+const POLE_GAP = 2, BOARD_METERS = 28, STEM_METERS = 8
 /** The 3D signs: from this tilt and zoom on. */
 export const SIGNS_MIN_PITCH = 30
 export const SIGNS_MIN_ZOOM = 14.5
@@ -320,7 +322,7 @@ function paintBoard(ctx: CanvasRenderingContext2D, guide: Guide, own: { kind: Si
     arrow(ctx, BOARD_W - 20, top + 22, 20, way)
   }
   sign(own.kind, own.text, BOARD_PAD + Math.max(main, ROW_H) / 2, own.kind === 'rb' ? 44 : 48)
-  guide.towns.forEach((row, i) => town(row, BOARD_PAD + i * ROW_H, 0))
+  guide.towns.forEach((row, i) => town(row, BOARD_PAD + i * ROW_H, row.way === 'left' ? -90 : row.way === 'right' ? 90 : 0))
   if (turn && guide.turn) {
     const top = BOARD_PAD + main + 9
     ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(12, top - 5, BOARD_W - 24, 2)
@@ -615,7 +617,6 @@ export function createRoadLabels() {
         const { lon, lat } = site.road
         if (lon < frame.west || lon > frame.east || lat < frame.south || lat > frame.north) continue
         const east = 111320 * Math.cos(lat * RAD), north = 110540, way = site.heading * RAD, out = half + POLE_GAP
-        if (frame.turns?.some(turn => Math.hypot((turn.lon - lon) * east, (turn.lat - lat) * north) < SIGN_TURN_METERS)) continue
         const foot = map.project([lon + Math.cos(way) * out / east, lat - Math.sin(way) * out / north])
         if (!Number.isFinite(foot.x) || foot.y < floor || foot.y > height * 1.6) continue
         const side = map.project([lon + 10 * Math.cos(turn) / east, lat - 10 * Math.sin(turn) / north]), point = map.project([lon, lat])
@@ -632,7 +633,20 @@ export function createRoadLabels() {
       const full = scale * BOARD_METERS, w = full * Math.max(Math.abs(face), 0.05)
       if (full < 14 || full > width * 3 || x - w > width || x + w < 0) continue
       guider ??= createRoadGuide(shields.map(entry => entry.route))
-      const guide = site.guide ??= guider.guide(item.route.id, site.road, site.a, site.b)
+      // What the road numbers suggest is checked against the real road to each town before it is shown.
+      if (site.guide === undefined) {
+        const draft = guider.guide(item.route.id, site.road, site.a, site.b), router = frame.router
+        if (!router || !draft.towns.length) continue
+        site.guide = null
+        const from: LatLng = [site.road.lat, site.road.lon]
+        void Promise.all(draft.towns.map(async town => {
+          const found = await router(from, site.heading, town.at)
+          const way = found && signWay(found.path, site.heading)
+          return way ? { ...town, way, km: Math.max(1, Math.round(found!.meters / 1000)) } : null
+        })).then(towns => { site.guide = { towns: towns.filter(town => town !== null).sort((a, b) => a.km - b.km), turn: null }; frame.redraw?.() })
+      }
+      const guide = site.guide
+      if (!guide) continue
       if (!guide.towns.length) continue
       const other = guide.turn ? shields.find(entry => entry.route.id === guide.turn!.route) : undefined
       const turnSign: BoardTurn = other && isSignKind(other.shield.kind) ? { kind: other.shield.kind, text: other.shield.text } : null

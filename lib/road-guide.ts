@@ -5,7 +5,7 @@
 import { CITIES } from './cities.mjs'
 import type { RoadRoute } from './road-routes'
 
-export type GuideTown = { name: string; latin: string; km: number }
+export type GuideTown = { name: string; latin: string; km: number; at: [number, number]; way?: 'ahead' | 'left' | 'right' }
 export type Guide = { towns: GuideTown[]; turn: (GuideTown & { route: string; side: 'left' | 'right' }) | null }
 
 const TAJIK: Record<string, string> = {
@@ -172,7 +172,7 @@ export function createRoadGuide(routes: RoadRoute[]) {
     const found = reach(spread(to, offset, from)).filter(shorter)
     const near = found[0]
     const main = found.filter(town => town !== near && town.rank >= 0).sort((a, b) => a.rank - b.rank)[0] ?? found[1]
-    const out = (town: typeof found[number]) => ({ name: town.name, latin: town.latin, km: Math.max(1, Math.round(town.far / 1000)) })
+    const out = (town: typeof found[number]) => ({ name: town.name, latin: town.latin, km: Math.max(1, Math.round(town.far / 1000)), at: [town.lat, town.lon] as [number, number] })
     const shown = [near, main].filter((town): town is typeof found[number] => !!town).sort((a, b) => a.far - b.far)
     let turn: Guide['turn'] = null
     const side = nextTurn(route, from, to, offset)

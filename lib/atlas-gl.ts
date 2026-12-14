@@ -29,6 +29,7 @@ import { POI_COLOURS, POI_IMAGE_PREFIX, POI_MINZOOM, POI_RANK_FILTER, poiIconSiz
 import { addPoiImage, poiIconBoxes, poiPlacement } from './poi-draw'
 import { countryKey, liftOffset, pickBuilding, standsBefore, type BuildingCatalogue, type BuildingRecord, type BuildingSolid } from './building-pick'
 import { createRoadLabels, SIGNS_MIN_PITCH, SIGNS_MIN_ZOOM } from './road-labels'
+import type { SignRouter } from './road-labels'
 import type { RoadRoute } from './road-routes'
 
 type Bundle = Record<string, RawFeature[]>
@@ -1390,7 +1391,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     const frame = { ctx, map, zoom, width: size.width, height: size.height, floor, west, east, south, north, occupied, boxes: shieldBoxes, banners }
     if (!tidy) roadLabels.drawShields(frame)
     // Signs beside the road stay up in the tidy view too: they are part of the road, not a map label.
-    if (banners) roadLabels.drawSigns({ ...frame, turns: routeTurns })
+    if (banners) roadLabels.drawSigns({ ...frame, router: signRouter, redraw: () => map.triggerRepaint() })
     boxes.push(...shieldBoxes)
   }
   map.on('render', drawLabels)
@@ -2158,9 +2159,9 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
   }
 
   /** While driving, the distance fades into haze and is revealed as you approach it. */
-  let driving = false, routeTurns: { lat: number; lon: number }[] = []
-  /** Where the route being driven turns: a direction board there would point the wrong way. */
-  function setRouteTurns(turns: { lat: number; lon: number }[]) { routeTurns = turns; map.triggerRepaint() }
+  let driving = false, signRouter: SignRouter | undefined
+  /** Where direction boards ask which way the road to a town goes. */
+  function setSignRouter(router: SignRouter) { signRouter = router; map.triggerRepaint() }
   function setDrivingView(on: boolean) {
     driving = on
     map.triggerRepaint()
@@ -2226,7 +2227,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     /** Screen pixels from a ground point to the same point `metres` up, to stand a pin on a roof. */
     liftOffset: (lon: number, lat: number, metres: number) => liftOffset(map, lon, lat, metres),
     setLabels, setTidy, setRoadRoutes, setPoints, setPointFocus, setSelection, setRoutes, setLiveRoads, setBuildings, setOsmBuildings, setBuildingInfo, setAdminBuildings, setCityObjects,
-    setEditorShapes, vertex, setLocationArrow, speedLimitAt, setRouteTurns, setTravelMode,
+    setEditorShapes, vertex, setLocationArrow, speedLimitAt, setSignRouter, setTravelMode,
     setBuildingDetail: detail.setEnabled, buildingDetailStats: detail.stats,
   }
 }
