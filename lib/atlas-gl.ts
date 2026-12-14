@@ -1123,7 +1123,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       },
       {
         id: 'route-remaining', type: 'line', source: 'routes', filter: ['==', ['get', 'role'], 'remaining'],
-        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#12ad50', 'line-width': 7 },
+        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2f6bff', 'line-width': 8 },
       },
       {
         id: 'editor-fill', type: 'fill', source: 'editor', filter: ['==', ['geometry-type'], 'Polygon'],

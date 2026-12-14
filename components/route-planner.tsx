@@ -1,7 +1,7 @@
 import {siteUrl} from '@/lib/site-url';
 import {useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useBackLayer} from '@/lib/back';
-import {ArrowDown,ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,Pause,Play,Bookmark,Bus,Car,CarTaxiFront,Check,Flag,Footprints,List,LocateFixed,MapPin,Navigation,Scooter,Search,Square,Volume2,VolumeX,X} from 'lucide-react';
+import {ArrowDown,ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,CornerUpLeft,CornerUpRight,Eye,Pause,Play,Bookmark,Bus,Car,CarTaxiFront,Check,Flag,Footprints,List,LocateFixed,MapPin,Navigation,Scooter,Search,Square,Volume2,VolumeX,X} from 'lucide-react';
 import {alongRoute,buildManeuvers,distance,navigationSnapshot,routeAhead,type LatLng} from '@/lib/navigation';
 import {MODES,MODE_LABELS,MODE_NETWORK,MODE_SPEEDS,arrivalPhrase,isMode,turnPrompt,type Mode} from '@/lib/travel.mjs';
 import {hush,say,speechAvailable} from '@/lib/voice';
@@ -44,7 +44,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  const demo=useRef<{timer:number;metres:number;speed:number;paused:boolean}|null>(null),[demoOn,setDemoOn]=useState(false),[demoTick,setDemoTick]=useState(0);
  // Between fixes the arrow, the camera and the green line glide along the route at the car's speed, frame by frame.
  const glide=useRef<{metres:number;target:number;speed:number;at:number;heading:number|null;frame:number;last:number;drawn:number}|null>(null);
- const resetView=useRef(false),holding=useRef({down:false,until:0}),lastSnap=useRef<ReturnType<typeof navigationSnapshot>|null>(null),[limit,setLimit]=useState<number|null>(null),limitRef=useRef<number|null>(null),limitAt=useRef(0),[dockOpen,setDockOpen]=useState(true);
+ const resetView=useRef(false),holding=useRef({down:false,until:0}),lastSnap=useRef<ReturnType<typeof navigationSnapshot>|null>(null),[limit,setLimit]=useState<number|null>(null),limitRef=useRef<number|null>(null),limitAt=useRef(0);
  const stopGlide=useCallback(()=>{if(glide.current){cancelAnimationFrame(glide.current.frame);glide.current=null}},[]);
  const stopDemo=useCallback(()=>{if(demo.current){window.clearInterval(demo.current.timer);demo.current=null;setDemoOn(false)}},[]);
  const stopWatch=useCallback(()=>{stopDemo();stopGlide();gpsEpoch.current++;setLocating(false);if(watch.current!==null){navigator.geolocation?.clearWatch(watch.current);watch.current=null}},[]);
@@ -317,22 +317,35 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  const stale=nav==='live'&&!!fix&&now-fix.time>15000;const remaining=snapshot?.remainingMeters??route?.meters??0;const seconds=route?route.seconds*(remaining/Math.max(1,route.meters)):0;const arrival=new Date(now+seconds*1000).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
  const moving=nav==='live';
  const displayedKind=snapshot?.nextManeuver?.kind;
- // The turn card opens when a turn is near and closes again on the open road.
+ // The turn card is a small square on the open road and opens to the full card when a turn is near.
  const cardOpen=nav!=='live'||!snapshot||snapshot.metersToManeuver<=(mode==='foot'?80:mode==='bike'||mode==='scooter'?200:500);
+ // What comes after the turn on the card, for the line under it.
+ const then=nav==='live'&&snapshot?.nextManeuver?maneuvers[maneuvers.indexOf(snapshot.nextManeuver)+1]??maneuvers.find(m=>m.kind!=='straight'&&m.metersFromStart>snapshot.nextManeuver!.metersFromStart):undefined;
+ const thenText=then&&then.kind!=='straight'?(then.kind==='left'?'затем налево':then.kind==='right'?'затем направо':then.kind==='uturn'?'затем разворот':'затем прибытие')+` · ${metersText(then.metersFromStart-snapshot!.nextManeuver!.metersFromStart)}`:'';
+ const turnIcon=nav==='arrived'?<Check/>:displayedKind==='left'?<CornerUpLeft/>:displayedKind==='right'?<CornerUpRight/>:displayedKind==='uturn'?<ArrowDownUp/>:displayedKind==='arrive'?<Flag/>:<ArrowUp/>;
+ const turnDistance=nav==='arrived'?(atDestination?'Вы на месте':'Конец маршрута'):snapshot?metersText(snapshot.metersToManeuver):nav==='acquiring'?'GPS':'—';
+ const covered=route?Math.min(100,Math.max(0,100*(1-remaining/Math.max(1,route.meters)))):0;
  if(started||nav==='arrived')return <>
   <div className={'gps-status '+(stale||(nav==='live'&&(!fix||fix.accuracy>80))?'gps-weak':'')+((!bannerShown||demoOn)&&!busy?' is-hidden':'')} role="status"><span className="live-dot"/><span>{stale?'Сигнал GPS потерян. Ожидаем обновление…':status}</span>{busy&&<span className="mini-spinner"/>}</div>
-  <div className={'maneuver-card'+(cardOpen?'':' is-away')} aria-live="polite" aria-hidden={!cardOpen}>{nav==='arrived'?<Check size={26}/>:displayedKind==='left'?<ArrowLeft size={26}/>:displayedKind==='right'?<ArrowRight size={26}/>:displayedKind==='uturn'?<ArrowDownUp size={26}/>:displayedKind==='arrive'?<Flag size={26}/>:<ArrowUp size={26}/>}<div><strong>{nav==='arrived'?(atDestination?'Вы на месте':'Конец маршрута'):snapshot?metersText(snapshot.metersToManeuver):nav==='acquiring'?'GPS':'—'}</strong><span>{nav==='arrived'?(atDestination?pointName(destination):`До точки Б ещё ${metersText(distance(fix!.point,[destination.lat,destination.lon]))}`):snapshot?.instruction||(nav==='acquiring'?'Определяем местоположение':'Двигайтесь прямо')}</span></div></div>
-  {moving&&fix&&<div className={'speed-panel'+(cardOpen?'':' high')} aria-live="off"><div className={'speed-now'+(limit&&fix.speed!=null&&fix.speed*3.6>limit+3?' over':'')}><strong>{fix.speed!=null?Math.round(fix.speed*3.6):'—'}</strong><span>км/ч</span></div>{limit&&<div className="speed-limit" role="img" aria-label={`Ограничение скорости ${limit} км/ч`}>{limit}</div>}</div>}
+  <div className={'maneuver-card'+(cardOpen?'':' mini')} aria-live="polite">
+   <div className="mv-top"><div className="mv-arrow">{turnIcon}</div><div className="mv-text"><strong>{turnDistance}</strong><span>{nav==='arrived'?(atDestination?pointName(destination):`До точки Б ещё ${metersText(distance(fix!.point,[destination.lat,destination.lon]))}`):snapshot?.instruction||(nav==='acquiring'?'Определяем местоположение':'Двигайтесь прямо')}</span></div></div>
+   {thenText&&<div className="mv-then">{thenText}</div>}
+   <b className="mv-mini-d" aria-hidden="true">{turnDistance}</b>
+  </div>
+  {moving&&fix&&<div className="speed-panel" aria-live="off"><div className={'speed-now'+(limit&&fix.speed!=null&&fix.speed*3.6>limit+3?' over':'')}><strong>{fix.speed!=null?Math.round(fix.speed*3.6):'—'}</strong><span>км/ч</span></div>{limit&&<div className="speed-limit" role="img" aria-label={`Ограничение скорости ${limit} км/ч`}>{limit}</div>}</div>}
   {moving&&!following&&<button className="follow-position" onClick={()=>{setFollowing(true);resetView.current=true;if(fix)follow([fix.point[1],fix.point[0]],fix.heading,500)}}><LocateFixed size={20}/>Вернуть к себе</button>}
-  <section className={'navigation-dock'+(dockOpen?'':' folded')} aria-label="Навигация">
-   <button className="dock-handle" aria-expanded={dockOpen} aria-label={dockOpen?'Свернуть панель':'Развернуть панель'} onClick={()=>setDockOpen(!dockOpen)}/>
-   <div className="trip-stats" onClick={()=>setDockOpen(!dockOpen)}><div><strong>{nav==='arrived'?0:minutes(seconds)}</strong><span>мин · оценка</span></div><div><strong>{arrival}</strong><span>прибытие</span></div><div><strong>{metersText(remaining)}</strong><span>осталось</span></div><div><strong>{fix?.speed!=null?Math.round(fix.speed*3.6):'—'}</strong><span>км/ч</span></div></div>
+  <section className="navigation-dock" aria-label="Навигация">
+   <button className="eta-main" aria-expanded={stepsOpen} aria-label="Показать шаги маршрута" onClick={()=>setStepsOpen(!stepsOpen)}>
+    <span className="eta-time">{nav==='arrived'?0:minutes(seconds)}<small> мин</small></span>
+    <span className="eta-meta"><span><b>{metersText(remaining)}</b> · прибытие <b>{arrival}</b></span><span>До «{pointName(destination)}»</span></span>
+   </button>
+   <div className="eta-prog" role="progressbar" aria-label="Пройдено по маршруту" aria-valuenow={Math.round(covered)} aria-valuemin={0} aria-valuemax={100}><i style={{width:covered+'%'}}/></div>
    {demoOn&&<div className="demo-controls" role="group" aria-label="Демо-поездка" data-tick={demoTick}>
     <button onClick={()=>steer('back')} aria-label="Назад на 150 м"><ArrowDown size={18}/>Назад</button>
     <button onClick={()=>steer('pause')} aria-label={demo.current?.paused?'Ехать':'Стоять'}>{demo.current?.paused?<Play size={18}/>:<Pause size={18}/>}{demo.current?.paused?'Ехать':'Стоять'}</button>
     <button onClick={()=>steer('ahead')} aria-label="Вперёд на 150 м"><ArrowUp size={18}/>Вперёд</button>
    </div>}
-   <div className="trip-actions"><button onClick={()=>setStepsOpen(!stepsOpen)}><List size={18}/>Шаги</button><button onClick={overview}><MapPin size={18}/>Обзор</button>{speechAvailable()&&<button className={voiceOn?'voice-toggle':'voice-toggle off'} aria-pressed={voiceOn} onClick={toggleVoice}>{voiceOn?<Volume2 size={18}/>:<VolumeX size={18}/>}Голос</button>}<button className="stop-navigation" onClick={stopNavigation}><Square size={16}/>{nav==='arrived'?'Завершить':'Стоп'}</button></div>
+   <div className="trip-actions"><button aria-label="Обзор маршрута" onClick={overview}><Eye size={21}/></button>{speechAvailable()&&<button className={voiceOn?'voice-toggle':'voice-toggle off'} aria-pressed={voiceOn} aria-label="Голос" onClick={toggleVoice}>{voiceOn?<Volume2 size={21}/>:<VolumeX size={21}/>}</button>}<button className="stop-navigation" onClick={stopNavigation}>Завершить</button></div>
    {stepsOpen&&<ol className="turn-list">{maneuvers.map((m,i)=><li key={i}><span>{m.instruction}</span><small>{metersText(m.metersFromStart)}</small></li>)}</ol>}
   </section>
  </>;

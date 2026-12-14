@@ -252,7 +252,7 @@ useEffect(()=>{if(sheet==='peek')sheetNode.current?.querySelector('.cv-sheet-bod
 useEffect(()=>{sheetNode.current?.querySelector('.cv-sheet-body')?.scrollTo(0,0)},[query,cat]);
 // The night filter dims the whole canvas, so the route takes colours that survive it.
 useEffect(()=>{const map=atlas.current?.map;if(!ready||!map)return;
- const paint=()=>{const dark=document.documentElement.dataset.theme==='dark';for(const [id,day,night] of [['route-active','#12ad50','#00ffff'],['route-remaining','#12ad50','#00ffff'],['route-connector','#12ad50','#00ffff'],['route-outline','#ffffff','#000000']])if(map.getLayer(id))map.setPaintProperty(id,'line-color',dark?night:day)};
+ const paint=()=>{const dark=document.documentElement.dataset.theme==='dark';for(const [id,day,night] of [['route-active','#12ad50','#00ffff'],['route-remaining','#2f6bff','#00a2ff'],['route-connector','#12ad50','#00ffff'],['route-outline','#ffffff','#000000']])if(map.getLayer(id))map.setPaintProperty(id,'line-color',dark?night:day)};
  paint();map.once('idle',paint);const watch=new MutationObserver(paint);watch.observe(document.documentElement,{attributeFilter:['data-theme']});
  return()=>{watch.disconnect();map.off('idle',paint)}},[ready]);
 function beginRoute(p:Place){setSheet('peek');setDestination(p);setSelected(null);setPlannerOpen(true)}
