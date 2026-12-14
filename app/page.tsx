@@ -480,7 +480,9 @@ useEffect(()=>{if(!ready||!node.current)return;const observer=new ResizeObserver
 const searchTab=tab==='search'&&!plannerOpen&&!navigating;
 const placeOpen=!!selected&&searchTab;
 const immersive=placeOpen&&immersiveId===selected!.id;
-const settlement=placeOpen&&isSettlement(selected!),mini=settlement&&fullId!==selected!.id;
+const settlement=placeOpen&&isSettlement(selected!),house=placeOpen&&selected!.tags['atlas:type']==='house';
+// Towns and houses open as a small card first; it pulls up into the full one.
+const folds=settlement||house,mini=folds&&fullId!==selected!.id;
 // A town's small card rises into the full one and sinks back, instead of changing at once (phone only).
 const smallHeight=useRef(290),folding=useRef(false);
 const slide=(card:HTMLElement,from:number,to:number,ms:number,hold=false)=>card.animate([{transform:`translateY(${from}px)`},{transform:`translateY(${to}px)`}],{duration:ms,easing:'cubic-bezier(.22,.8,.24,1)',fill:hold?'forwards':'none'});
@@ -519,7 +521,7 @@ useEffect(()=>{if(!placeOpen||immersive||window.innerWidth>700)return;
   if(!pull){if(mini&&dy<0&&-dy>=Math.abs(dx)){if(e.cancelable)e.preventDefault();if(dy<-30&&-dy>Math.abs(dx)){rest();expand(selected!.id)}return}
    if(dy<-8||Math.abs(dx)>Math.max(12,dy))return rest();if(dy<12)return}
   if(e.cancelable)e.preventDefault();pull=Math.max(1,dy);card.style.transition='none';card.style.transform=`translateY(${pull}px)`};
- const up=(e:TouchEvent)=>{const close=!!start&&e.type==='touchend'&&(pull>130||(pull>50&&e.timeStamp-start.at<300)),pulled=pull;rest();if(close){if(settlement&&!mini)collapse(pulled);else setSelected(null)}};
+ const up=(e:TouchEvent)=>{const close=!!start&&e.type==='touchend'&&(pull>130||(pull>50&&e.timeStamp-start.at<300)),pulled=pull;rest();if(close){if(folds&&!mini)collapse(pulled);else setSelected(null)}};
  window.addEventListener('touchstart',down,{passive:true});window.addEventListener('touchmove',move,{passive:false});
  window.addEventListener('touchend',up);window.addEventListener('touchcancel',up);
  return()=>{rest();window.removeEventListener('touchstart',down);window.removeEventListener('touchmove',move);window.removeEventListener('touchend',up);window.removeEventListener('touchcancel',up)}},[placeOpen,immersive,mini,selected?.id]);
@@ -540,7 +542,7 @@ useBackLayer(plannerOpen,()=>{setPlannerOpen(false);setNavigating(false);setTab(
 useBackLayer(tab==='search'&&narrow&&sheet!=='peek',()=>{searchRef.current?.blur();setSheet('peek')});
 useBackLayer(tab==='search'&&!browsing,()=>{setQuery('');setCat('all');setOnlySaved(false)});
 useBackLayer(placeOpen,()=>setSelected(null));
-useBackLayer(settlement&&!mini&&narrow,()=>collapse());
+useBackLayer(folds&&!mini&&narrow,()=>collapse());
 useBackLayer(!!pickHome,()=>setPickHome(null));
 useBackLayer(aboutOpen,()=>setAboutOpen(false));
 const navTab:Tab=tab==='search'&&plannerOpen?'route':tab;
@@ -617,8 +619,9 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const copyCoords=async()=>{try{await navigator.clipboard.writeText(coords);setNotice('Координаты скопированы')}catch{setNotice(coords)}};
  const copyText=async(text:string,done:string)=>{try{await navigator.clipboard.writeText(text);setNotice(done)}catch{setNotice(text)}};
  // A town or a village is addressed from the country down; what more is known about it follows.
- const facts=settlement?townFacts(selected.tags.name,selected.lat,selected.lon):undefined;
- const fullAddress=settlement?['Таджикистан',selected.tags['atlas:region']||nearestCity(selected.lat,selected.lon)?.city.region,facts?.district,name(selected)].filter(Boolean).join(', '):'';
+ const town=settlement?selected.tags.name:house?selected.tags['addr:city']:undefined;
+ const facts=town?townFacts(town,selected.lat,selected.lon):undefined;
+ const fullAddress=folds?['Таджикистан',selected.tags['atlas:region']||nearestCity(selected.lat,selected.lon)?.city.region,facts?.district,house?town:'',name(selected)].filter(Boolean).join(', '):'';
  const copyRow=(icon:React.ReactNode,text:string,sub:string,done:string)=><button type="button" className="cv-line-item" onClick={()=>void copyText(text,done)}><span className="ci">{icon}</span><span className="tx">{text}<small>{sub} · нажмите, чтобы скопировать</small></span></button>;
  const tabs=[['info','Обзор'],['near','Рядом'],...(rateKey?[['reviews','Отзывы']]:[]),...(selectedBusiness?[['about','Меню']]:[])] as ['info'|'near'|'reviews'|'about',string][];
  const photo=settlement?CITY_PHOTOS[selected.tags.name]:undefined;
@@ -633,13 +636,17 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   {mini&&picture&&<div className="cv-float">{picture}</div>}
   {cover&&<div className="cv-cover">{cover}</div>}
   <button className="cv-handle" aria-label="Закрыть карточку" onPointerDown={e=>{placeDrag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const from=placeDrag.current;placeDrag.current=null;if(from===null)return;if(e.clientY-from>50)setSelected(null);else if(mini)expand(selected.id)}}/>
-  <button className="cv-round close" aria-label={immersive?'Вернуться к карточке':settlement&&!mini?'Свернуть':'Закрыть'} onClick={()=>{if(immersive)view3d(false);else if(settlement&&!mini&&window.innerWidth<=700)collapse();else setSelected(null)}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={immersive?'M6 15l6-6 6 6':mini?'M6 6l12 12M18 6L6 18':'M6 9l6 6 6-6'}/></svg></button>
+  <button className="cv-round close" aria-label={immersive?'Вернуться к карточке':folds&&!mini?'Свернуть':'Закрыть'} onClick={()=>{if(immersive)view3d(false);else if(folds&&!mini&&window.innerWidth<=700)collapse();else setSelected(null)}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={immersive?'M6 15l6-6 6 6':mini?'M6 6l12 12M18 6L6 18':'M6 9l6 6 6-6'}/></svg></button>
   <details className="cv-menu" key={selected.id}><summary className="cv-round" aria-label="Ещё"><svg width="18" height="4" viewBox="0 0 18 4" aria-hidden="true"><circle cx="2" cy="2" r="1.6" fill="currentColor"/><circle cx="9" cy="2" r="1.6" fill="currentColor"/><circle cx="16" cy="2" r="1.6" fill="currentColor"/></svg></summary>
    <div onClick={e=>(e.currentTarget.parentElement as HTMLDetailsElement).open=false}><button onClick={()=>{setHomePlace('home',selected);setNotice('Адрес «Дом» сохранён')}}>Сделать домом</button><button onClick={()=>{setHomePlace('work',selected);setNotice('Адрес «Работа» сохранён')}}>Сделать работой</button>{source&&<a target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/'+source}>Данные источника ↗</a>}</div></details>
   <div className="cv-hero-tx">
-   {!settlement&&<button className="cv-iv" aria-pressed={immersive} onClick={()=>view3d(!immersive)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>{immersive?'Назад':'3D-вид'}</button>}
+   {!settlement&&!mini&&<button className="cv-iv" aria-pressed={immersive} onClick={()=>view3d(!immersive)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>{immersive?'Назад':'3D-вид'}</button>}
    <div className="cv-title-row"><h2 className="cv-title">{name(selected)}</h2>{townRank&&<button type="button" className="cv-rank" aria-label={`${townRank.rank}-е место в топ-10, подробнее`} onClick={()=>setRankOpen(selected.id)}>№{townRank.rank}</button>}</div>
    <div className="cv-chips-row"><span className="cv-hpill">{PIcon&&<PIcon size={15}/>}{placeKind(selected)}</span>{mini&&rateKey&&<button type="button" className="cv-hpill cv-hrate" onClick={()=>{setCardView({id:selected.id,tab:'reviews'});expand(selected.id)}}><span aria-hidden="true">{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span>{rating?`${rating.toFixed(1)} · ${stars.length}`:'Оценить'}</button>}{here&&rateKey&&<span className="cv-hpill">{distanceLabel(metersBetween(here,selected))}</span>}{selected.tags['atlas:naming']==='proposed'&&<span className="cv-hpill">Проектное название</span>}</div>
+   {mini&&house&&<div className="cv-mini-addr">
+    <button type="button" onClick={()=>void copyText(facts?`${fullAddress}, ${facts.zip}`:fullAddress,'Адрес скопирован')}>{fullAddress}{facts?`, ${facts.zip}`:''}</button>
+    <button type="button" onClick={()=>void copyCoords()}>{coords}</button>
+   </div>}
   </div>
  </div>
  <div className="cv-sheet-body">
@@ -647,7 +654,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   <div className="cv-stats">
    {rateKey?<button className="cv-stat" onClick={()=>setCardView({id:selected.id,tab:'reviews'})}>{rating?<><b>{rating.toFixed(1)} <span className="cv-stars" aria-label={`${rating.toFixed(1)} из 5`}>{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span></b><small>{stars.length} {plural(stars.length,'оценка','оценки','оценок')}</small></>:<><b><span className="cv-stars none">☆☆☆☆☆</span></b><small>Оценить первым</small></>}</button>
    :roadLike&&!here?null:here?<div className="cv-stat"><b>{distanceLabel(metersBetween(here,selected))}</b><small>от вас</small></div>:<button type="button" className="cv-stat" onClick={locate}><b>—</b><small>Включить геолокацию</small></button>}
-   {!roadLike&&!settlement&&!selected.id.startsWith('point:')&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):(selected.tags.opening_hours?hoursText(selected.tags.opening_hours):'Не указаны')}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
+   {!roadLike&&!folds&&!selected.id.startsWith('point:')&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):(selected.tags.opening_hours?hoursText(selected.tags.opening_hours):'Не указаны')}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
   </div>
   {category(selected)==='health'&&selected.tags.amenity!=='pharmacy'&&<a className="cv-ambulance" href="tel:103"><Icon name="phone" size={18}/>Вызвать скорую — 103</a>}
   <div className="cv-round-acts">
@@ -660,15 +667,15 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   <nav className="cv-tabs" role="tablist">{tabs.map(([id,label])=><button key={id} role="tab" aria-selected={cardTab===id} className={cardTab===id?'on':''} onClick={()=>setCardView({id:selected.id,tab:id})}>{label}</button>)}</nav>
   {cardTab==='info'&&<div className="cv-block">
    <b className="cv-block-h">Информация</b>
-   {settlement?copyRow(<Icon name="pin" size={18}/>,fullAddress,'Адрес','Адрес скопирован'):row(<Icon name="pin" size={18}/>,placeAddress(selected),selected.tags['atlas:type']==='route'?'Страна и длина':'Адрес')}
+   {folds?copyRow(<Icon name="pin" size={18}/>,fullAddress,'Адрес','Адрес скопирован'):row(<Icon name="pin" size={18}/>,placeAddress(selected),selected.tags['atlas:type']==='route'?'Страна и длина':'Адрес')}
    {facts&&copyRow(<b aria-hidden="true">ZIP</b>,facts.zip,'Почтовый индекс','Индекс скопирован')}
-   {facts&&row(<Icon name="pin" size={18}/>,`Основан в ${facts.founded} году`,facts.status[0].toUpperCase()+facts.status.slice(1))}
+   {settlement&&facts&&row(<Icon name="pin" size={18}/>,`Основан в ${facts.founded} году`,facts.status[0].toUpperCase()+facts.status.slice(1))}
    {phone&&row(<Icon name="phone" size={18}/>,phone,'Телефон','tel:'+phone)}
    <button type="button" className="cv-line-item" onClick={()=>void copyCoords()}><span className="ci"><Icon name="gps" size={18}/></span><span className="tx">{coords}<small>Координаты · нажмите, чтобы скопировать</small></span></button>
    {selected.tags['atlas:ref-status']==='project'&&<span className="cv-tag a">{selected.tags.ref}: проектный номер Cavi Maps — не официальный</span>}
    {selected.tags['atlas:ref-status']==='old'&&<span className="cv-tag a">{selected.tags.ref}: обозначение Cavi Maps для прежнего номера {selected.tags['atlas:old-ref']} — не официальное</span>}
    {selected.tags['atlas:naming']==='proposed'&&<p className="cv-hint">Авторское название Cavi Maps. {selected.tags['atlas:type']==='district'?'Границы зоны приблизительные. ':''}Официальное название не подтверждено.</p>}
-   {facts&&<>
+   {settlement&&facts&&<>
     <b className="cv-block-h cv-faq-h">Вопросы о городе</b>
     {facts.questions.map(([question,answer])=><details className="cv-faq" key={question}><summary>{question}</summary><p>{answer}</p></details>)}
     <p className="cv-hint">Проверено {facts.checked}. Источники: {facts.sources.map(([title,href],i)=><span key={href}>{i?', ':''}<a href={href} target="_blank" rel="noreferrer">{title}</a></span>)}.</p>
