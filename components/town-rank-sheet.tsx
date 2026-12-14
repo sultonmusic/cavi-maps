@@ -24,7 +24,7 @@ export default function TownRankSheet({name,info,close}:{name:string;info:TownRa
      <dt>Когда присвоено</dt><dd>{official?`${day(official.at)} — рейтинг ${official.year} года.`:`Пока предварительно, на сегодня. Первый официальный рейтинг — ${OFFICIAL_DATE(FIRST_YEAR)}.`}</dd>
      <dt>Сейчас в расчёте</dt><dd>Средняя оценка {town.average.toFixed(1)} из 5 · оценок: {town.votes} · отзывов: {town.reviews}</dd>
      <dt>Как считается</dt><dd>Учитываются средняя оценка, число оценок, письменные отзывы и активность за последние 30 дней. Пока оценок мало, средняя сдвигается к 3,5, чтобы одна пятёрка не обгоняла много оценок. Города с низкой оценкой в список не входят.</dd>
-     <dt>Когда обновляется</dt><dd>Один раз в год: с 1 по 5 января идёт подсчёт, с 6 января назначаются новые места.</dd>
+     <dt>Когда обновляется</dt><dd>Один раз в год: с 1 по 5 декабря идёт подсчёт, с 6 декабря назначаются новые места.</dd>
     </dl>
     <button type="button" className="cv-rank-more" aria-expanded={history} onClick={()=>{setHistory(!history);setFull(true)}}>{history?'Скрыть историю':'История рейтинга'}</button>
     {history&&(info.history.length?info.history.map(list=><div className="cv-rank-year" key={list.year}><b>{list.year}</b><small>присвоено {day(list.at)}</small>

@@ -197,7 +197,7 @@ export default function Admin() {
   const filteredRoads = useMemo(() => roads.filter(road => (allCountry || localRoad(road)) && `${roadTitle(road)} ${road.ref || ''}`.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru'))).sort((a,b)=>collator.compare(roadTitle(a),roadTitle(b))),[roads,query,allCountry]);
   const pending = live.state.reviews.filter(review=>review.status==='pending').length;
   const chats = useChats(!!live.session?.admin);
-  // The yearly ranking of towns is published by the panel itself, the first time it is opened from 6 January.
+  // The yearly ranking of towns is published by the panel itself, the first time it is opened from 6 December.
   useEffect(()=>{if(live.ready&&live.session?.admin)void live.publishRanking().catch(()=>{})},[live.ready,live.session?.admin]);
   const waiting = chats.filter(chat=>chat.lastFrom==='user').length;
   const visibleError = problem || (live.error===dismissedError?'':live.error);

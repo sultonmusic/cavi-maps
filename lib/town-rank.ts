@@ -1,5 +1,5 @@
 // The ten best-rated towns and villages, worked out from the stars and reviews people have left.
-// The official list is made once a year: 1–5 January are for counting, from the 6th the administrator's
+// The official list is made once a year: 1–5 December are for counting, from the 6th the administrator's
 // panel publishes it (rankings/<year>, never changed afterwards). Until the first one the card shows
 // where the town stands today, marked as preliminary.
 import {useEffect,useState} from 'react';
@@ -9,9 +9,9 @@ export type RankedTown={key:string;name:string;rank:number;average:number;votes:
 export type Ranking={year:number;at:number;places:RankedTown[]};
 
 export const FIRST_YEAR=2027;
-export const OFFICIAL_DATE=(year:number)=>`6 января ${year}`;
+export const OFFICIAL_DATE=(year:number)=>`6 декабря ${year}`;
 /** The year whose list should exist by now, or 0 before the first one is due. */
-export function dueYear(now=new Date()){const year=now.getUTCFullYear(),due=now.getUTCMonth()===0&&now.getUTCDate()<6?year-1:year;return due>=FIRST_YEAR?due:0}
+export function dueYear(now=new Date()){const year=now.getUTCFullYear(),due=now.getUTCMonth()===11&&now.getUTCDate()>=6?year:year-1;return due>=FIRST_YEAR?due:0}
 export const townName=(key:string)=>key.slice('town:'.length).replace(/@[^@]*$/,'');
 
 const RECENT=30*24*3600_000;
