@@ -27,6 +27,7 @@ import {floorsLabel,floorsOf} from '@/lib/building-ray.mjs';
 import {isShaydonKey} from '@/lib/building-pick';
 import {onProfileChange,readBuildingDetail} from '@/lib/profile-store';
 import {cityAt,inCity} from '@/lib/cities.mjs';
+import {CITY_PHOTOS} from '@/lib/city-photos';
 import type {Marker} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import BusinessDetails,{businessPlace} from '@/components/business-details';
@@ -220,7 +221,9 @@ function choosePoint(p:Place,label?:LabelHit):boolean|void{
  if(p.id.startsWith('point:')||label||town){const named=town??(label&&label.kind!=='road'&&label.kind!=='house'&&cityAreas.current[label.name]?label.name:null),here=!named&&p.id.startsWith('point:')&&!label?cityHere(p.lat,p.lon):null,inside=here&&zoomNow<=townZoom(here)+.35?here:null,city=cityPlace(named||inside||'');
   if(city&&!pickedHome(city)&&!routePick.current?.(city)){setSheet('peek');setDestination(city);if(tab==='route'||plannerOpen||wantRoute.current){wantRoute.current=false;setTab('route');setSelected(null);setPlannerOpen(true)}else{setPlannerOpen(false);setSelected(city)}
    const box=areaBox(cityAreas.current[city.tags.name] as SelectionGeometry),h=atlas.current?.map.getCanvas().clientHeight||700;
-   atlas.current?.map.fitBounds(box,{padding:{top:90,left:24,right:24,bottom:Math.min(300,h*.42)},maxZoom:16,duration:600});return true}}
+   // The town stays above its card, which is taller with a photograph.
+   const room=window.innerWidth>700?Math.min(300,h*.42):Math.min(CITY_PHOTOS[city.tags.name]?390:260,h*.48);
+   atlas.current?.map.fitBounds(box,{padding:{top:90,left:24,right:24,bottom:room},maxZoom:16,duration:600});return true}}
  if(label?.kind==='route'&&label.owner){const route=roadRoutes.place(label.owner,undefined,{lat:p.lat,lon:p.lon});if(route)p=route}
  else if(label&&p.id.startsWith('point:')){
   const road=label.owner?streetIndex.byId.get(label.owner):undefined,area=label.owner?districts.find(d=>d.id===label.owner):undefined,tapped={lat:p.lat,lon:p.lon},named=road?roadPlace(road,tapped):null;
@@ -570,9 +573,12 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const hours=openState(selected.tags.opening_hours),isSaved=saved.includes(selected.id),coords=`${selected.lat.toFixed(6)}, ${selected.lon.toFixed(6)}`,source=selected.tags['atlas:road-id']||(/^(node|way|relation)\//.test(selected.id)?selected.id:'');
  const copyCoords=async()=>{try{await navigator.clipboard.writeText(coords);setNotice('Координаты скопированы')}catch{setNotice(coords)}};
  const tabs=[['info','Обзор'],['near','Рядом'],...(rateKey?[['reviews','Отзывы']]:[]),...(selectedBusiness?[['about','Меню']]:[])] as ['info'|'near'|'reviews'|'about',string][];
+ const photo=settlement?CITY_PHOTOS[selected.tags.name]:undefined;
+ const picture=photo&&<figure className="cv-city-photo" key={photo.file}><img src={siteUrl('/city-photos/'+photo.file)} alt={name(selected)} onError={e=>{(e.currentTarget.parentElement as HTMLElement).hidden=true}}/><figcaption><a href={photo.page} target="_blank" rel="noreferrer">Фото: {photo.author} · {photo.license}</a></figcaption></figure>;
  const row=(icon:React.ReactNode,title:string,sub:string,href?:string)=>{const inner=<><span className="ci">{icon}</span><span className="tx">{title}<small>{sub}</small></span></>;return href?<a className="cv-line-item" href={href}>{inner}</a>:<div className="cv-line-item">{inner}</div>};
  return <>
  <div className="cv-hero" style={{['--hero' as string]:hue}}>
+  {mini&&picture}
   <button className="cv-handle" aria-label="Закрыть карточку" onPointerDown={e=>{placeDrag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const from=placeDrag.current;placeDrag.current=null;if(from===null)return;if(e.clientY-from>50)setSelected(null);else if(mini)setFullId(selected.id)}}/>
   <button className="cv-round close" aria-label={immersive?'Вернуться к карточке':settlement&&!mini?'Свернуть':'Закрыть'} onClick={()=>{if(immersive)view3d(false);else if(settlement&&!mini&&window.innerWidth<=700)setFullId('');else setSelected(null)}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={immersive?'M6 15l6-6 6 6':mini?'M6 6l12 12M18 6L6 18':'M6 9l6 6 6-6'}/></svg></button>
   <details className="cv-menu" key={selected.id}><summary className="cv-round" aria-label="Ещё"><svg width="18" height="4" viewBox="0 0 18 4" aria-hidden="true"><circle cx="2" cy="2" r="1.6" fill="currentColor"/><circle cx="9" cy="2" r="1.6" fill="currentColor"/><circle cx="16" cy="2" r="1.6" fill="currentColor"/></svg></summary>
@@ -584,6 +590,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   </div>
  </div>
  <div className="cv-sheet-body">
+  {!mini&&picture}
   <div className="cv-stats">
    {rateKey?<button className="cv-stat" onClick={()=>setCardView({id:selected.id,tab:'reviews'})}>{rating?<><b>{rating.toFixed(1)} <span className="cv-stars" aria-label={`${rating.toFixed(1)} из 5`}>{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span></b><small>{stars.length} {plural(stars.length,'оценка','оценки','оценок')}</small></>:<><b><span className="cv-stars none">☆☆☆☆☆</span></b><small>Оценить первым</small></>}</button>
    :roadLike&&!here?null:here?<div className="cv-stat"><b>{distanceLabel(metersBetween(here,selected))}</b><small>от вас</small></div>:<button type="button" className="cv-stat" onClick={locate}><b>—</b><small>Включить геолокацию</small></button>}
@@ -591,6 +598,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   </div>
   {category(selected)==='health'&&selected.tags.amenity!=='pharmacy'&&<a className="cv-ambulance" href="tel:103"><Icon name="phone" size={18}/>Вызвать скорую — 103</a>}
   <div className="cv-round-acts">
+   {mini&&<button className="cv-ra go" onClick={()=>beginRoute(selected)}><span><Icon name="route"/></span>Маршрут</button>}
    {phone?<a className="cv-ra" href={'tel:'+phone}><span><Icon name="phone"/></span>Позвонить</a>:null}
    <button className={'cv-ra'+(isSaved?' on':'')} aria-pressed={isSaved} onClick={()=>save(selected)}><span><Icon name="bookmark"/></span>{isSaved?'Сохранено':'Сохранить'}</button>
    <button className="cv-ra" onClick={()=>void share(selected)}><span><Icon name="share"/></span>Поделиться</button>

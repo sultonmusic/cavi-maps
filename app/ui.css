@@ -479,8 +479,27 @@ button.cv-tile:active{transform:scale(.97)}
  .cv-place.mini .cv-menu{display:none}
  .cv-place.mini .cv-sheet-body{flex:none;overflow:hidden;background:transparent}
  .cv-place.mini .cv-sheet-body>:not(.cv-round-acts){display:none}
+ .cv-place.mini .cv-place-cta{display:none}
+ .cv-place.mini .cv-sheet-body{padding-bottom:calc(14px + var(--cv-safe-b))}
+ .cv-place.mini .cv-round-acts{margin-top:12px}
+ .cv-place.mini button.cv-ra,.cv-place.mini a.cv-ra{gap:6px;font-size:12px!important}
+ .cv-place.mini .cv-ra span{width:44px;height:44px}
+ .cv-place.mini .cv-ra svg{width:18px;height:18px}
+ .cv-place.mini .cv-ra.go span{background:#1a6fe8!important;color:#fff!important}
+ .cv-place.mini .cv-hero .cv-title{font-size:24px}
+ .cv-place.mini .cv-city-photo{margin:0;border-radius:26px 26px 0 0}
+ .cv-place.mini .cv-city-photo img{height:min(150px,20vh)}
+ /* with a photograph the handle and the cross lie on it */
+ .cv-place.mini .cv-city-photo~.cv-handle{position:absolute;top:0;left:0;z-index:3}
+ .cv-place.mini .cv-city-photo~.cv-handle::before{background:#fff!important;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+ .cv-place.mini .cv-city-photo~.cv-hero-tx{padding:10px 16px 0}
+ .cv-place.mini .cv-city-photo~.cv-round.close{top:10px;right:10px;width:36px;height:36px}
  .cv-place.immersive .cv-hero{flex:1;height:auto;background:linear-gradient(180deg,rgba(17,18,20,0) 70%,rgba(17,18,20,.8) 92%,#111214 100%)}
 }
+.cv-city-photo{position:relative;margin:4px 0 9px;overflow:hidden;border-radius:22px;background:#262729}
+.cv-city-photo img{display:block;width:100%;height:170px;object-fit:cover}
+.cv-city-photo figcaption{position:absolute;right:8px;bottom:6px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.55);font-size:10.5px;line-height:1.5}
+.cv-city-photo figcaption a{color:#fff!important;text-decoration:none}
 .cv-place button.cv-stat{display:block;width:100%;text-align:left;color:#fff;border-radius:22px}
 .cv-stat b .cv-stars.none{color:#6b6e72;font-size:22px;vertical-align:baseline}
 .cv-place .cv-rv-stars{display:flex;gap:6px;margin-top:12px}
