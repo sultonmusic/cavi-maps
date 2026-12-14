@@ -166,6 +166,8 @@ if(node.current){atlas.current=createAtlasGL(node.current,setError,{plots:true})
  setReady(true);atlas.current.ready.catch(()=>{if(!cancelled)setError('Не удалось загрузить карту. Обновите страницу.')})}
 return()=>{cancelled=true;destinationMarker.current?.remove();locationMarker.current?.remove();atlas.current?.destroy();atlas.current=null}},[]);
 const openedByLink=useRef(typeof location!=='undefined'&&!!readMapUrl());
+// A shared place (?p) opens as if it had been tapped. Read before the first map move rewrites the address.
+const wanted=useRef<ReturnType<typeof readMapUrl>>(typeof location!=='undefined'&&new URLSearchParams(location.search).has('p')?readMapUrl():null);
 useEffect(()=>{if(!ready||EMBED||!navigator.geolocation)return;
  let first=false;try{first=!localStorage.getItem('cavi:located')&&!openedByLink.current&&!readPrefs().openInHomeCity}catch{}
  const find=()=>navigator.geolocation.getCurrentPosition(position=>{const instance=atlas.current,{longitude:lon,latitude:lat}=position.coords;
@@ -352,7 +354,7 @@ useEffect(()=>{const instance=atlas.current;if(!ready||!instance)return;
   // Far out the map shows the country, whatever town happens to be under its middle.
   const next=instance.map.getZoom()<9?COUNTRY_NAME:cityAt(centre.lat,centre.lng)?.name??COUNTRY_NAME;
   setViewCity(current=>current===next?current:next);
-  const sharedUrl=new URL(location.href);sharedUrl.pathname=mapPath(centre.lat,centre.lng,next);sharedUrl.searchParams.set('z',instance.map.getZoom().toFixed(2));history.replaceState(history.state,'',sharedUrl);keepUrl(sharedUrl.href);
+  const sharedUrl=new URL(location.href);sharedUrl.pathname=mapPath(centre.lat,centre.lng,next);sharedUrl.searchParams.set('z',String(Math.round(instance.map.getZoom()*100)/100));sharedUrl.searchParams.delete('p');history.replaceState(history.state,'',sharedUrl);keepUrl(sharedUrl.href);
   const parentOrigin=new URLSearchParams(location.search).get('parentOrigin');if(parentOrigin&&window.parent!==window)window.parent.postMessage({type:'cavi:view',lat:centre.lat,lon:centre.lng,zoom:instance.map.getZoom(),city:mapCitySlug(next)},parentOrigin);
   setTilted(instance.map.getPitch()>10);
   try{localStorage.setItem('atlas-view',JSON.stringify({center:[centre.lng,centre.lat],zoom:instance.map.getZoom(),bearing:instance.map.getBearing(),pitch:instance.map.getPitch()}))}catch{}};
@@ -411,11 +413,19 @@ function placeAddress(p:Place){
 // A house or a shop comes close; a town, a road or a micro-district opens at the zoom that shows it whole.
 function open(p:Place){if(choosePoint(p))return;const map=atlas.current?.map;if(!map)return;const zoom=focusZoom(p.tags);
  map.easeTo({center:[p.lon,p.lat],zoom:zoom>=17?Math.max(zoom,map.getZoom()):zoom,duration:400})}
+// The lists of places arrive one after another, so the shared one is looked for as they do; a spot that
+// matches nothing is opened as a point after a few seconds.
+useEffect(()=>{const link=wanted.current;if(!ready||!link)return;const [lon,lat]=link.center,spot={lat,lon};
+ let found:Place|undefined,near=12;for(const p of allPlaces){if(Math.abs(p.lat-lat)>.001||Math.abs(p.lon-lon)>.001)continue;const m=metersBetween(spot as Place,p);if(m<near){near=m;found=p}}
+ const show=(p:Place)=>{wanted.current=null;open(p)};
+ if(found&&(!isSettlement(found)||cityAreas.current[found.tags.name])){show(found);return}
+ const later=setTimeout(()=>{if(wanted.current)show(found||{id:`point:${lat.toFixed(7)},${lon.toFixed(7)}`,lat,lon,tags:{name:'Точка на карте'}})},6000);
+ return()=>clearTimeout(later)},[ready,allPlaces]);
 // «Дом» and «Работа» from the Profile: the next place chosen (a tap on the map or a search result) becomes that address.
 function pickedHome(p:Place){const slot=pickHome;if(!slot)return false;setPickHome(null);setHomePlace(slot,p);
  setNotice(`Адрес «${slot==='home'?'Дом':'Работа'}» сохранён: ${name(p)}`);return true}
 /** A link to this spot on the map: the phone's share sheet, or the clipboard where there is none. */
-async function share(p:Place){const url=new URL(mapPath(p.lat,p.lon,cityAt(p.lat,p.lon)?.name??COUNTRY_NAME),location.origin);url.searchParams.set('z',String(focusZoom(p.tags)));
+async function share(p:Place){const url=new URL(mapPath(p.lat,p.lon,cityAt(p.lat,p.lon)?.name??COUNTRY_NAME),location.origin);url.searchParams.set('z',String(focusZoom(p.tags)));url.searchParams.set('p','1');
  try{if(navigator.share){await navigator.share({title:name(p),text:`${name(p)} — Cavi Maps`,url:url.href});return}}catch(e){if((e as Error)?.name==='AbortError')return}
  // Without the phone's own share sheet: Telegram, WhatsApp or the link, as a small sheet of our own.
  setShareTo({title:name(p),url:url.href})}

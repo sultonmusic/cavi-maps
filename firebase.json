@@ -24,6 +24,9 @@
         {
           "source": "/Capline-Group/Maps/Tajikistan/**",
           "destination": "/index.html"
+        }, {
+          "source": "/Tajikistan/**",
+          "destination": "/index.html"
         }
       ],
       "headers": [
@@ -79,6 +82,9 @@
         },
         {
           "source": "/Capline-Group/Maps/Tajikistan/**",
+          "destination": "/index.html"
+        }, {
+          "source": "/Tajikistan/**",
           "destination": "/index.html"
         }
       ],

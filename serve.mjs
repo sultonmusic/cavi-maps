@@ -20,7 +20,7 @@ const handleRequest=async(req,res)=>{
  try {if(await adminApi(req,res))return} catch {res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Ошибка сервера'}));return}
  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return}
  let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname)}catch{res.writeHead(400);res.end();return}
- const file=path.resolve(root,'.'+((['/', '/admin', '/admin/'].includes(pathname)||/^\/Capline-Group\/Maps\/Tajikistan\/[^/]+\/-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?\/?$/.test(pathname))?'/index.html':pathname));
+ const file=path.resolve(root,'.'+((['/', '/admin', '/admin/'].includes(pathname)||/^(?:\/Capline-Group\/Maps)?\/Tajikistan\/[^/]+\/-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?\/?$/.test(pathname))?'/index.html':pathname));
  const relative=path.relative(root,file);
  if(relative.startsWith('..')||path.isAbsolute(relative)||!existsSync(file)||!statSync(file).isFile()){res.writeHead(404);res.end('Not found');return}
  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Content-Length':statSync(file).size,'Cache-Control':pathname.startsWith('/assets/')?'public, max-age=31536000, immutable':'no-cache','X-Content-Type-Options':'nosniff'});
