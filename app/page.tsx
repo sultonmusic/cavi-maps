@@ -429,7 +429,7 @@ useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),6000);retu
 const hadSelected=useRef(false);
 // Leaving the search tab (the bottom menu on a wide screen) puts the card away.
 useEffect(()=>{if(tab!=='search')setSelected(null)},[tab]);
-const update=useUpdate();
+const update=useUpdate(navigating||plannerOpen);
 // Inside the Android app: its opening screen stays up until the map is drawn here.
 useEffect(()=>{if(!EMBED||!ready||window.parent===window)return;
  let told=false;const tell=()=>{if(!told){told=true;window.parent.postMessage({type:'cavi-maps-ready'},'*')}};
@@ -533,6 +533,7 @@ const nearby=selected&&cardTab==='near'?places.filter(p=>p.id!==selected.id&&(p.
 const wantRoute=useRef(false);
 function goSearch(){setTab('search');setPlannerOpen(false);setSelected(null);setSheet('half');setTimeout(()=>searchRef.current?.focus(),80)}
 return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(plannerOpen?" route-planning":"")+(navigating?" is-navigating":"")+(placeOpen?" place-open":"")+(kb?" kb-open":"")+(kbSnap?" kb-snap":"")+(sheet==='full'&&searchTab&&!placeOpen?" sheet-tall":"")} data-tab={navTab} style={{'--sheet-peek':peek+'px'} as React.CSSProperties}>
+ {update.installing&&<div className="cv-updating" role="status"><span className="mini-spinner"/>Обновляем карту…</div>}
 <section className="map-wrap" aria-label="Интерактивная карта"><div ref={node} className="map"/><RoutePlanner atlasRef={atlas} ready={ready} places={allPlaces} saved={saved} destination={destination} open={plannerOpen} onClose={()=>setPlannerOpen(false)} onDestinationChange={setDestination} onNavigationChange={setNavigating} pickRef={routePick} findHouses={findHouses}/></section>
 
 {/* Map buttons: view and north at the top, zoom in the middle, «where am I» above the sheet. */}

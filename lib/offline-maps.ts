@@ -136,7 +136,16 @@ function post(target: ServiceWorker, urls: string[]): Promise<string[]> {
 /** Asks the service worker to keep these site paths, a few at a time, reporting progress. Files it
     already has are skipped by the worker, so saving an area again only fetches what is missing.
     Stopping with `signal` finishes the chunk in flight and returns. */
+let saving = 0;
+/** True while files are being saved for offline use: the page should not reload then. */
+export const savingMaps = () => saving > 0;
+
 export async function saveUrls(urls: readonly string[], onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<SaveResult> {
+  saving++;
+  try { return await saveAll(urls, onProgress, signal) } finally { saving-- }
+}
+
+async function saveAll(urls: readonly string[], onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<SaveResult> {
   const total = urls.length, failed: string[] = [];
   if (!offlineSupported()) return { failed: [...urls], aborted: false };
   // Ask the browser not to clear the saved map when space runs low (Chrome decides silently).
