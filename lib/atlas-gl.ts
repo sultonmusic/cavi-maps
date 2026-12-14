@@ -28,7 +28,7 @@ import { keepRight, type Mode } from './travel.mjs'
 import { POI_COLOURS, POI_IMAGE_PREFIX, POI_MINZOOM, POI_RANK_FILTER, poiIconSizeExpression, poiLabelOffset } from './poi-icons.mjs'
 import { addPoiImage, poiIconBoxes, poiPlacement } from './poi-draw'
 import { countryKey, liftOffset, pickBuilding, standsBefore, type BuildingCatalogue, type BuildingRecord, type BuildingSolid } from './building-pick'
-import { createRoadLabels } from './road-labels'
+import { createRoadLabels, SIGNS_MIN_PITCH, SIGNS_MIN_ZOOM } from './road-labels'
 import type { RoadRoute } from './road-routes'
 
 type Bundle = Record<string, RawFeature[]>
@@ -1385,7 +1385,11 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     }
     // Shields go in the room the names left, and answer a tap as kind 'route' with the route id.
     const shieldBoxes: { box: number[]; label: AtlasLabel }[] = []
-    if (!tidy) roadLabels.drawShields({ ctx, map, zoom, width: size.width, height: size.height, floor, west, east, south, north, occupied, boxes: shieldBoxes })
+    const banners = map.getPitch() >= SIGNS_MIN_PITCH && zoom >= SIGNS_MIN_ZOOM
+    const frame = { ctx, map, zoom, width: size.width, height: size.height, floor, west, east, south, north, occupied, boxes: shieldBoxes, banners }
+    if (!tidy) roadLabels.drawShields(frame)
+    // Signs beside the road stay up in the tidy view too: they are part of the road, not a map label.
+    if (banners) roadLabels.drawSigns(frame)
     boxes.push(...shieldBoxes)
   }
   map.on('render', drawLabels)
