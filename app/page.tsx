@@ -31,6 +31,7 @@ import {CITY_PHOTOS} from '@/lib/city-photos';
 import {photoKey,usePlacePhotos} from '@/lib/place-photos';
 import PhotoSlider from '@/components/photo-slider';
 import {useTownRank} from '@/lib/town-rank';
+import {townFacts} from '@/lib/town-facts';
 import TownRankSheet from '@/components/town-rank-sheet';
 import {flushSync} from 'react-dom';
 import type {Marker} from 'maplibre-gl';
@@ -608,6 +609,11 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  {selected&&(()=>{const pc=cats.find(c=>c[0]===category(selected));const PIcon=pc?pc[2]:null;const hue=pc?CHIP_COLORS[pc[0]]:'#2f6bff';
  const hours=openState(selected.tags.opening_hours),isSaved=saved.includes(selected.id),coords=`${selected.lat.toFixed(6)}, ${selected.lon.toFixed(6)}`,source=selected.tags['atlas:road-id']||(/^(node|way|relation)\//.test(selected.id)?selected.id:'');
  const copyCoords=async()=>{try{await navigator.clipboard.writeText(coords);setNotice('Координаты скопированы')}catch{setNotice(coords)}};
+ const copyText=async(text:string,done:string)=>{try{await navigator.clipboard.writeText(text);setNotice(done)}catch{setNotice(text)}};
+ // A town or a village is addressed from the country down; what more is known about it follows.
+ const facts=settlement?townFacts(selected.tags.name,selected.lat,selected.lon):undefined;
+ const fullAddress=settlement?['Таджикистан',selected.tags['atlas:region']||nearestCity(selected.lat,selected.lon)?.city.region,facts?.district,name(selected)].filter(Boolean).join(', '):'';
+ const copyRow=(icon:React.ReactNode,text:string,sub:string,done:string)=><button type="button" className="cv-line-item" onClick={()=>void copyText(text,done)}><span className="ci">{icon}</span><span className="tx">{text}<small>{sub} · нажмите, чтобы скопировать</small></span></button>;
  const tabs=[['info','Обзор'],['near','Рядом'],...(rateKey?[['reviews','Отзывы']]:[]),...(selectedBusiness?[['about','Меню']]:[])] as ['info'|'near'|'reviews'|'about',string][];
  const photo=settlement?CITY_PHOTOS[selected.tags.name]:undefined;
  const commons=photo&&<PhotoSlider key={photo.file} alt={name(selected)} photos={[{id:photo.file,src:siteUrl('/city-photos/'+photo.file),credit:<a href={photo.page} target="_blank" rel="noreferrer">Фото: {photo.author} · {photo.license}</a>}]}/>;
@@ -648,12 +654,19 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   <nav className="cv-tabs" role="tablist">{tabs.map(([id,label])=><button key={id} role="tab" aria-selected={cardTab===id} className={cardTab===id?'on':''} onClick={()=>setCardView({id:selected.id,tab:id})}>{label}</button>)}</nav>
   {cardTab==='info'&&<div className="cv-block">
    <b className="cv-block-h">Информация</b>
-   {row(<Icon name="pin" size={18}/>,placeAddress(selected),selected.tags['atlas:type']==='route'?'Страна и длина':'Адрес')}
+   {settlement?copyRow(<Icon name="pin" size={18}/>,fullAddress,'Адрес','Адрес скопирован'):row(<Icon name="pin" size={18}/>,placeAddress(selected),selected.tags['atlas:type']==='route'?'Страна и длина':'Адрес')}
+   {facts&&copyRow(<b aria-hidden="true">ZIP</b>,facts.zip,'Почтовый индекс','Индекс скопирован')}
+   {facts&&row(<Icon name="pin" size={18}/>,`Основан в ${facts.founded} году`,facts.status[0].toUpperCase()+facts.status.slice(1))}
    {phone&&row(<Icon name="phone" size={18}/>,phone,'Телефон','tel:'+phone)}
    <button type="button" className="cv-line-item" onClick={()=>void copyCoords()}><span className="ci"><Icon name="gps" size={18}/></span><span className="tx">{coords}<small>Координаты · нажмите, чтобы скопировать</small></span></button>
    {selected.tags['atlas:ref-status']==='project'&&<span className="cv-tag a">{selected.tags.ref}: проектный номер Cavi Maps — не официальный</span>}
    {selected.tags['atlas:ref-status']==='old'&&<span className="cv-tag a">{selected.tags.ref}: обозначение Cavi Maps для прежнего номера {selected.tags['atlas:old-ref']} — не официальное</span>}
    {selected.tags['atlas:naming']==='proposed'&&<p className="cv-hint">Авторское название Cavi Maps. {selected.tags['atlas:type']==='district'?'Границы зоны приблизительные. ':''}Официальное название не подтверждено.</p>}
+   {facts&&<>
+    <b className="cv-block-h cv-faq-h">Вопросы о городе</b>
+    {facts.questions.map(([question,answer])=><details className="cv-faq" key={question}><summary>{question}</summary><p>{answer}</p></details>)}
+    <p className="cv-hint">Проверено {facts.checked}. Источники: {facts.sources.map(([title,href],i)=><span key={href}>{i?', ':''}<a href={href} target="_blank" rel="noreferrer">{title}</a></span>)}.</p>
+   </>}
   </div>}
   {cardTab==='near'&&<div className="cv-block"><b className="cv-block-h">Рядом</b>{nearby.map(({p,m})=>{const c=cats.find(c=>c[0]===category(p))!;const CatIcon=c[2];return <button className="cv-line-item" key={p.id} onClick={()=>open(p)}><span className="ci" style={{color:CHIP_COLORS[c[0]]}}><CatIcon size={18}/></span><span className="tx">{name(p)}<small>{placeKind(p)}</small></span><span className="end">{distanceLabel(m)}</span></button>})}</div>}
   {cardTab==='about'&&selectedBusiness&&<div className="cv-block"><BusinessDetails key={selectedBusiness.id} business={{...selectedBusiness,reviewsEnabled:false}} reviews={live.state.reviews} submitReview={live.submitReview}/></div>}
