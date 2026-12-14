@@ -46,9 +46,18 @@ service cloud.firestore {
       allow delete: if admin();
     }
     match /reviews/{id} {
-      allow read: if admin() || (resource.data.status == 'approved' && (placeReview(resource.data.businessId) || businessVisible(resource.data.businessId)));
+      // Its author reads their own review whatever its state, changes its words and stars (it is then checked again) and may delete it.
+      function mine() { return request.auth != null && resource.data.authorUid == request.auth.uid; }
+      allow read: if admin() || mine() || (resource.data.status == 'approved' && (placeReview(resource.data.businessId) || businessVisible(resource.data.businessId)));
       allow create: if request.auth != null && request.resource.data.keys().hasOnly(['id','businessId','name','rating','text','status','createdAt','authorUid','place']) && (!('place' in request.resource.data) || optionalText(request.resource.data.place,200)) && request.resource.data.id == id && request.resource.data.authorUid == request.auth.uid && nonempty(request.resource.data.businessId,160) && (placeReview(request.resource.data.businessId) || businessVisible(request.resource.data.businessId)) && nonempty(request.resource.data.name,100) && nonempty(request.resource.data.text,2000) && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5 && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time;
-      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) && request.resource.data.status in ['pending','approved','rejected'] && request.resource.data.updatedAt is number;
+      allow update: if (admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) && request.resource.data.status in ['pending','approved','rejected'] && request.resource.data.updatedAt is number)
+        || (mine() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','rating','status','updatedAt']) && request.resource.data.status == 'pending' && nonempty(request.resource.data.text,2000) && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5 && request.resource.data.updatedAt == request.time);
+      allow delete: if admin() || mine();
+    }
+    // The yearly ranking of towns: written once by the administrator's panel from 6 January, never changed, read by all.
+    match /rankings/{id} {
+      allow read: if true;
+      allow create: if admin() && request.resource.data.keys().hasOnly(['year','at','places']) && request.resource.data.year is int && request.resource.data.year >= 2027 && id == string(request.resource.data.year) && request.time >= timestamp.date(request.resource.data.year,1,6) && request.resource.data.places is list && request.resource.data.places.size() <= 10 && request.resource.data.at == request.time;
       allow delete: if admin();
     }
     // Chat with the operator: one per anonymous identity, read by its owner and the administrator.

@@ -640,3 +640,7 @@ button.cv-stat{text-align:center}
 .cv-rank{flex:none;display:inline-flex;align-items:center;height:28px;padding:0 11px;margin-bottom:5px;border-radius:14px;background:#1a6fe8;color:#fff;font-size:14px;font-weight:700;white-space:nowrap}
 .cv-place.mini .cv-title-row{align-items:center}
 .cv-place.mini .cv-rank{margin-bottom:8px}
+
+.cv-rv-acts{display:flex;gap:10px;margin-top:8px}
+.cv-place .cv-rv-acts button{height:36px;padding:0 16px;border:0;border-radius:18px;background:var(--cv-card2);color:var(--cv-text);font-size:14px}
+.cv-place .cv-rv-acts button.danger{color:#e5484d}

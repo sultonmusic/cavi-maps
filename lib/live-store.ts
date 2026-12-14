@@ -200,14 +200,22 @@ export function useLiveMap(admin = false) {
   const watchPlace = useCallback((placeKey: string, commentsId: string, listener: (social: PlaceSocial) => void) => {
     const db = runtime.current?.db, auth = runtime.current?.auth
     if (!db || !auth) return () => {}
-    let votes: PlaceVote[] = [], reviews: Review[] = []
-    const emit = () => listener({ votes, reviews, uid: auth.currentUser?.uid ?? '' })
+    let votes: PlaceVote[] = [], reviews: Review[] = [], own: Review[] = [], stopOwn = () => {}, ownUid = ''
+    const read = (snap: { docs: { data(): Record<string, any> }[] }) => snap.docs.map(doc => { const data = doc.data(); return { ...data, createdAt: data.createdAt?.toMillis?.() ?? data.createdAt ?? Date.now() } as Review })
+    // The author's own reviews come whatever their state, so they can be changed or deleted.
+    const emit = () => { const uid = auth.currentUser?.uid ?? ''; listener({ votes, reviews: [...own, ...reviews.filter(r => !own.some(mine => mine.id === r.id))].sort((a, b) => b.createdAt - a.createdAt), uid }) }
+    const watchOwn = () => {
+      const uid = auth.currentUser?.uid ?? ''
+      if (uid !== ownUid) { stopOwn(); ownUid = uid; own = []
+        stopOwn = uid ? onSnapshot(query(collection(db, 'reviews'), where('businessId', '==', commentsId), where('authorUid', '==', uid)), snap => { own = read(snap); emit() }, () => {}) : () => {} }
+      emit()
+    }
     const stops = [
       onSnapshot(query(collection(db, 'placeRatings'), where('placeKey', '==', placeKey)), snap => { votes = snap.docs.map(doc => ({ uid: String(doc.data().authorUid), rating: Number(doc.data().rating) })); emit() }, () => {}),
-      onSnapshot(query(collection(db, 'reviews'), where('businessId', '==', commentsId), where('status', '==', 'approved')), snap => { reviews = snap.docs.map(doc => { const data = doc.data(); return { ...data, createdAt: data.createdAt?.toMillis?.() ?? data.createdAt ?? Date.now() } as Review }).sort((a, b) => b.createdAt - a.createdAt); emit() }, () => {}),
-      onAuthStateChanged(auth, emit),
+      onSnapshot(query(collection(db, 'reviews'), where('businessId', '==', commentsId), where('status', '==', 'approved')), snap => { reviews = read(snap); emit() }, () => {}),
+      onAuthStateChanged(auth, watchOwn),
     ]
-    return () => stops.forEach(stop => stop())
+    return () => { stops.forEach(stop => stop()); stopOwn() }
   }, [])
   const voter = async () => {
     const db = runtime.current?.db, auth = runtime.current?.auth
@@ -226,6 +234,16 @@ export function useLiveMap(admin = false) {
     const ref = doc(collection(db, 'reviews'))
     await setDoc(ref, { id: ref.id, businessId: commentsId, place: place.replace(/[<>]/g, '').slice(0, 200), name, text, rating, status: 'pending', createdAt: serverTimestamp(), authorUid: uid })
   }, [])
+  const editReview = useCallback(async (id: string, text: string, rating: number) => {
+    validName(text, 2000)
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error('Выберите оценку от 1 до 5')
+    const { db } = await voter()
+    await updateDoc(doc(db, 'reviews', firebaseId(id)), { text, rating, status: 'pending', updatedAt: serverTimestamp() })
+  }, [])
+  const deleteReview = useCallback(async (id: string) => {
+    const { db } = await voter()
+    await deleteDoc(doc(db, 'reviews', firebaseId(id)))
+  }, [])
   const moderateReview = useCallback((id: string, status: Review['status']) => perform(async () => { if (!sessionRef.current?.admin) throw new Error('Войдите в панель администратора'); if (!['pending', 'approved', 'rejected'].includes(status)) throw new Error('Некорректный статус'); if (runtime.current?.db) await updateDoc(doc(runtime.current.db, 'reviews', firebaseId(id)), { status, updatedAt: Date.now() }); else await api('reviews/moderate', 'PUT', { id, status }) }), [perform])
-  return { state, ready, connected, error, session, login, logout, saveRoad, deleteRoad, saveDistrict, saveBusiness, deleteBusiness, saveBuilding, deleteBuilding, saveBuildingInfo, deleteBuildingInfo, saveCityObject, deleteCityObject, submitReview, moderateReview, townVotes, reviewCount, watchPlace, ratePlace, commentPlace }
+  return { state, ready, connected, error, session, login, logout, saveRoad, deleteRoad, saveDistrict, saveBusiness, deleteBusiness, saveBuilding, deleteBuilding, saveBuildingInfo, deleteBuildingInfo, saveCityObject, deleteCityObject, submitReview, moderateReview, townVotes, reviewCount, watchPlace, ratePlace, commentPlace, editReview, deleteReview }
 }

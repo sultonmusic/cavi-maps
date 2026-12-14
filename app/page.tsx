@@ -550,7 +550,7 @@ const [social,setSocial]=useState<{key:string;votes:{uid:string;rating:number}[]
 useEffect(()=>{if(!rateKey||!live.ready)return;return live.watchPlace(rateKey,commentsId,data=>setSocial({key:rateKey,...data}))},[rateKey,commentsId,live.ready]);
 const seen=social.key===rateKey?social:{votes:[],reviews:[] as Review[],uid:''};
 // Older reviews of organisations carry their own stars; they count unless the same device has rated since.
-const stars=[...seen.votes.map(v=>v.rating),...seen.reviews.filter(r=>!seen.votes.some(v=>v.uid===r.authorUid)&&!r.businessId.startsWith('place:')).map(r=>r.rating)];
+const stars=[...seen.votes.map(v=>v.rating),...seen.reviews.filter(r=>r.status==='approved'&&!seen.votes.some(v=>v.uid===r.authorUid)&&!r.businessId.startsWith('place:')).map(r=>r.rating)];
 const rating=stars.length?stars.reduce((sum,n)=>sum+n,0)/stars.length:0,myRating=seen.votes.find(v=>v.uid===seen.uid)?.rating??0;
 const townRank=useTownRank(rateKey.startsWith('town:')?rateKey:'',live.ready,live,`${rateKey}:${stars.length}:${rating}`);
 const cardTab=selected&&cardView.id===selected.id?cardView.tab:'info';
@@ -655,7 +655,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   </div>}
   {cardTab==='near'&&<div className="cv-block"><b className="cv-block-h">Рядом</b>{nearby.map(({p,m})=>{const c=cats.find(c=>c[0]===category(p))!;const CatIcon=c[2];return <button className="cv-line-item" key={p.id} onClick={()=>open(p)}><span className="ci" style={{color:CHIP_COLORS[c[0]]}}><CatIcon size={18}/></span><span className="tx">{name(p)}<small>{placeKind(p)}</small></span><span className="end">{distanceLabel(m)}</span></button>})}</div>}
   {cardTab==='about'&&selectedBusiness&&<div className="cv-block"><BusinessDetails key={selectedBusiness.id} business={{...selectedBusiness,reviewsEnabled:false}} reviews={live.state.reviews} submitReview={live.submitReview}/></div>}
-  {cardTab==='reviews'&&rateKey&&<div className="cv-block"><PlaceReviews key={selected.id} place={rateKey} mine={myRating} reviews={seen.reviews} onRate={n=>live.ratePlace(rateKey,n)} onComment={(who,text,n)=>live.commentPlace(commentsId,name(selected),who,text,n)} onSignIn={()=>{setTab('profile');setSheet('peek');setLoginAsk(n=>n+1)}}/></div>}
+  {cardTab==='reviews'&&rateKey&&<div className="cv-block"><PlaceReviews key={selected.id} place={rateKey} mine={myRating} reviews={seen.reviews} uid={seen.uid} onEdit={live.editReview} onDelete={live.deleteReview} onRate={n=>live.ratePlace(rateKey,n)} onComment={(who,text,n)=>live.commentPlace(commentsId,name(selected),who,text,n)} onSignIn={()=>{setTab('profile');setSheet('peek');setLoginAsk(n=>n+1)}}/></div>}
  </div>
  <div className="cv-place-cta"><button className="cv-cta" onClick={()=>beginRoute(selected)}><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="4.2" width="15.6" height="15.6" rx="3" transform="rotate(45 12 12)" fill="#fff"/><path d="M8.5 15v-3a1.5 1.5 0 0 1 1.5-1.5h5M13.2 8.4l2.4 2.1-2.4 2.1" fill="none" stroke="#1a6fe8" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"/></svg>Маршрут</button></div>
  </>})()}
