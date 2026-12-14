@@ -50,7 +50,7 @@ body:has(.cv-app){background:var(--cv-bg);font-family:var(--cv-font);color:var(-
 .cv-app:is(.sheet-tall,.place-open,.is-navigating,.route-planning) .cv-zoom{opacity:0;pointer-events:none;transform:translate(20px,-50%)}
 .cv-app.sheet-tall:not(.is-navigating) .cv-fabs{opacity:0;pointer-events:none;transform:translateX(20px)}
 /* While driving, 2D/3D and north stay at hand, under the speed and the limit. */
-.cv-app.is-navigating .cv-fabs{top:calc(var(--cv-safe-t) + 290px)}
+.cv-app.is-navigating .cv-fabs{top:calc(var(--cv-safe-t) + 190px)}
 .cv-app:is(.is-navigating,.route-planning,.sheet-tall) .cv-locate,.cv-app:is([data-tab=profile],[data-tab=places]) :is(.cv-locate,.cv-zoom,.cv-fabs){opacity:0;pointer-events:none}
 
 /* ---- category chips over the map -------------------------------------------------------------- */

@@ -24,6 +24,8 @@ export type RoadLabelFrame = {
   occupied: number[][]
   /** The 3D view: official numbers stand as signs by the road instead of lying flat on it. */
   banners?: boolean
+  /** Turns of the route being driven; no board stands within SIGN_TURN_METERS of one. */
+  turns?: { lat: number; lon: number }[]
   /** Tap targets: a road label comes back from labelAt/pick as kind 'route' with the route id as owner. */
   boxes: { box: number[]; label: FrameLabel }[]
 }
@@ -185,6 +187,7 @@ type ShieldRoute = { route: RoadRoute; shield: NonNullable<ReturnType<typeof shi
  * for someone driving towards `b`, which is `heading` degrees from north. It stays there. */
 export type SignSite = { road: { lon: number; lat: number }; a: [number, number]; b: [number, number]; heading: number; guide?: Guide }
 export const SIGN_SITE_METERS = 800
+const SIGN_TURN_METERS = 500
 /** Half the width of the carriageway, in metres, by kind of road: the pole stands just past it. */
 const HALF_ROAD: Record<RouteHw, number> = { motorway: 11, trunk: 9, primary: 7, secondary: 6, tertiary: 5, other: 4.5 }
 /** The board spans the lanes of its direction from the pole on the right shoulder, as a real one does. */
@@ -612,6 +615,7 @@ export function createRoadLabels() {
         const { lon, lat } = site.road
         if (lon < frame.west || lon > frame.east || lat < frame.south || lat > frame.north) continue
         const east = 111320 * Math.cos(lat * RAD), north = 110540, way = site.heading * RAD, out = half + POLE_GAP
+        if (frame.turns?.some(turn => Math.hypot((turn.lon - lon) * east, (turn.lat - lat) * north) < SIGN_TURN_METERS)) continue
         const foot = map.project([lon + Math.cos(way) * out / east, lat - Math.sin(way) * out / north])
         if (!Number.isFinite(foot.x) || foot.y < floor || foot.y > height * 1.6) continue
         const side = map.project([lon + 10 * Math.cos(turn) / east, lat - 10 * Math.sin(turn) / north]), point = map.project([lon, lat])
