@@ -107,6 +107,8 @@ function heightStated(info?: HeightInfo | null) {
    the map, so the layers reach down to those tiles and the fade follows the map zoom;
    otherwise houses arrive a whole tile at a time as the distance comes closer. */
 const HOUSE_MINZOOM = 13
+// House numbers, from a street-wide view: where two would overlap, only one is written.
+const NUMBER_MINZOOM = 15.5
 const HOUSE_OPACITY = ['interpolate', ['linear'], ['zoom'], 14, 0, 15, 1]
 const PAVING = 'atlas-paving'
 const LANE_ARROW = 'atlas-lane-arrow'
@@ -1323,7 +1325,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       .concat(zoom >= 15 ? placeLabels.filter(label => placed.has(label.owner)) : [])
       .concat(zoom >= 13 ? plainLabels.filter(label => zoom >= label.minzoom) : [])
       .concat(zoom >= 16 && !tidy ? stopLabels : [])
-      .concat(zoom >= 17 && !tidy ? houseLabels : [])
+      .concat(zoom >= NUMBER_MINZOOM && !tidy ? houseLabels : [])
     const ordered = candidates.slice().sort((a, b) => (LABEL_RANK[a.kind] ?? 9) - (LABEL_RANK[b.kind] ?? 9) || (a.priority ?? 0) - (b.priority ?? 0))
     for (const label of ordered) {
       // Country, city, town and neighbourhood names stay above the discs; the rest give way to them.
@@ -1814,13 +1816,13 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
       const street = streetIndex >= 0 ? houseData?.streets?.[streetIndex] : undefined
       return [{
         lon: shape.centre[0], lat: shape.centre[1], name: String(number), kind: 'house',
-        minzoom: 17, maxzoom: null, owner: street ? `house:${street}:${number}` : undefined,
+        minzoom: NUMBER_MINZOOM, maxzoom: null, owner: street ? `house:${street}:${number}` : undefined,
       }]
     })
     for (const house of ownNumbers()) {
       const record = adminByKey.get(`admin:${house.id}`)
       if (record) { record.number = house.number; record.street = house.street }
-      houseLabels.push({ lon: house.lon, lat: house.lat, name: String(house.number), kind: 'house', minzoom: 17, maxzoom: null, owner: `house:${house.street}:${house.number}` })
+      houseLabels.push({ lon: house.lon, lat: house.lat, name: String(house.number), kind: 'house', minzoom: NUMBER_MINZOOM, maxzoom: null, owner: `house:${house.street}:${house.number}` })
     }
   }
 
