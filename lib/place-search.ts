@@ -115,7 +115,7 @@ const REF_LETTERS: Record<string, string> = {
 export function refKey(value: string): string {
   if (!value) return '';
   return value.toLowerCase().replace(/[а-яёӣӯҳқғҷ]/g, c => REF_LETTERS[c] ?? '').toUpperCase()
-    .replace(/[^0-9A-Z]/g, '').replace(/^RA(?=\d)/, 'RB').replace(/\d+/g, digits => digits.replace(/^0+/, ''));
+    .replace(/[^0-9A-Z]/g, '').replace(/^RA(?=\d)/, 'RB').replace(/^RM(?=\d)/, 'RJ').replace(/^RO(?=\d)/, 'AH').replace(/\d+/g, digits => digits.replace(/^0+/, ''));
 }
 
 /** Whether the query looks like a road number: 'R-303', 'р303', 'M41', 'rb 04'. */

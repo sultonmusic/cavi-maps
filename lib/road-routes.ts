@@ -5,6 +5,7 @@
  */
 import { createStreetIndex, type Road } from './street-index'
 import type { MapPlace } from './map-places'
+import { isSignKind, roadSign } from './road-sign'
 
 /** 'project': a Cavi Maps project number (CM-12) on a main road OpenStreetMap gives none; not official. */
 export type RouteClass = 'rb' | 'rj' | 'intl' | 'local' | 'foreign' | 'project' | 'none'
@@ -53,9 +54,10 @@ const CLASS_RANK: Record<RouteClass, number> = { rb: 0, rj: 1, local: 2, intl: 3
 const RAD = Math.PI / 180
 const EARTH = 6_371_008.8
 
-/** The data calls a main road «РБ»; the sign says «РОҲИ АСОСӢ», so it is shown as «РА». */
+/** The data calls a main road «РБ» and a local one «РҶ» (or the typo «РЧ»); the signs say «РОҲИ АСОСӢ» and «РОҲИ МАҲАЛЛӢ»,
+ * so they are shown as «РА» and «РМ»; an Asian road «AH» is «РО» (Роҳи Осиё). */
 export function shownRefs(text: string): string {
-  return text.replace(/РБ(?=[\s-]?\d)/g, 'РА')
+  return text.replace(/РБ(?=[\s-]?\d)/g, 'РА').replace(/Р[ҶЧ](?=[\s-]?\d)/g, 'РМ').replace(/\bAH(?=[\s-]?\d)/g, 'РО')
 }
 
 /** Road numbers compared loosely: 'РБ-04', 'rb 4' and 'RB04' are all 'RB4'; 'Р-303' is 'R303'. */
@@ -72,6 +74,10 @@ function latinKey(text: string): string {
   return String(text ?? '').toUpperCase().replace(/[\s\-_.·–—]/g, '').replace(/[А-ЯЁҶ]/g, char => TRANSLIT[char] ?? char)
     // «РА19» as shown is «РБ19» in the data: both are the same road.
     .replace(/^RA(?=\d)/, 'RB')
+    // «РМ26» as shown is «РҶ026» in the data.
+    .replace(/^RM(?=\d)/, 'RJ')
+    // «РО7» as shown is «AH7» in the data (Роҳи Осиё).
+    .replace(/^RO(?=\d)/, 'AH')
 }
 
 export function refClass(ref: string | null): RouteClass {
@@ -100,10 +106,10 @@ export function shieldOf(route: { ref: string | null; cls: RouteClass }): { kind
   if (old && route.cls !== 'project') return { kind: 'old', text: `K${old[1]}-${Number(old[2])}`, project: false }
   switch (route.cls) {
     case 'rb': return { kind: 'rb', text: `РА${digits.padStart(2, '0')}${suffix}`, project: false }
-    case 'rj': return { kind: 'rj', text: `РҶ${digits.padStart(3, '0')}${suffix}`, project: false }
+    case 'rj': return { kind: 'rj', text: `РМ${digits.padStart(3, '0')}${suffix}`, project: false }
     case 'intl': {
       const match = latinKey(ref).match(/^([A-Z]+)(\d+)/)
-      if (match?.[1] === 'AH') return { kind: 'ah', text: `AH${Number(match[2])}`, project: false }
+      if (match?.[1] === 'AH') return { kind: 'ah', text: `РО${Number(match[2])}`, project: false }
       if (match?.[1] === 'E') return { kind: 'e', text: `E${match[2].padStart(3, '0')}`, project: false }
       return { kind: 'foreign', text: ref, project: false }
     }
@@ -272,9 +278,23 @@ export function isLabelled(route: RoadRoute): boolean {
   return !!route.ref || !!route.name || route.ways.some(way => way.name)
 }
 
+/** What an official road is called: the words on its sign (lib/road-sign.ts), as written there. */
+const OFFICIAL_KINDS: readonly ShieldKind[] = ['rb', 'rj', 'ah', 'e']
+const officialName = (kind: ShieldKind | undefined): string | undefined => kind && OFFICIAL_KINDS.includes(kind) && isSignKind(kind) ? roadSign(kind, '').label : undefined
+
+/** The name shown beside a number: a main or local road keeps its own name (Памирский тракт) and is called
+ * by its sign only when it has none; an Asian or European route always is, its OSM name («Азиатский Маршрут AH7») is no name. */
+export function routeName(route: RoadRoute): string | null {
+  const kind = shieldOf(route)?.kind
+  const official = officialName(kind)
+  if (!official) return route.name
+  return kind === 'ah' || kind === 'e' || !route.name ? official : route.name
+}
+
 export function routeTitle(route: RoadRoute): string {
   const label = shieldOf(route)?.text ?? route.ref
-  return label && route.name ? `${label} · ${route.name}` : label || route.name || 'Дорога без номера'
+  const name = routeName(route)
+  return label && name ? `${label} · ${name}` : label || name || 'Дорога без номера'
 }
 
 const FOLD: Record<string, string> = { ё: 'е', ӣ: 'и', ӯ: 'у', ҷ: 'ч', ҳ: 'х', қ: 'к', ғ: 'г' }
@@ -286,7 +306,7 @@ function searchEntry(route: RoadRoute): SearchEntry {
   if (!entry) {
     const refs = [route.ref, shieldOf(route)?.text, ...route.refs].filter((value): value is string => !!value)
     const wayNames = [...new Set(route.ways.map(way => way.name).filter((value): value is string => !!value))]
-    entry = { keys: refs.map(ref => [refKey(ref), latinKey(ref)]), name: fold(route.name ?? ''), text: fold([route.name ?? '', ...wayNames].join(' | ')) }
+    entry = { keys: refs.map(ref => [refKey(ref), latinKey(ref)]), name: fold(route.name ?? ''), text: fold([route.name ?? '', routeName(route) ?? '', ...wayNames].join(' | ')) }
     searchCache.set(route, entry)
   }
   return entry

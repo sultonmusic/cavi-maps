@@ -13,7 +13,7 @@ import type {RoadRoutesApi} from '@/lib/use-road-routes';
 import './route-shield.css';
 
 const HW_TITLE: Record<RouteHw, string> = {motorway: 'Автомагистраль', trunk: 'Магистраль', primary: 'Основная дорога', secondary: 'Второстепенная дорога', tertiary: 'Местная дорога', other: 'Проезд'};
-const FILTERS = [['all', 'Все'], ['rb', 'РА'], ['rj', 'РҶ'], ['local', 'Местные'], ['intl', 'Международные'], ['none', 'Без номера']] as const;
+const FILTERS = [['all', 'Все'], ['rb', 'РА'], ['rj', 'РМ'], ['local', 'Местные'], ['intl', 'Международные'], ['none', 'Без номера']] as const;
 type Filter = typeof FILTERS[number][0];
 const CLASS_ORDER: Record<RouteClass, number> = {rb: 0, rj: 1, local: 2, intl: 3, foreign: 4, none: 5};
 const LIMIT = 150;

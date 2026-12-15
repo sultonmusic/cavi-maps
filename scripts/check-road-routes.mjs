@@ -39,7 +39,7 @@ function loadHelper(relative) {
 
 const R = loadHelper('lib/road-routes.ts')
 const L = loadHelper('lib/road-labels.ts')
-const { refKey, refClass, searchVariants, decodeRoadRoutes, applyRouteEdits, isLabelled, routeTitle, findRoutes, routePlace, routeShape, createRouteIndex, withProjectRefs } = R
+const { shownRefs, refKey, refClass, searchVariants, decodeRoadRoutes, applyRouteEdits, isLabelled, routeTitle, findRoutes, routePlace, routeShape, createRouteIndex, withProjectRefs } = R
 const S = R
 globalThis.Path2D ??= class {} // Node has no canvas paths; the sign is only drawn in browsers
 
@@ -71,9 +71,11 @@ for (const [ref, cls] of [['RB04', 'rb'], ['РБ04', 'rb'], ['Р-303', 'local'],
 assert.equal(refKey('РБ-04'), refKey('rb 4'))
 assert.equal(refKey('РБ-04'), 'RB4')
 assert.equal(refKey('Р-303'), 'R303')
-for (const [ref, cls, text] of [['РБ04', 'rb', 'РА04'], ['RB4', 'rb', 'РА04'], ['РҶ060a', 'rj', 'РҶ060a'], ['AH7', 'intl', 'AH7'], ['E8', 'intl', 'E008']]) assert.equal(S.shieldOf({ ref, cls }).text, text, `shield ${ref}`)
+for (const [ref, cls, text] of [['РБ04', 'rb', 'РА04'], ['RB4', 'rb', 'РА04'], ['РҶ060a', 'rj', 'РМ060a'], ['РЧ026', 'rj', 'РМ026'], ['РМ26', 'rj', 'РМ026'], ['AH7', 'intl', 'РО7'], ['РО7', 'intl', 'РО7'], ['E8', 'intl', 'E008']]) assert.equal(S.shieldOf({ ref, cls }).text, text, `shield ${ref}`)
 assert.equal(refKey('М41'), 'M41')
 assert.equal(refKey('РҶ026'), 'RJ26')
+assert.equal(refKey('РМ026'), 'RJ26', 'РМ as shown is РҶ in the data')
+assert.equal(shownRefs('РҶ026 Бустон, РЧ069, РБ04'), 'РМ026 Бустон, РМ069, РА04')
 const r303 = searchVariants('R-303')
 for (const variant of ['r-303', 'r303', 'р-303', 'р303']) assert.ok(r303.includes(variant), `searchVariants(R-303) has ${variant}: ${r303}`)
 const rb04 = searchVariants('РБ04')
@@ -112,7 +114,10 @@ near(pamir.bbox[0], 68.8, 1e-9, 'bbox west'); near(pamir.bbox[2], 68.82, 1e-9, '
 assert.deepEqual(pamir.source, { ref: 'РБ04', name: 'Памирский тракт' })
 assert.equal(decodeRoadRoutes({ version: 2, routes: [] }).length, 0)
 assert.equal(routeTitle(pamir), 'РА04 · Памирский тракт')
-assert.equal(routeTitle(byId.get('ref:РҶ026')), 'РҶ026')
+assert.equal(routeTitle(byId.get('ref:РҶ026')), 'РМ026 · РОҲИ МАҲАЛЛӢ')
+assert.equal(routeTitle({ ref: 'AH7', cls: 'intl', name: 'Азиатский Маршрут AH7' }), 'РО7 · РОҲИ ОСИЁ')
+assert.equal(routeTitle({ ref: 'E8', cls: 'intl', name: null }), 'E008 · РОҲИ АВРУПО')
+assert.equal(routeTitle({ ref: 'РБ09', cls: 'rb', name: null }), 'РА09 · РОҲИ АСОСӢ')
 assert.equal(isLabelled(byId.get('ref:РҶ026')), true)
 const extraFile = { ...file, kind: 'extra', names: [], routes: [{ id: 'way:77', ref: null, name: null, hw: 'primary', km: 1, ways: [record(77, -1, 0, line(69, 39, 2))] }] }
 const [stroke] = decodeRoadRoutes(extraFile)

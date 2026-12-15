@@ -19,6 +19,8 @@ for (const v of ['Р-303', 'R 303', 'r303', 'р303']) eq(refKey(v), 'R303', `ref
 for (const v of ['РБ04', 'RB4', 'rb 04', 'рб-4']) eq(refKey(v), 'RB4', `refKey(${v}): leading zeros do not count`);
 eq(refKey('РҶ068'), 'RJ68', 'refKey(РҶ068)');
 eq(refKey('рч 68'), 'RJ68', 'a Russian Ч typed for Ҷ');
+eq(refKey('рм 68'), 'RJ68', 'РМ as shown is РҶ in the data');
+eq(refKey('РО7'), 'AH7', 'РО as shown is AH in the data');
 eq(refKey('M41'), 'M41', 'refKey(M41)');
 eq(fold('Ҳисор'), 'хисор', 'fold Tajik letters');
 eq(fold('R-303'), 'r 303', 'fold punctuation');
