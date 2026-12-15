@@ -1047,10 +1047,6 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
         id: 'asphalt-zebra', type: 'fill', source: 'crossings', minzoom: 13,
         paint: { 'fill-color': MARKING, 'fill-opacity': FADE_IN as never },
       },
-      {
-        id: 'buildings-flat', type: 'fill', source: 'atlas', 'source-layer': 'buildings', minzoom: 15,
-        paint: { 'fill-color': '#dacfc0', 'fill-outline-color': '#c5b7a5' },
-      },
       // Walkways and squares stand a hand's height above the road and lawns a little higher,
       // so a path between two lawns still reads as a path from any tilt.
       {
@@ -1460,7 +1456,7 @@ export function createAtlasGL(node: HTMLElement, onError?: (message: string) => 
     const live = map.queryRenderedFeatures(around(12), { layers: layers(['asphalt-surface-live']) }).length > 0
     if (!kinds.size && !live) return null
     const main = kinds.has('road-main') || kinds.has('road-secondary')
-    const houses = map.queryRenderedFeatures(around(150), { layers: layers(['country-3d', 'houses-3d', 'admin-3d', 'buildings-flat']) }).length
+    const houses = map.queryRenderedFeatures(around(150), { layers: layers(['country-3d', 'houses-3d', 'admin-3d']) }).length
     if (houses >= 8) return main ? 60 : 40
     return main ? 90 : 60
   }
