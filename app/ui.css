@@ -718,3 +718,27 @@ button.cv-rank{border:0;cursor:pointer}
 /* The panel must not clip the button above it; a long list of steps scrolls by itself. */
 .cv-app.is-navigating .navigation-dock{overflow:visible}
 .cv-app.is-navigating .navigation-dock .turn-list{max-height:24dvh;overflow:auto}
+
+/* Route results laid out like a modern maps app: endpoint card, swipeable route cards, mode tabs with times at the bottom. */
+.cv-app .route-planner .route-card{display:flex;align-items:center;gap:4px;background:var(--cv-card2);border-radius:18px;padding:4px 6px 4px 14px;margin:2px 0 12px}
+.cv-app .route-planner .rc-main{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left;background:none!important;border:0!important;padding:0;color:var(--cv-text)!important}
+.cv-app .route-planner .rc-row{display:flex;align-items:center;gap:12px;min-height:40px}
+.cv-app .route-planner .rc-row+.rc-row{border-top:1px solid var(--cv-line)}
+.cv-app .route-planner .rc-dot{flex:none;width:18px;height:18px;border-radius:50%;box-sizing:border-box;border:5px solid #111;background:#fff}
+.cv-app .route-planner .rc-dot.b{border-color:#1687e6}
+.cv-app .route-planner .rc-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}
+.cv-app .route-planner .rc-btn{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:none!important;border:0!important;color:var(--cv-muted,#666)!important}
+.cv-app .route-planner .rc-btn:disabled{opacity:.3}
+.cv-app .route-planner .rc-variants{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 10px;padding:2px 16px 4px;scrollbar-width:none}
+.cv-app .route-planner .rc-option{flex:0 0 min(86%,360px);scroll-snap-align:start;min-width:0;align-items:stretch;gap:6px;padding:14px 14px 12px;border-radius:20px;cursor:pointer;text-align:left}
+.cv-app .route-planner .rc-top{display:flex;align-items:center;gap:8px}
+.cv-app .route-planner .rc-top strong{font-size:24px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+.cv-app .route-planner .rc-eta{color:var(--cv-muted,#666)!important;font-size:15px;white-space:nowrap}
+.cv-app .route-planner .rc-top .start-navigation{margin-left:auto;width:auto;min-height:40px;padding:0 20px;border-radius:999px;font-size:15px;font-weight:700;background:var(--cv-ink)!important;color:var(--cv-ink-text)!important}
+.cv-app .route-planner .rc-sub{font-size:13px;color:var(--cv-muted,#666)!important}
+.cv-app .route-planner .preview-actions{margin-top:2px;gap:8px}
+.cv-app .route-planner .preview-actions button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px}
+.cv-app .route-planner .preview-actions .demo-navigation{min-width:0}
+.cv-app .route-planner .mode-tabs{position:sticky;bottom:-14px;display:flex;gap:6px;margin:12px -16px -14px;padding:10px 16px 14px;background:var(--cv-card);border-top:1px solid var(--cv-line)}
+.cv-app .route-planner .mode-tabs button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 2px;border-radius:14px;background:none!important;border:2px solid transparent!important;color:var(--cv-muted,#666)!important;font-size:12px;font-weight:600;white-space:nowrap}
+.cv-app .route-planner .mode-tabs button.chosen{border-color:var(--cv-ink)!important;color:var(--cv-text)!important}
