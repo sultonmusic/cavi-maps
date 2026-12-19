@@ -572,7 +572,8 @@ button.cv-tile:active{transform:scale(.97)}
 .cv-share-manual input{height:46px;border-radius:12px;padding:0 12px;background:var(--cv-card2);color:var(--cv-text);border:1px solid var(--cv-line);font-size:14px}
 /* Long category names (Tajik, larger text) take the width they need; every way of travel stays on screen. */
 .cv-cat{width:auto;min-width:62px;white-space:nowrap}
-.cv-app .route-planner .mode-chips{flex-wrap:wrap;overflow:visible}
+.cv-app .route-planner .mode-chips{flex-wrap:nowrap!important;overflow:visible;gap:6px!important}
+.cv-app .route-planner .mode-chips button{flex:1 1 0!important;min-width:0;flex-direction:column;justify-content:center;gap:4px!important;padding:8px 2px!important;min-height:58px!important;border-radius:16px!important;font-size:12px!important;line-height:1.1;white-space:nowrap}
 [data-text=large] .cv-nav button{font-size:14px}
 [data-text=large] .cv-app .route-planner .mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cv-app .cv-ambulance{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;padding:12px;border-radius:999px;background:#e11d48;color:#fff;font-weight:800;text-decoration:none}

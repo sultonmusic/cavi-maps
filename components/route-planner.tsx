@@ -3,7 +3,7 @@ import {useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject} fro
 import {useBackLayer} from '@/lib/back';
 import {ArrowDown,ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,CornerUpLeft,CornerUpRight,Eye,Pause,Play,Bookmark,Bus,Car,CarTaxiFront,Check,Flag,Footprints,List,LocateFixed,MapPin,Navigation,Scooter,Search,Square,Volume2,VolumeX,X} from 'lucide-react';
 import {alongRoute,buildManeuvers,distance,navigationSnapshot,routeAhead,type LatLng} from '@/lib/navigation';
-import {MODES,MODE_LABELS,MODE_NETWORK,MODE_SPEEDS,arrivalPhrase,isMode,turnPrompt,type Mode} from '@/lib/travel.mjs';
+import {MODE_LABELS,MODE_NETWORK,MODE_SPEEDS,arrivalPhrase,isMode,turnPrompt,type Mode} from '@/lib/travel.mjs';
 import {hush,say,speechAvailable} from '@/lib/voice';
 import {readTurnBoards} from '@/lib/profile-store';
 import {shownRefs} from '@/lib/road-routes';
@@ -11,6 +11,8 @@ import {indexPlaces,searchPlaces} from '@/lib/place-search';
 import {rememberRoute} from '@/lib/profile-store';
 import type {AtlasGL,RouteLines} from '@/lib/atlas-gl';
 import type {Marker} from 'maplibre-gl';
+/* Most used first; all four stay in one row. */
+const CHIP_ORDER:Mode[]=['car','foot','bike','scooter'];
 
 export type RoutePoint={id:string;lat:number;lon:number;tags:Record<string,string>};
 type Route={path:LatLng[];meters:number;seconds:number};
@@ -369,11 +371,11 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  if(!modeAsked)return <section className="route-planner mode-chooser" aria-label="Способ передвижения">
   <div className="sheet-handle"/><div className="planner-title"><h2>Как добираться?</h2><button aria-label="Закрыть маршрут" onClick={close}><X size={21}/></button></div>
   <p className="planner-status">До точки «{pointName(destination)}»</p>
-  <div className="mode-grid">{MODES.filter(value=>value!=='bus'&&value!=='taxi').map(value=><button key={value} className={mode===value?'chosen':''} onClick={()=>chooseMode(value)}>{modeIcon(value,24)}<span>{MODE_LABELS[value]}</span></button>)}</div>
+  <div className="mode-grid">{CHIP_ORDER.map(value=><button key={value} className={mode===value?'chosen':''} onClick={()=>chooseMode(value)}>{modeIcon(value,24)}<span>{MODE_LABELS[value]}</span></button>)}</div>
  </section>;
  return <section className={'route-planner '+(editing?'editing-origin':'')+(picking?' picking-origin':'')} aria-label="Маршрут">
   <div className="sheet-handle"/><div className="planner-title"><h2>{routes.length&&!editing?MODE_LABELS[mode]:'Маршрут'}</h2><button aria-label="Закрыть маршрут" onClick={close}><X size={21}/></button></div>
-  {!picking&&<div className="mode-chips" role="radiogroup" aria-label="Способ передвижения">{MODES.filter(value=>value!=='bus'&&value!=='taxi').map(value=><button key={value} role="radio" aria-checked={mode===value} className={mode===value?'chosen':''} onClick={()=>chooseMode(value)}>{modeIcon(value,15)}{MODE_LABELS[value]}</button>)}</div>}
+  {!picking&&<div className="mode-chips" role="radiogroup" aria-label="Способ передвижения">{CHIP_ORDER.map(value=><button key={value} role="radio" aria-checked={mode===value} className={mode===value?'chosen':''} onClick={()=>chooseMode(value)}>{modeIcon(value,15)}{MODE_LABELS[value]}</button>)}</div>}
   {picking?<div className="pick-origin-message"><MapPin size={24}/><strong>Нажмите на карту: точка А</strong><button onClick={()=>{setPicking(false);setEditing(true)}}>Ввести адрес</button></div>:<>
    {!!routes.length&&!editing?<div className="route-summary"><span title={`${origin?pointName(origin):'А'} → ${pointName(destination)}`}><span className="endpoint-dot a">А</span>{origin?pointName(origin):'Откуда'}<ArrowRight size={15}/>{pointName(destination)}</span><button onClick={()=>setEditing(true)}>Изменить</button></div>:<>
    <div className="route-endpoints"><label className="endpoint-row"><span className="endpoint-dot a">А</span><input aria-label="Откуда поедем" placeholder={locating?'Определяем местоположение…':'Откуда? Адрес или точка на карте'} value={originText} onFocus={()=>setEditing(true)} onChange={e=>{setOriginText(e.target.value);setOrigin(null);setEditing(true);invalidateRoutes()}} onKeyDown={e=>{if(e.key==='Enter'){const p=coordinates(originText);if(p)selectOrigin(fromCoordinates(p,originText));else if(choices[0])selectOrigin(choices[0])}}}/>{originText&&<button aria-label="Очистить точку А" onClick={()=>{setOriginText('');setOrigin(null);invalidateRoutes();setEditing(true)}}><X size={16}/></button>}</label><div className="endpoint-row"><span className="endpoint-dot b">Б</span><span className="destination-name">{pointName(destination)}</span><button aria-label="Поменять точки местами" disabled={!origin} onClick={()=>{if(!origin)return;const prev=origin;selectOrigin(destination);onDestinationChange(prev)}}><ArrowDownUp size={20}/></button></div></div>
