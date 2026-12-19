@@ -1,0 +1,1348 @@
+{
+ "source": "Cavi Maps model",
+ "note": "Landscaping drawn by Cavi Maps from photos; not surveyed.",
+ "objects": [
+  {
+   "id": "cavi-school-65-fence-1",
+   "kind": "fence",
+   "height": 2,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3805119,
+      40.6544674
+     ],
+     [
+      70.3800698,
+      40.654108
+     ],
+     [
+      70.3816558,
+      40.653006
+     ],
+     [
+      70.3824912,
+      40.6536852
+     ],
+     [
+      70.3809052,
+      40.6547872
+     ],
+     [
+      70.3805605,
+      40.6545069
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-square-2",
+   "kind": "square",
+   "surface": "tiles",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3805518,
+       40.654513
+      ],
+      [
+       70.3805031,
+       40.6544735
+      ],
+      [
+       70.3806696,
+       40.6543578
+      ],
+      [
+       70.3807182,
+       40.6543974
+      ],
+      [
+       70.3805518,
+       40.654513
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-square-3",
+   "kind": "square",
+   "surface": "tiles",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3807127,
+       40.6545052
+      ],
+      [
+       70.3805262,
+       40.6543535
+      ],
+      [
+       70.3806006,
+       40.6543017
+      ],
+      [
+       70.3807872,
+       40.6544534
+      ],
+      [
+       70.3807127,
+       40.6545052
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-path-4",
+   "kind": "path",
+   "width": 3.5,
+   "surface": "tiles",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3810318,
+      40.6546259
+     ],
+     [
+      70.3802937,
+      40.6540258
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-path-5",
+   "kind": "path",
+   "width": 3,
+   "surface": "tiles",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3809591,
+      40.6547253
+     ],
+     [
+      70.3801561,
+      40.6540724
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-path-6",
+   "kind": "path",
+   "width": 3,
+   "surface": "tiles",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3808288,
+      40.6546194
+     ],
+     [
+      70.3809252,
+      40.6545524
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-path-7",
+   "kind": "path",
+   "width": 3,
+   "surface": "tiles",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3804135,
+      40.6542817
+     ],
+     [
+      70.3805187,
+      40.6542087
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-path-8",
+   "kind": "path",
+   "width": 3,
+   "surface": "tiles",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      70.3803112,
+      40.6541986
+     ],
+     [
+      70.3804164,
+      40.6541255
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lawn-9",
+   "kind": "lawn",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3809065,
+       40.6547619
+      ],
+      [
+       70.3805862,
+       40.6545014
+      ],
+      [
+       70.3806256,
+       40.654474
+      ],
+      [
+       70.380946,
+       40.6547345
+      ],
+      [
+       70.3809065,
+       40.6547619
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-flowerbed-10",
+   "kind": "flowerbed",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3807601,
+       40.6546057
+      ],
+      [
+       70.3807733,
+       40.6546061
+      ],
+      [
+       70.3807823,
+       40.6546134
+      ],
+      [
+       70.3807818,
+       40.6546234
+      ],
+      [
+       70.3807721,
+       40.6546301
+      ],
+      [
+       70.3807588,
+       40.6546297
+      ],
+      [
+       70.3807498,
+       40.6546224
+      ],
+      [
+       70.3807503,
+       40.6546125
+      ],
+      [
+       70.3807601,
+       40.6546057
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-11",
+   "kind": "tree",
+   "height": 4.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3807869,
+     40.654643
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-12",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3807333,
+     40.654576
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-13",
+   "kind": "tree",
+   "height": 3.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3808959,
+     40.6547383
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-14",
+   "kind": "tree",
+   "height": 4.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3806634,
+     40.654523
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-15",
+   "kind": "tree",
+   "height": 3.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3808738,
+     40.6547113
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-16",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3806759,
+     40.654551
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-17",
+   "kind": "tree",
+   "height": 2.5,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3808493,
+     40.6546711
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-18",
+   "kind": "tree",
+   "height": 3.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.380814,
+     40.6546669
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lawn-19",
+   "kind": "lawn",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3805213,
+       40.6544486
+      ],
+      [
+       70.3801036,
+       40.654109
+      ],
+      [
+       70.380143,
+       40.6540816
+      ],
+      [
+       70.3805607,
+       40.6544212
+      ],
+      [
+       70.3805213,
+       40.6544486
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-flowerbed-20",
+   "kind": "flowerbed",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3803261,
+       40.6542529
+      ],
+      [
+       70.3803394,
+       40.6542533
+      ],
+      [
+       70.3803484,
+       40.6542606
+      ],
+      [
+       70.3803479,
+       40.6542705
+      ],
+      [
+       70.3803381,
+       40.6542773
+      ],
+      [
+       70.3803249,
+       40.6542769
+      ],
+      [
+       70.3803159,
+       40.6542696
+      ],
+      [
+       70.3803164,
+       40.6542596
+      ],
+      [
+       70.3803261,
+       40.6542529
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-21",
+   "kind": "tree",
+   "height": 3.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3804577,
+     40.6543642
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-22",
+   "kind": "tree",
+   "height": 3.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3802624,
+     40.6542274
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-23",
+   "kind": "tree",
+   "height": 4.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3804248,
+     40.6543423
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-24",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3801744,
+     40.6541509
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-25",
+   "kind": "tree",
+   "height": 3.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3802278,
+     40.6541829
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-26",
+   "kind": "tree",
+   "height": 4.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3803612,
+     40.6543016
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-27",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3803196,
+     40.6542366
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-28",
+   "kind": "tree",
+   "height": 3.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3805134,
+     40.654425
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-29",
+   "kind": "tree",
+   "height": 3.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3802514,
+     40.6541994
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-30",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3801581,
+     40.6541246
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lawn-31",
+   "kind": "lawn",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.380518,
+       40.6543469
+      ],
+      [
+       70.3804388,
+       40.6542825
+      ],
+      [
+       70.3805046,
+       40.6542368
+      ],
+      [
+       70.3805838,
+       40.6543012
+      ],
+      [
+       70.380518,
+       40.6543469
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-flowerbed-32",
+   "kind": "flowerbed",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3805038,
+       40.6542767
+      ],
+      [
+       70.3805203,
+       40.6542772
+      ],
+      [
+       70.3805315,
+       40.6542863
+      ],
+      [
+       70.3805308,
+       40.6542986
+      ],
+      [
+       70.3805188,
+       40.654307
+      ],
+      [
+       70.3805023,
+       40.6543065
+      ],
+      [
+       70.3804911,
+       40.6542974
+      ],
+      [
+       70.3804918,
+       40.6542851
+      ],
+      [
+       70.3805038,
+       40.6542767
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-33",
+   "kind": "tree",
+   "height": 3.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3804713,
+     40.6542977
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-34",
+   "kind": "tree",
+   "height": 3.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.380526,
+     40.654322
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-35",
+   "kind": "tree",
+   "height": 4.1,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3805068,
+     40.6542541
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lawn-36",
+   "kind": "lawn",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3804145,
+       40.6542627
+      ],
+      [
+       70.3803366,
+       40.6541993
+      ],
+      [
+       70.3804023,
+       40.6541537
+      ],
+      [
+       70.3804802,
+       40.654217
+      ],
+      [
+       70.3804145,
+       40.6542627
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-flowerbed-37",
+   "kind": "flowerbed",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3804009,
+       40.654193
+      ],
+      [
+       70.3804174,
+       40.6541935
+      ],
+      [
+       70.3804286,
+       40.6542026
+      ],
+      [
+       70.3804279,
+       40.654215
+      ],
+      [
+       70.3804158,
+       40.6542233
+      ],
+      [
+       70.3803994,
+       40.6542229
+      ],
+      [
+       70.3803882,
+       40.6542138
+      ],
+      [
+       70.3803889,
+       40.6542014
+      ],
+      [
+       70.3804009,
+       40.654193
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-38",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3804248,
+     40.6542402
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-39",
+   "kind": "tree",
+   "height": 4.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3804504,
+     40.6542123
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-40",
+   "kind": "tree",
+   "height": 4.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3803997,
+     40.6541656
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lawn-41",
+   "kind": "lawn",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3803122,
+       40.6541795
+      ],
+      [
+       70.3801693,
+       40.6540633
+      ],
+      [
+       70.380235,
+       40.6540176
+      ],
+      [
+       70.3803779,
+       40.6541339
+      ],
+      [
+       70.3803122,
+       40.6541795
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-flowerbed-42",
+   "kind": "flowerbed",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3802662,
+       40.6540834
+      ],
+      [
+       70.3802826,
+       40.6540839
+      ],
+      [
+       70.3802938,
+       40.654093
+      ],
+      [
+       70.3802931,
+       40.6541054
+      ],
+      [
+       70.3802811,
+       40.6541138
+      ],
+      [
+       70.3802646,
+       40.6541133
+      ],
+      [
+       70.3802534,
+       40.6541042
+      ],
+      [
+       70.3802541,
+       40.6540918
+      ],
+      [
+       70.3802662,
+       40.6540834
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-43",
+   "kind": "tree",
+   "height": 3.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.380292,
+     40.6541485
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-44",
+   "kind": "tree",
+   "height": 4.0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3802828,
+     40.6540699
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-45",
+   "kind": "tree",
+   "height": 4.2,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3802337,
+     40.6540979
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-46",
+   "kind": "tree",
+   "height": 3.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3803447,
+     40.6541359
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-47",
+   "kind": "tree",
+   "height": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3802303,
+     40.6540367
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-48",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.380188,
+     40.654066
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lawn-49",
+   "kind": "lawn",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3809723,
+       40.6547162
+      ],
+      [
+       70.3808541,
+       40.6546202
+      ],
+      [
+       70.3809199,
+       40.6545745
+      ],
+      [
+       70.381038,
+       40.6546705
+      ],
+      [
+       70.3809723,
+       40.6547162
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-flowerbed-50",
+   "kind": "flowerbed",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3809386,
+       40.6546302
+      ],
+      [
+       70.380955,
+       40.6546307
+      ],
+      [
+       70.3809662,
+       40.6546398
+      ],
+      [
+       70.3809656,
+       40.6546521
+      ],
+      [
+       70.3809535,
+       40.6546605
+      ],
+      [
+       70.3809371,
+       40.65466
+      ],
+      [
+       70.3809259,
+       40.6546509
+      ],
+      [
+       70.3809265,
+       40.6546386
+      ],
+      [
+       70.3809386,
+       40.6546302
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-51",
+   "kind": "tree",
+   "height": 2.8,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3809925,
+     40.6546589
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-52",
+   "kind": "tree",
+   "height": 4.4,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3809189,
+     40.654615
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-53",
+   "kind": "tree",
+   "height": 3.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3809679,
+     40.6546934
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-54",
+   "kind": "tree",
+   "height": 3.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3808934,
+     40.6546319
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lawn-55",
+   "kind": "lawn",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3808298,
+       40.6546004
+      ],
+      [
+       70.3807208,
+       40.6545118
+      ],
+      [
+       70.3807865,
+       40.6544661
+      ],
+      [
+       70.3808955,
+       40.6545547
+      ],
+      [
+       70.3808298,
+       40.6546004
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-flowerbed-56",
+   "kind": "flowerbed",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3808007,
+       40.6545181
+      ],
+      [
+       70.3808172,
+       40.6545186
+      ],
+      [
+       70.3808283,
+       40.6545277
+      ],
+      [
+       70.3808277,
+       40.65454
+      ],
+      [
+       70.3808156,
+       40.6545484
+      ],
+      [
+       70.3807992,
+       40.6545479
+      ],
+      [
+       70.380788,
+       40.6545388
+      ],
+      [
+       70.3807886,
+       40.6545265
+      ],
+      [
+       70.3808007,
+       40.6545181
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-57",
+   "kind": "tree",
+   "height": 2.7,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3808552,
+     40.6545557
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-58",
+   "kind": "tree",
+   "height": 3.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3807667,
+     40.6545044
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-tree-59",
+   "kind": "tree",
+   "height": 2.9,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3807643,
+     40.6545314
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lamp-60",
+   "kind": "lamp",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3805917,
+     40.6544926
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lamp-61",
+   "kind": "lamp",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3805333,
+     40.6544452
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lamp-62",
+   "kind": "lamp",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3806442,
+     40.6544561
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lamp-63",
+   "kind": "lamp",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3805858,
+     40.6544086
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lamp-64",
+   "kind": "lamp",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3806968,
+     40.6544196
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-lamp-65",
+   "kind": "lamp",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3806384,
+     40.6543721
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-bench-66",
+   "kind": "bench",
+   "rotation": 0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3808741,
+     40.654643
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-bench-67",
+   "kind": "bench",
+   "rotation": 0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3808011,
+     40.6545836
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-bench-68",
+   "kind": "bench",
+   "rotation": 0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3803565,
+     40.6542222
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-bench-69",
+   "kind": "bench",
+   "rotation": 0,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3802835,
+     40.6541628
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-flag-70",
+   "kind": "flag",
+   "height": 16,
+   "length": 2.6,
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     70.3810276,
+     40.6545432
+    ]
+   }
+  },
+  {
+   "id": "cavi-school-65-square-71",
+   "kind": "square",
+   "surface": "asphalt",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       70.3810711,
+       40.654354
+      ],
+      [
+       70.3807548,
+       40.6540968
+      ],
+      [
+       70.3809651,
+       40.6539506
+      ],
+      [
+       70.3812814,
+       40.6542078
+      ],
+      [
+       70.3810711,
+       40.654354
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

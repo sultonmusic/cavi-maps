@@ -1,0 +1,32 @@
+{
+ "source": "tajikistan.osm.pbf",
+ "roads_source": "OpenStreetMap contributors, Geofabrik extract of 12.09.2026",
+ "rule": "a road line is asphalt exactly when public/atlas-roads draws its way",
+ "asphalt_ways": 5847,
+ "flagged_ways": 5847,
+ "missing_count": 0,
+ "missing_ways": [],
+ "roads": {
+  "road-local": 104456,
+  "road-secondary": 6263,
+  "road-main": 2836
+ },
+ "features": {
+  "10:road-main": 2967,
+  "10:road-main:asphalt": 2783,
+  "10:road-secondary": 6660,
+  "10:road-secondary:asphalt": 2346,
+  "13:road-local": 117179,
+  "13:road-local:asphalt": 1050,
+  "13:road-main": 4131,
+  "13:road-main:asphalt": 3839,
+  "13:road-secondary": 9659,
+  "13:road-secondary:asphalt": 3127,
+  "7:road-main": 2808,
+  "7:road-main:asphalt": 2638
+ },
+ "skipped": {
+  "area": 13,
+  "not_a_road": 2
+ }
+}
