@@ -24,11 +24,14 @@ function auth():Auth{
  return authRef;
 }
 
+/** Whether the last visit ended signed in: while Firebase is still checking, the Profile shows this instead of guessing signed out. */
+export const wasSignedIn=()=>{try{return localStorage.getItem('cavi:signed-in')==='1'}catch{return false}};
+
 /** The signed-in person, null when signed out, undefined while Firebase is still checking. */
 export function useUser(){
  const [user,setUser]=useState<User|null|undefined>(()=>authRef?.currentUser??undefined);
  const [,setTick]=useState(0);
- useEffect(()=>onAuthStateChanged(auth(),u=>{setUser(u);setTick(t=>t+1)}),[]);
+ useEffect(()=>onAuthStateChanged(auth(),u=>{try{localStorage.setItem('cavi:signed-in',u?'1':'0')}catch{}setUser(u);setTick(t=>t+1)}),[]);
  return {user,refresh:()=>setTick(t=>t+1)};
 }
 

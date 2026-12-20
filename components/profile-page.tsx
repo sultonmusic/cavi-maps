@@ -21,7 +21,7 @@ import SupportChat from '@/components/support-chat';
 import type {Update} from '@/lib/update';
 import {useBackLayer} from '@/lib/back';
 import {LANGS,readLang,writeLang} from '@/lib/i18n';
-import {useUser,signInWithEmail,signUpWithEmail,resetPassword,signInWithGoogle,setName,signOutUser,signInLabel,authError} from '@/lib/user-auth';
+import {useUser,wasSignedIn,signInWithEmail,signUpWithEmail,resetPassword,signInWithGoogle,setName,signOutUser,signInLabel,authError} from '@/lib/user-auth';
 import type {User} from 'firebase/auth';
 
 export type LiveState={connected:boolean;ready:boolean;error?:string|null};
@@ -369,13 +369,15 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
 
  const {user,refresh}=useUser();
  const me=user??null;
+ // Firebase has not answered yet and the last visit was signed in: show the Profile, not the sign-in screen.
+ const pending=user===undefined&&wasSignedIn();
  // Signing in closes the sign-in page.
  useEffect(()=>{if(me)setSubs(list=>list.filter(x=>x!=='login'))},[me?.uid]);
  const row=(id:Sub,icon:string,colour:string,title:string,hint:ReactNode)=><button type="button" className="cv-row" onClick={()=>openSub(id)}><span className={'ic '+colour}><Icon name={icon} size={18}/></span><span className="tx"><b>{title}</b><small>{hint}</small></span><Icon name="chev" size={16} className="chev"/></button>;
  return <>
-  <section className={'cv-page'+(open?' on':'')+(!me||!me.displayName?' cv-page-auth':'')} aria-hidden={!open} aria-label="Профиль" onScroll={e=>setScrolled(e.currentTarget.scrollTop>4)}>
+  <section className={'cv-page'+(open?' on':'')+((me?!me.displayName:!pending)?' cv-page-auth':'')} aria-hidden={!open} aria-label="Профиль" onScroll={e=>setScrolled(e.currentTarget.scrollTop>4)}>
    {/* Signed out, the Profile tab is the sign-in screen itself: settings and the rest are for an account. */}
-   {!me?<AuthView online={online} checking={user===undefined} onBack={onClose}/>:!me.displayName?<NameStep onDone={refresh}/>:<>
+   {!me&&!pending?<AuthView online={online} checking={user===undefined} onBack={onClose}/>:me&&!me.displayName?<NameStep onDone={refresh}/>:<>
    <div className={'cv-pf-head'+(scrolled?' sh':'')}><h1>Профиль</h1></div>
    <div className="cv-page-in">
     {update.failed&&<p className="cv-hint" role="alert">{update.failed}</p>}
