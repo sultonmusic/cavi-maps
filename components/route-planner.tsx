@@ -36,7 +36,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  const [graphProgress,setGraphProgress]=useState<number|null>(null),[locating,setLocating]=useState(false);
  const [snapGaps,setSnapGaps]=useState({start:0,end:0});
  // How the trip is made is asked each time a route is opened; the last answer is offered first.
- const [mode,setMode]=useState<Mode>(()=>{try{const last=localStorage.getItem('atlas-mode');return isMode(last)?last:'car'}catch{return 'car'}}),[modeAsked,setModeAsked]=useState(false);
+ const [mode,setMode]=useState<Mode>(()=>{try{const last=localStorage.getItem('atlas-mode');return isMode(last)?last:'car'}catch{return 'car'}});
  const [voiceOn,setVoiceOn]=useState(()=>{try{return localStorage.getItem('atlas-voice')!=='off'}catch{return true}});
  const spoken=useRef<{index:number;stage:number}|null>(null);
  const signAsks=useRef(new Map<number,(found:{path:LatLng[];meters:number}|null)=>void>()),signId=useRef(0);
@@ -69,7 +69,6 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  useEffect(()=>{onNavigationChange(started)},[started,onNavigationChange]);
  useEffect(()=>{if(!open){invalidateRoutes();setPicking(false);setEditing(false)}},[open,invalidateRoutes]);
  useEffect(()=>{invalidateRoutes()},[destination?.id,destination?.lat,destination?.lon,invalidateRoutes]);
- useEffect(()=>{if(open)setModeAsked(false)},[open]);
  useEffect(()=>{atlasRef.current?.setTravelMode(mode)},[mode,ready,atlasRef]);
  // While point A is missing, a tap on the map fills it in. After that a tap on a greyed
  // alternative promotes it, and a tap anywhere else names a new point Б.
@@ -123,7 +122,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   return()=>{live=false};
  },[open,destination?.id]);
  // With both ends known the route is built at once; there is no button to press.
- useEffect(()=>{if(open&&modeAsked&&origin&&destination&&!started&&nav!=='arrived'&&!routes.length&&!busy&&!error&&!editing&&!picking)calculate(origin,destination)},[open,modeAsked,origin,destination,started,nav,routes.length,busy,error,editing,picking]);
+ useEffect(()=>{if(open&&origin&&destination&&!started&&nav!=='arrived'&&!routes.length&&!busy&&!error&&!editing&&!picking)calculate(origin,destination)},[open,origin,destination,started,nav,routes.length,busy,error,editing,picking]);
 
  /** One routing worker per session. While it loads the road network it reports progress, without a request id. */
  function routeWorker(){
@@ -299,7 +298,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  /** A new way of travel needs routes of its own, so any built for the last one are dropped. */
  function chooseMode(value:Mode){
   try{localStorage.setItem('atlas-mode',value)}catch{}
-  const changed=value!==mode;setMode(value);setModeAsked(true);current.current={...current.current,mode:value};
+  const changed=value!==mode;setMode(value);current.current={...current.current,mode:value};
   if(changed&&routes.length)invalidateRoutes();
  }
  function toggleVoice(){
@@ -369,11 +368,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
    {stepsOpen&&<ol className="turn-list">{maneuvers.map((m,i)=><li key={i}><span>{m.instruction}</span><small>{metersText(m.metersFromStart)}</small></li>)}</ol>}
   </section>
  </>;
- if(!modeAsked)return <section className="route-planner mode-chooser" aria-label="Способ передвижения">
-  <div className="sheet-handle"/><div className="planner-title"><h2>Как добираться?</h2><button aria-label="Закрыть маршрут" onClick={close}><X size={21}/></button></div>
-  <p className="planner-status">До точки «{pointName(destination)}»</p>
-  <div className="mode-grid">{CHIP_ORDER.map(value=><button key={value} className={mode===value?'chosen':''} onClick={()=>chooseMode(value)}>{modeIcon(value,24)}<span>{MODE_LABELS[value]}</span></button>)}</div>
- </section>;
+ // No separate «Как добираться?» step: the route is built with the last mode, and the tabs under it switch.
  const resultView=!!routes.length&&!editing&&!picking;
  return <section className={'route-planner '+(editing?'editing-origin':'')+(picking?' picking-origin':'')} aria-label="Маршрут">
   <div className="sheet-handle"/>{!resultView&&<div className="planner-title"><h2>Маршрут</h2><button aria-label="Закрыть маршрут" onClick={close}><X size={21}/></button></div>}
