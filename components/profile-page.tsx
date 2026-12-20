@@ -115,6 +115,10 @@ type Sub='login'|'help'|'chat'|'map'|'navi'|'look'|'lang'|'offline'|'about'|'acc
 
 /** Sign-in: Google first; «Продолжить с почтой» opens e-mail and password (or a new account). On a dark, slowly moving background. */
 function AuthView({online,checking,onBack}:{online:boolean;checking:boolean;onBack():void}){
+ // Firebase can take long to say whether anyone is signed in (slow network, VPN): the card appears after a moment regardless.
+ const [late,setLate]=useState(false);
+ useEffect(()=>{const t=setTimeout(()=>setLate(true),700);return()=>clearTimeout(t)},[]);
+ checking=checking&&!late;
  const [mode,setMode]=useState<'start'|'in'|'up'|'reset'>('start');
  const [name,setNameText]=useState('');
  const [email,setEmail]=useState('');
