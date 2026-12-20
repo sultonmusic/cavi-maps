@@ -13,7 +13,6 @@ import {CHIPS,chipOf,kindLabel,focusZoom,type ChipId} from '@/lib/place-kinds.mj
 import {COUNTRY,cityByName,nearestCity} from '@/lib/cities.mjs';
 import {readPrefs,rememberPlace,setHomePlace,type HomeSlot,homePlace,recentPlaces} from '@/lib/profile-store';
 import {createStreetIndex,type Road} from '@/lib/street-index';
-import {attachEmbedBridge} from '@/lib/embed-bridge';
 import {roadPlace,districtPlace,districtAt,type District} from '@/lib/map-places';
 import {useRoadRoutes} from '@/lib/use-road-routes';
 import {refClass,shieldOf,shownRefs} from '@/lib/road-routes';
@@ -191,10 +190,13 @@ useEffect(()=>{if(!ready||EMBED||!navigator.geolocation)return;
 const {user:account}=useUser();
 useEffect(()=>{if(account&&bringBack(account.uid))location.reload()},[account]);
 useEffect(()=>{const restore=()=>{const shared=readMapUrl();if(shared)atlas.current?.map.jumpTo(shared)};window.addEventListener('popstate',restore);return()=>window.removeEventListener('popstate',restore)},[]);
-// The map as an iframe of a partner site (public/cavi-sdk.js): routes, markers, camera and events (lib/embed-bridge.ts).
 useEffect(()=>{const parentOrigin=new URLSearchParams(location.search).get('parentOrigin');if(!ready||!parentOrigin||window.parent===window)return;
- const instance=atlas.current;if(!instance)return;
- return attachEmbedBridge({parentOrigin,ready:instance.ready.then(()=>instance.map)})},[ready]);
+ const receive=(event:MessageEvent)=>{if(event.source!==window.parent||event.origin!==parentOrigin||event.data?.type!=='cavi:route')return;
+ const coordinates=event.data.coordinates;if(!Array.isArray(coordinates)||coordinates.length<2||coordinates.length>50000||coordinates.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)||p[0]<66||p[0]>76.5||p[1]<35.5||p[1]>42))return;
+ const instance=atlas.current;if(!instance)return;instance.ready.then(()=>{if(atlas.current!==instance)return;const map=instance.map,data={type:'Feature' as const,properties:{},geometry:{type:'LineString' as const,coordinates}};
+ const source=map.getSource('partner-route') as import('maplibre-gl').GeoJSONSource|undefined;if(source)source.setData(data);else{map.addSource('partner-route',{type:'geojson',data});map.addLayer({id:'partner-route',type:'line',source:'partner-route',paint:{'line-color':'#2563eb','line-width':6}})}
+ const bounds=coordinates.reduce((b,p)=>[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])],[Infinity,Infinity,-Infinity,-Infinity]);map.fitBounds([[bounds[0],bounds[1]],[bounds[2],bounds[3]]],{padding:50});}).catch(()=>{});
+ };window.addEventListener('message',receive);window.parent.postMessage({type:'cavi:ready'},parentOrigin);return()=>window.removeEventListener('message',receive)},[ready]);
 useEffect(()=>{if(buildingData)atlas.current?.setBuildings(buildingData)},[buildingData]);
 // Profile switch «Подробные здания»: windows, roofs and street trees close in.
 useEffect(()=>onProfileChange(()=>atlas.current?.setBuildingDetail(readBuildingDetail())),[]);

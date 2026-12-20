@@ -795,6 +795,3 @@ button.cv-rank{border:0;cursor:pointer}
 .maneuver-card .mv-arrow svg.turn-shape{width:36px;height:36px}
 .maneuver-card .mv-arrow svg.turn-shape path:first-of-type{stroke-width:3.6}
 .maneuver-card .mv-arrow svg.turn-shape circle.ring{stroke-width:3.2}
-
-/* ---- embed SDK, ui:'clean' (lib/embed-bridge.ts): only the map, zoom and compass ----------------- */
-html.embed-clean .cv-nav,html.embed-clean .cv-sheet,html.embed-clean .cv-locate,html.embed-clean .cv-foot{display:none!important}

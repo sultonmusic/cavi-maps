@@ -45,31 +45,22 @@ if (!response.ok) throw new Error(result.error);
 
 Ответ содержит `routes[0].geometry` (GeoJSON LineString: **долгота, широта**), `distanceMeters`, `durationSeconds`, расстояния привязки `startGap`/`endGap` и `traffic:false`. Время оценочное, без пробок. Неверные точки: 400; неверный ключ: 401; запрещённый origin: 403; маршрут не найден: 422; лимит: 429; заполненная очередь или таймаут: 503. Для 429/503 приходит `Retry-After: 60`.
 
-В браузере сайта такси (рабочий пример со всеми кнопками: `public/sdk-demo.html`, на сайте `/sdk-demo.html`):
+В браузере сайта такси:
 
 ```html
 <div id="taxi-map" style="height:480px"></div>
 <script src="https://YOUR-MAP-ORIGIN/cavi-sdk.js"></script>
 <script>
 const map = new CaviMap(document.getElementById('taxi-map'), {
-  mapUrl: 'https://YOUR-MAP-ORIGIN/Capline-Group/Maps/Tajikistan/Dushanbe/38.559772,68.787038',
-  ui: 'clean' // только карта и зум; 'full' — весь интерфейс Cavi Maps
+  mapUrl: 'https://YOUR-MAP-ORIGIN/Capline-Group/Maps/Tajikistan/Dushanbe/38.559772,68.787038'
 });
-// Маршрут пришёл с вашего backend (секрет API не в браузере):
-map.setRoute(result.routes[0].geometry, {color: '#2563eb', fit: true});
-map.setMarker('pickup', {lat: 38.56, lon: 68.787, kind: 'pickup', label: 'Посадка'});
-map.setMarker('drop', {lat: 38.58, lon: 68.8, kind: 'dropoff'});
-// Каждые 1–3 с по позиции из вашего backend: машина плавно едет и поворачивается
-map.moveDriver('car-7', {lat, lon, heading, animateMs: 1000});
-map.on('click', e => console.log(e.lat, e.lon));          // нажатие на карту: выбор точки
-map.on('markerclick', e => console.log(e.id));            // нажатие на метку
-map.on('move', e => console.log(e.lat, e.lon, e.zoom, e.bounds)); // камера остановилась
+// Получите маршрут от своего backend, без API-секрета в браузере:
+// map.setRoute(result.routes[0].geometry);
+// При удалении виджета: map.destroy();
 </script>
 ```
 
-Методы `CaviMap`: `setRoute(geometry, {color, width, fit, padding})`, `clearRoute()`, `setMarker(id, {lat, lon, kind, label, color, heading, animateMs})` (`kind`: `pin`, `dot`, `pickup`, `dropoff`, `car`; повторный вызов с тем же `id` двигает метку, у `car` плавно), `removeMarker(id)`, `clearMarkers()`, `moveDriver(id, {lat, lon, heading, animateMs, color})`, `setCamera({lat, lon, zoom, bearing, pitch, duration})`, `fitBounds([[lat, lon], …], {padding, duration, maxZoom})`, `setUi('clean'|'full')`, `on/off(событие, функция)` с событиями `ready`, `move`, `click`, `markerclick`, `destroy()`. Команды до загрузки карты ставятся в очередь. Координаты в методах — `lat`, `lon` (в отличие от GeoJSON маршрута: долгота, широта). Не более 200 меток; цвет — `#rrggbb`; подписи вставляются как текст. SDK берёт карту только по тому адресу, который вы указали в `mapUrl`, и принимает сообщения только от этого окна и origin; карта слушает только ваш сайт (`parentOrigin`). Адрес `mapUrl` должен вести на само приложение карты (например `https://cavi-maps.web.app/...`), а не на оболочку Firebase Hosting, которая не передаёт команды.
-
-SDK не выполняет адресный поиск: если такси принимает адреса текстом, его backend определяет координаты через `GET /api/v1/geocode`.
+Для GitHub Pages пути SDK и mapUrl должны включать `/cavi-maps/`. SDK проверяет окно и origin сообщений; карта принимает линии только от указанного родительского origin, проверяет координаты и рисует маршрут. SDK принимает готовую геометрию, не выполняет адресный поиск. Если такси принимает адреса текстом, его backend должен сначала определить координаты; это отдельная интеграция.
 
 ## Маршрут: ориентиры, варианты, промежуточные точки
 
