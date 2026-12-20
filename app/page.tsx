@@ -3,6 +3,7 @@ import {useUser} from '@/lib/user-auth';
 import {readMapUrl, mapPath, mapCitySlug} from '../lib/map-url';
 'use client';
 import {siteUrl} from '@/lib/site-url';
+import {locationGranted} from '@/lib/location-permission';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Search,MapPin,Coffee,BedDouble,ShoppingBag,HeartPulse,Landmark,Fuel,Bus,GraduationCap,Ticket} from 'lucide-react';
 import ProfilePage from '@/components/profile-page';
@@ -182,7 +183,8 @@ useEffect(()=>{if(!ready||EMBED||!navigator.geolocation)return;
   setHere({lat,lon});locationMarker.current?.remove();locationMarker.current=instance.marker('<span class="here-dot"></span>','here-marker','center').setLngLat([lon,lat]).addTo(instance.map);
   if(first&&!touched.current)instance.map.jumpTo({center:[lon,lat],zoom:15});
   try{localStorage.setItem('cavi:located','1')}catch{}},()=>{},{timeout:15000,maximumAge:60000});
- if(first)find();else navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='granted')find()}).catch(()=>{});
+ // Never asks on its own: the dialog comes only from a press on «Где я».
+ void locationGranted().then(ok=>{if(ok)find()});
 },[ready]);
 // What the account put aside at sign-out comes back when it signs in again.
 const {user:account}=useUser();

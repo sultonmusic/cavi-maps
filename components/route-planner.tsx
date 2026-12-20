@@ -1,4 +1,5 @@
 import {siteUrl} from '@/lib/site-url';
+import {locationGranted} from '@/lib/location-permission';
 import {useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useBackLayer} from '@/lib/back';
 import {ArrowDown,ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,CornerUpLeft,CornerUpRight,Eye,Pause,Play,Bookmark,Bus,Car,CarTaxiFront,Check,Flag,Footprints,List,LocateFixed,MapPin,Navigation,Scooter,Search,Square,Volume2,VolumeX,X} from 'lucide-react';
@@ -113,12 +114,12 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  },[routes,active,open,ready,atlasRef,started,route,origin,destination]);
  // Start fetching the road network as soon as a route is being planned, so the first build does not wait for it.
  useEffect(()=>{if(open)routeWorker().postMessage({warm:true})},[open]);
- // Most trips start where you are: point A comes from GPS whenever the browser allows it.
+ // Most trips start where you are: point A comes from GPS when location is already allowed.
  useEffect(()=>{
   if(!open||origin||!window.isSecureContext||!navigator.geolocation)return;
   let live=true;const locate=()=>{if(live)useLocation(true)};
-  const asked=navigator.permissions?.query({name:'geolocation'});
-  if(asked)asked.then(result=>{if(result.state!=='denied')locate()},locate);else locate();
+  // Only when already allowed: the permission dialog comes only from a press on the GPS button.
+  void locationGranted().then(ok=>{if(ok)locate()});
   return()=>{live=false};
  },[open,destination?.id]);
  // With both ends known the route is built at once; there is no button to press.

@@ -209,6 +209,12 @@ public class MainActivity extends Activity {
 
     /* ───────── What the page can ask of the app, as CaviNative.* ───────── */
     private class Bridge {
+        /** Lets the page read the position quietly only when Android already allows it. */
+        @JavascriptInterface
+        public boolean hasLocation() {
+            return MainActivity.this.hasLocation();
+        }
+
         @JavascriptInterface
         public void googleSignIn() {
             runOnUiThread(() -> {
