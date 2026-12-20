@@ -784,3 +784,11 @@ button.cv-rank{border:0;cursor:pointer}
 .cv-app .route-planner .mode-tabs{margin:6px -16px calc(-10px - var(--cv-safe-b));padding:6px 16px calc(8px + var(--cv-safe-b));border-top:0;background:transparent;gap:4px;bottom:calc(-10px - var(--cv-safe-b))}
 .cv-app .route-planner .mode-tabs button{min-height:48px;gap:2px;border-radius:14px;font-size:11.5px}
 .cv-app .route-planner .mode-tabs button.chosen{border-color:#1fa24a!important;background:#fff!important}
+
+/* Endpoints without a card; the route card taller, with a «Шаг за шагом» button. */
+.cv-app .route-planner .route-card{background:transparent;padding:0 0 0 4px;margin:0 0 6px}
+.cv-app .route-planner .rc-btn{background:#fff!important}
+.cv-app .route-planner .rc-option{padding:16px 14px 14px;gap:8px}
+.cv-app .route-planner .rc-steps{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:6px;border-radius:13px;border:0!important;background:#f1f1f2!important;color:var(--cv-text)!important;font-size:14px;font-weight:600}
+.cv-app .route-planner .rc-steps svg{color:#1fa24a!important}
+.cv-app .route-planner .turn-list{background:#fff;border-radius:14px;padding:6px 12px;margin:6px 0 0}
