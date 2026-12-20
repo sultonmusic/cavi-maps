@@ -758,3 +758,29 @@ button.cv-rank{border:0;cursor:pointer}
 .cv-app .route-planner .rc-wait{display:grid;place-items:center;min-height:86px;flex:1 0 100%}
 .cv-page.cv-page-doc{bottom:0;background:var(--cv-bg);display:flex;flex-direction:column}
 .cv-page-doc .cv-doc{flex:1;width:100%;min-height:0;border:0;background:#fff}
+
+/* Route result in the style of a compact maps app: no bottom menu, grey sheet, white cards, smaller type. */
+@media (max-width:700px){
+.cv-app.route-planning .cv-nav{display:none}
+.cv-app .route-planner{bottom:0;padding-bottom:calc(10px + var(--cv-safe-b))}
+}
+[data-theme=light] .cv-app .route-planner{background:#f1f1f2}
+.cv-app .route-planner .route-card{background:#fff;border-radius:16px;padding:2px 4px 2px 12px;margin:0 0 10px;gap:2px}
+.cv-app .route-planner .rc-row{gap:10px;min-height:36px;position:relative}
+.cv-app .route-planner .rc-row+.rc-row{border-top:1px solid var(--cv-line)}
+.cv-app .route-planner .rc-dot{width:14px;height:14px;border-width:4px}
+.cv-app .route-planner .rc-name{font-size:14px;font-weight:600}
+.cv-app .route-planner .rc-btn{width:36px;height:36px;border-radius:11px;background:#f1f1f2!important;margin-left:4px}
+.cv-app .route-planner .rc-variants{margin:0 -16px 8px;gap:8px}
+.cv-app .route-planner .rc-option{flex:0 0 min(88%,340px);padding:11px 12px 10px;border-radius:16px;background:#fff!important;border:0!important;box-shadow:none;gap:4px}
+.cv-app .route-planner .rc-option.selected{box-shadow:inset 0 0 0 2px #1fa24a}
+.cv-app .route-planner .rc-top{gap:6px}
+.cv-app .route-planner .rc-top strong{font-size:19px;font-weight:700;letter-spacing:-.02em}
+.cv-app .route-planner .rc-eta{font-size:13px}
+.cv-app .route-planner .rc-top .demo-navigation{min-height:32px;padding:0 11px;font-size:12.5px;font-weight:600;background:#f1f1f2!important}
+.cv-app .route-planner .rc-top .start-navigation{min-height:32px;padding:0 14px;border-radius:11px;font-size:13px;font-weight:700;background:#1fa24a!important;color:#fff!important}
+.cv-app .route-planner .rc-top .demo-navigation{border-radius:11px}
+.cv-app .route-planner .rc-sub{font-size:12px}
+.cv-app .route-planner .mode-tabs{margin:6px -16px calc(-10px - var(--cv-safe-b));padding:6px 16px calc(8px + var(--cv-safe-b));border-top:0;background:transparent;gap:4px;bottom:calc(-10px - var(--cv-safe-b))}
+.cv-app .route-planner .mode-tabs button{min-height:48px;gap:2px;border-radius:14px;font-size:11.5px}
+.cv-app .route-planner .mode-tabs button.chosen{border-color:#1fa24a!important;background:#fff!important}
