@@ -1,10 +1,10 @@
-// Accounts of the people who use the map: sign-in by an SMS code or with Google.
+// Accounts of the people who use the map: sign-in with an e-mail and password, or with Google.
 // They live in the Firebase project cavi-go, shared with Cavi Go, so one account works in both apps.
 // The map's own data (lib/live-store.ts) stays in its project; this is a second, separate Firebase app.
 // The config below is the public web config of cavi-go (it is in every page of cavi-go.web.app too).
 import {useEffect,useState} from 'react';
 import {initializeApp,getApps} from 'firebase/app';
-import {getAuth,onAuthStateChanged,RecaptchaVerifier,signInWithPhoneNumber,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithCredential,updateProfile,signOut,type Auth,type ConfirmationResult,type User} from 'firebase/auth';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithCredential,updateProfile,signOut,type Auth,type User} from 'firebase/auth';
 
 const CONFIG={
  apiKey:'AIzaSyAHjq01XCdiBQE5MddxYnycaibza2avYgo',
@@ -32,22 +32,20 @@ export function useUser(){
  return {user,refresh:()=>setTick(t=>t+1)};
 }
 
-/** «90 123 45 67» as it is typed. */
-export const formatLocal=(value:string)=>value.replace(/\D/g,'').slice(0,9).replace(/^(\d{0,2})(\d{0,3})(\d{0,2})(\d{0,2}).*/,(_,a,b,c,d)=>[a,b,c,d].filter(Boolean).join(' '));
-export const fullPhone=(local:string)=>'+992'+local.replace(/\D/g,'');
 export function prettyPhone(e164:string){
  const m=/^\+992(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(e164);
  return m?`+992 ${m[1]} ${m[2]} ${m[3]} ${m[4]}`:e164;
 }
 
-let verifier:RecaptchaVerifier|null=null;
-/** Sends the SMS code. `buttonId` is the «Получить код» button: it hosts Google's invisible robot check. */
-export async function sendCode(local:string,buttonId:string):Promise<ConfirmationResult>{
- verifier?.clear();
- verifier=new RecaptchaVerifier(auth(),buttonId,{size:'invisible'});
- try{return await signInWithPhoneNumber(auth(),fullPhone(local),verifier)}
- catch(error){verifier?.clear();verifier=null;throw error}
+export async function signInWithEmail(email:string,password:string){
+ await signInWithEmailAndPassword(auth(),email.trim(),password);
 }
+/** A new account; the name goes in at once, so no second step asks for it. */
+export async function signUpWithEmail(name:string,email:string,password:string){
+ const {user}=await createUserWithEmailAndPassword(auth(),email.trim(),password);
+ if(name.trim())await updateProfile(user,{displayName:name.trim().slice(0,30)});
+}
+export const resetPassword=(email:string)=>sendPasswordResetEmail(auth(),email.trim());
 
 type NativeBridge={googleSignIn():void};
 const bridge=()=>(window as unknown as {CaviNative?:NativeBridge}).CaviNative;
@@ -93,9 +91,10 @@ export function signInLabel(user:User){
 export function authError(error:unknown){
  const code=(error as {code?:string})?.code??String((error as Error)?.message??'');
  if(!navigator.onLine||code.includes('network'))return 'Нет интернета. Подключитесь и повторите.';
- if(code.includes('invalid-phone'))return 'Неверный номер телефона.';
- if(code.includes('invalid-verification-code'))return 'Неверный код. Проверьте SMS.';
- if(code.includes('code-expired'))return 'Код устарел. Запросите новый.';
+ if(code.includes('invalid-credential')||code.includes('wrong-password')||code.includes('user-not-found'))return 'Неверная почта или пароль.';
+ if(code.includes('invalid-email')||code.includes('missing-email'))return 'Проверьте адрес почты.';
+ if(code.includes('email-already-in-use'))return 'Эта почта уже зарегистрирована. Войдите.';
+ if(code.includes('weak-password'))return 'Пароль слишком короткий: не меньше 6 символов.';
  if(code.includes('too-many-requests')||code.includes('quota'))return 'Слишком много попыток. Повторите позже.';
  if(code.includes('captcha'))return 'Проверка не пройдена. Повторите.';
  if(code.includes('unauthorized-domain')||code.includes('operation-not-allowed'))return 'Вход с этого адреса пока недоступен.';

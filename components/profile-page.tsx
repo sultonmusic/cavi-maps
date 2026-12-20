@@ -21,8 +21,8 @@ import SupportChat from '@/components/support-chat';
 import type {Update} from '@/lib/update';
 import {useBackLayer} from '@/lib/back';
 import {LANGS,readLang,writeLang} from '@/lib/i18n';
-import {useUser,sendCode,signInWithGoogle,setName,signOutUser,signInLabel,formatLocal,authError} from '@/lib/user-auth';
-import type {ConfirmationResult,User} from 'firebase/auth';
+import {useUser,signInWithEmail,signUpWithEmail,resetPassword,signInWithGoogle,setName,signOutUser,signInLabel,authError} from '@/lib/user-auth';
+import type {User} from 'firebase/auth';
 
 export type LiveState={connected:boolean;ready:boolean;error?:string|null};
 type Props={
@@ -113,77 +113,63 @@ function SwitchRow({icon,title,hint,on,disabled,onToggle}:{icon:string;title:str
 }
 type Sub='login'|'help'|'chat'|'map'|'navi'|'look'|'lang'|'offline'|'about'|'account';
 
-/** Sign-in: phone → SMS code → name, or Google. Telegram comes later. On a dark, slowly moving background. */
+/** Sign-in: e-mail and password (or a new account), or Google. On a dark, slowly moving background. */
 function AuthView({online,checking,onBack}:{online:boolean;checking:boolean;onBack():void}){
- const [step,setStep]=useState<'phone'|'code'>('phone');
- const [phone,setPhone]=useState('');
- const [digits,setDigits]=useState<string[]>(Array(6).fill(''));
+ const [mode,setMode]=useState<'in'|'up'|'reset'>('in');
+ const [name,setNameText]=useState('');
+ const [email,setEmail]=useState('');
+ const [password,setPassword]=useState('');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
- const [left,setLeft]=useState(0);
- const confirmation=useRef<ConfirmationResult|null>(null);
- const boxes=useRef<(HTMLInputElement|null)[]>([]);
- useEffect(()=>{if(left<=0)return;const t=setTimeout(()=>setLeft(left-1),1000);return()=>clearTimeout(t)},[left]);
+ const [note,setNote]=useState('');
+ const go=(next:'in'|'up'|'reset')=>{setMode(next);setError('');setNote('')};
+ const ready=online&&!busy&&/\S+@\S+\.\S+/.test(email.trim())&&(mode==='reset'||password.length>=6)&&(mode!=='up'||!!name.trim());
 
- async function send(){
-  if(busy)return;setBusy(true);setError('');
-  try{confirmation.current=await sendCode(phone,'cv-send-code');setStep('code');setDigits(Array(6).fill(''));setLeft(60);setTimeout(()=>boxes.current[0]?.focus(),60)}
-  catch(e){setError(authError(e))}
+ async function submit(){
+  if(!ready)return;setBusy(true);setError('');setNote('');
+  try{
+   if(mode==='in')await signInWithEmail(email,password);
+   else if(mode==='up')await signUpWithEmail(name,email,password);
+   else{await resetPassword(email);setMode('in');setNote('Письмо для нового пароля отправлено. Проверьте почту.')}
+  }catch(e){setError(authError(e))}
   finally{setBusy(false)}
- }
- async function check(code:string){
-  if(!confirmation.current)return;setBusy(true);setError('');
-  try{await confirmation.current.confirm(code)}
-  catch(e){setError(authError(e));setDigits(Array(6).fill(''));setTimeout(()=>boxes.current[0]?.focus(),60)}
-  finally{setBusy(false)}
- }
- function typeDigit(i:number,value:string){
-  const clean=value.replace(/\D/g,'');
-  const next=[...digits];
-  if(clean.length>1){clean.slice(0,6-i).split('').forEach((d,k)=>next[i+k]=d)}else next[i]=clean;
-  setDigits(next);
-  const code=next.join('');
-  if(code.length===6&&!next.includes('')){void check(code);return}
-  if(clean)boxes.current[Math.min(5,i+Math.max(1,clean.length))]?.focus();
  }
  async function google(){
   if(busy)return;setBusy(true);setError('');
   try{await signInWithGoogle()}catch(e){setError(authError(e))}finally{setBusy(false)}
  }
+ const enter=(e:{key:string})=>{if(e.key==='Enter')void submit()};
 
  return <div className="cv-auth">
   <div className="cv-aurora" aria-hidden="true"><i/><i/><i/></div>
   <div className="cv-auth-bar"><button type="button" className="cv-round" aria-label="Назад" onClick={onBack}><Icon name="back" size={18}/></button></div>
   <div className="cv-auth-top"><div className="cv-auth-logo">CAVI MAPS</div><div className="cv-auth-sub">{APP_BYLINE}</div></div>
   {!checking&&<div className="cv-auth-card">
-   {step==='phone'?<div className="cv-step" key="phone">
-    <h2>Вход</h2>
-    <p>Введите номер телефона — пришлём код</p>
-    <label className="cv-phone"><span>🇹🇯 +992</span><input inputMode="numeric" autoComplete="tel-national" placeholder="90 123 45 67" value={phone} onChange={e=>{setPhone(formatLocal(e.target.value));setError('')}} onKeyDown={e=>{if(e.key==='Enter'&&phone.replace(/\D/g,'').length===9)void send()}} aria-label="Номер телефона"/></label>
-    <button type="button" id="cv-send-code" className="cv-btn primary cv-w" disabled={busy||!online||phone.replace(/\D/g,'').length<9} onClick={()=>void send()}>{busy?'Отправляем…':'Получить код'}</button>
-    <div className="cv-or"><span>или</span></div>
-    <div className="cv-alt">
-     <button type="button" className="cv-btn soft" disabled={busy||!online} onClick={()=>void google()}><b className="g">G</b>Google</button>
-    </div>
-   </div>:<div className="cv-step" key="code">
-    <BackLayer close={()=>{setStep('phone');setError('')}}/>
-    <button type="button" className="cv-link-back" onClick={()=>{setStep('phone');setError('')}}><Icon name="back" size={16}/>Изменить номер</button>
-    <h2>Код из SMS</h2>
-    <p>Отправили на +992 {phone}</p>
-    <div className={'cv-otp'+(error?' err':'')}>
-     {digits.map((d,i)=><input key={i} ref={el=>{boxes.current[i]=el}} inputMode="numeric" autoComplete={i===0?'one-time-code':'off'} maxLength={i===0?6:1} value={d} disabled={busy} aria-label={`Цифра ${i+1}`}
-      onChange={e=>typeDigit(i,e.target.value)} onKeyDown={e=>{if(e.key==='Backspace'&&!d&&i>0)boxes.current[i-1]?.focus()}}/>)}
-    </div>
-    <button type="button" className="cv-resend" disabled={left>0||busy} onClick={()=>void send()}>{left>0?`Отправить снова через ${left} с`:'Отправить код снова'}</button>
-   </div>}
+   <div className="cv-step" key={mode}>
+    {mode!=='in'&&<BackLayer close={()=>go('in')}/>}
+    {mode!=='in'&&<button type="button" className="cv-link-back" onClick={()=>go('in')}><Icon name="back" size={16}/>Ко входу</button>}
+    <h2>{mode==='in'?'Вход':mode==='up'?'Регистрация':'Новый пароль'}</h2>
+    <p>{mode==='in'?'Почта и пароль или Google':mode==='up'?'Имя, почта и пароль — не меньше 6 символов':'Пришлём ссылку для нового пароля'}</p>
+    {mode==='up'&&<label className="cv-phone"><input placeholder="Имя" maxLength={30} autoComplete="given-name" value={name} onChange={e=>{setNameText(e.target.value);setError('')}} onKeyDown={enter} aria-label="Имя"/></label>}
+    <label className="cv-phone"><input type="email" inputMode="email" autoComplete="email" placeholder="Почта" value={email} onChange={e=>{setEmail(e.target.value);setError('')}} onKeyDown={enter} aria-label="Почта"/></label>
+    {mode!=='reset'&&<label className="cv-phone"><input type="password" autoComplete={mode==='up'?'new-password':'current-password'} placeholder="Пароль" value={password} onChange={e=>{setPassword(e.target.value);setError('')}} onKeyDown={enter} aria-label="Пароль"/></label>}
+    <button type="button" className="cv-btn primary cv-w" disabled={!ready} onClick={()=>void submit()}>{busy?'Подождите…':mode==='in'?'Войти':mode==='up'?'Зарегистрироваться':'Отправить ссылку'}</button>
+    {mode==='in'&&<div className="cv-auth-links">
+     <button type="button" onClick={()=>go('up')}>Регистрация</button>
+     <button type="button" onClick={()=>go('reset')}>Забыли пароль?</button>
+    </div>}
+    {mode!=='reset'&&<><div className="cv-or"><span>или</span></div>
+    <button type="button" className="cv-btn soft cv-w cv-google" disabled={busy||!online} onClick={()=>void google()}><b className="g">G</b>Google</button></>}
+   </div>
    {!online&&<p className="cv-auth-err">Для входа нужен интернет.</p>}
+   {note&&<p className="cv-auth-note" role="status">{note}</p>}
    {error&&<p className="cv-auth-err" role="alert">{error}</p>}
   </div>}
   <p className="cv-terms">Продолжая, вы принимаете <a href={siteUrl('/terms.html')} target="_blank" rel="noreferrer">условия использования</a> и <a href={siteUrl('/privacy.html')} target="_blank" rel="noreferrer">политику конфиденциальности</a></p>
  </div>;
 }
 
-/** After an SMS sign-in Firebase knows only the number: ask for a name once. */
+/** An account without a name (an older sign-in): ask for a name once. */
 function NameStep({onDone}:{onDone():void}){
  const [name,setValue]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');
  async function save(){if(!name.trim()||busy)return;setBusy(true);try{await setName(name);onDone()}catch(e){setError(authError(e));setBusy(false)}}
@@ -378,8 +364,9 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
  useEffect(()=>{if(me)setSubs(list=>list.filter(x=>x!=='login'))},[me?.uid]);
  const row=(id:Sub,icon:string,colour:string,title:string,hint:ReactNode)=><button type="button" className="cv-row" onClick={()=>openSub(id)}><span className={'ic '+colour}><Icon name={icon} size={18}/></span><span className="tx"><b>{title}</b><small>{hint}</small></span><Icon name="chev" size={16} className="chev"/></button>;
  return <>
-  <section className={'cv-page'+(open?' on':'')+(me&&!me.displayName?' cv-page-auth':'')} aria-hidden={!open} aria-label="Профиль" onScroll={e=>setScrolled(e.currentTarget.scrollTop>4)}>
-   {me&&!me.displayName?<NameStep onDone={refresh}/>:<>
+  <section className={'cv-page'+(open?' on':'')+(!me||!me.displayName?' cv-page-auth':'')} aria-hidden={!open} aria-label="Профиль" onScroll={e=>setScrolled(e.currentTarget.scrollTop>4)}>
+   {/* Signed out, the Profile tab is the sign-in screen itself: settings and the rest are for an account. */}
+   {!me?<AuthView online={online} checking={user===undefined} onBack={onClose}/>:!me.displayName?<NameStep onDone={refresh}/>:<>
    <div className={'cv-pf-head'+(scrolled?' sh':'')}><h1>Профиль</h1></div>
    <div className="cv-page-in">
     {update.failed&&<p className="cv-hint" role="alert">{update.failed}</p>}
@@ -388,7 +375,7 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
      <span className="cv-me-tx"><b>{me.displayName}</b><small>{signInLabel(me)}</small></span>
      <Icon name="chev" size={16} className="chev"/>
     </button>
-    :<div className="cv-group">{row('login','user','c-blue','Войти',user===undefined?'Проверяем…':'Имя, оценки и отзывы')}</div>}
+    :null}
 
     <div className="cv-group cv-gap12">{row('offline','download','c-amber','Карта без интернета',`${usageText} на устройстве`)}</div>
     <div className="cv-group-h">Настройки</div>
@@ -410,7 +397,7 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
   {subs.map(id=><BackLayer key={id} close={back}/>)}
   {sub('account','Аккаунт',me?<AccountBody user={me} onSaved={refresh}/>:null)}
 
-  <section className={'cv-page cv-sub cv-page-auth'+(subs.includes('login')?' on':'')} style={{zIndex:42}} aria-hidden={!subs.includes('login')} aria-label="Вход">
+  <section className={'cv-page cv-sub cv-page-auth'+(subs.includes('login')?' on':'')} style={{zIndex:61}} aria-hidden={!subs.includes('login')} aria-label="Вход">
    {subs.includes('login')&&!me&&<AuthView online={online} checking={user===undefined} onBack={back}/>}
   </section>
 
