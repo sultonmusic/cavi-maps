@@ -206,3 +206,33 @@ export function navigationSnapshot(position: LatLng, path: LatLng[], maneuvers?:
     : nextManeuver?.kind === 'arrive' ? 'Продолжайте движение к точке Б' : nextManeuver?.instruction ?? 'Двигайтесь прямо';
   return { ...projection, nextManeuver, instruction, metersToManeuver, arrived };
 }
+
+/** The stretch of road around a turn, drawn as it really goes: it comes in from below and ends in an arrow.
+    A bend, a junction or a whole roundabout each get their own shape. Fits a `box` x `box` picture. */
+export function turnShape(path: LatLng[], metres: number, box = 40): { d: string; head: { x: number; y: number; deg: number } } | null {
+  const data = pathData(path);
+  if (!data) return null;
+  const from = Math.max(0, metres - 40), to = Math.min(data.total, metres + 80);
+  if (to - from < 30) return null;
+  const points: LatLng[] = [];
+  for (let at = from; at < to; at += 4) points.push(atDistance(path, data.cumulative, at));
+  points.push(atDistance(path, data.cumulative, to));
+  const [lat0, lon0] = points[0];
+  const east = EARTH_RADIUS * RAD * Math.cos(lat0 * RAD);
+  const flat = points.map(([lat, lon]) => [longitudeDelta(lon - lon0) * east, (lat - lat0) * EARTH_RADIUS * RAD] as [number, number]);
+  const lead = flat.find(([x, y]) => Math.hypot(x, y) > 8);
+  if (!lead) return null;
+  const theta = Math.atan2(lead[0], lead[1]);
+  const turned = flat.map(([x, y]) => [x * Math.cos(theta) - y * Math.sin(theta), -(x * Math.sin(theta) + y * Math.cos(theta))] as [number, number]);
+  const xs = turned.map(p => p[0]), ys = turned.map(p => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const pad = 6, scale = (box - 2 * pad) / Math.max(maxX - minX, maxY - minY, 30);
+  const place = ([x, y]: [number, number]) => [
+    pad + (box - 2 * pad - (maxX - minX) * scale) / 2 + (x - minX) * scale,
+    pad + (box - 2 * pad - (maxY - minY) * scale) / 2 + (y - minY) * scale] as [number, number];
+  const drawn = turned.map(place);
+  const end = drawn[drawn.length - 1];
+  const back = [...drawn].reverse().find(p => Math.hypot(p[0] - end[0], p[1] - end[1]) > 4) ?? drawn[0];
+  const deg = Math.atan2(end[0] - back[0], -(end[1] - back[1])) / RAD;
+  return { d: drawn.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(''), head: { x: end[0], y: end[1], deg } };
+}

@@ -792,3 +792,5 @@ button.cv-rank{border:0;cursor:pointer}
 .cv-app .route-planner .rc-steps{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:6px;border-radius:13px;border:0!important;background:#f1f1f2!important;color:var(--cv-text)!important;font-size:14px;font-weight:600}
 .cv-app .route-planner .rc-steps svg{color:#1fa24a!important}
 .cv-app .route-planner .turn-list{background:#fff;border-radius:14px;padding:6px 12px;margin:6px 0 0}
+.maneuver-card .mv-arrow svg.turn-shape{width:36px;height:36px}
+.maneuver-card .mv-arrow svg.turn-shape path:first-child{stroke-width:3.6}

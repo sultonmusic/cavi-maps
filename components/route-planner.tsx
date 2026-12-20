@@ -3,7 +3,7 @@ import {locationGranted} from '@/lib/location-permission';
 import {useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useBackLayer} from '@/lib/back';
 import {ArrowDown,ArrowDownUp,ArrowLeft,ArrowRight,ArrowUp,Bike,CornerUpLeft,CornerUpRight,Eye,Pause,Play,Bookmark,Bus,Car,CarTaxiFront,Check,Flag,Footprints,List,LocateFixed,MapPin,Navigation,Scooter,Search,Square,Volume2,VolumeX,X} from 'lucide-react';
-import {alongRoute,buildManeuvers,distance,navigationSnapshot,routeAhead,type LatLng} from '@/lib/navigation';
+import {alongRoute,buildManeuvers,distance,navigationSnapshot,routeAhead,turnShape,type LatLng} from '@/lib/navigation';
 import {MODE_LABELS,MODE_NETWORK,MODE_SPEEDS,arrivalPhrase,isMode,turnPrompt,type Mode} from '@/lib/travel.mjs';
 import {hush,say,speechAvailable} from '@/lib/voice';
 import {readTurnBoards} from '@/lib/profile-store';
@@ -344,7 +344,8 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  // What comes after the turn on the card, for the line under it.
  const then=nav==='live'&&snapshot?.nextManeuver?maneuvers[maneuvers.indexOf(snapshot.nextManeuver)+1]??maneuvers.find(m=>m.kind!=='straight'&&m.metersFromStart>snapshot.nextManeuver!.metersFromStart):undefined;
  const thenText=then&&then.kind!=='straight'?(then.kind==='left'?'затем налево':then.kind==='right'?'затем направо':then.kind==='uturn'?'затем разворот':'затем прибытие')+` · ${metersText(then.metersFromStart-snapshot!.nextManeuver!.metersFromStart)}`:'';
- const turnIcon=nav==='arrived'?<Check/>:displayedKind==='left'?<CornerUpLeft/>:displayedKind==='right'?<CornerUpRight/>:displayedKind==='uturn'?<ArrowDownUp/>:displayedKind==='arrive'?<Flag/>:<ArrowUp/>;
+ const shape=nav==='live'&&route&&snapshot?.nextManeuver&&(displayedKind==='left'||displayedKind==='right')?turnShape(route.path,snapshot.nextManeuver.metersFromStart):null;
+ const turnIcon=nav==='arrived'?<Check/>:shape?<svg className="turn-shape" viewBox="0 0 40 40" aria-hidden="true"><path d={shape.d} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"/><path d="M-6.5 3.5L0-5l6.5 8.5z" fill="currentColor" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5" transform={`translate(${shape.head.x.toFixed(1)} ${shape.head.y.toFixed(1)}) rotate(${shape.head.deg.toFixed(0)})`}/></svg>:displayedKind==='left'?<CornerUpLeft/>:displayedKind==='right'?<CornerUpRight/>:displayedKind==='uturn'?<ArrowDownUp/>:displayedKind==='arrive'?<Flag/>:<ArrowUp/>;
  const turnDistance=nav==='arrived'?(atDestination?'Вы на месте':'Конец маршрута'):snapshot?metersText(snapshot.metersToManeuver):nav==='acquiring'?'GPS':'—';
  const covered=route?Math.min(100,Math.max(0,100*(1-remaining/Math.max(1,route.meters)))):0;
  if(started||nav==='arrived')return <>
