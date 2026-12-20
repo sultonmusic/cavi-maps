@@ -209,10 +209,10 @@ export function navigationSnapshot(position: LatLng, path: LatLng[], maneuvers?:
 
 /** The stretch of road around a turn, drawn as it really goes: it comes in from below and ends in an arrow.
     A bend, a junction or a whole roundabout each get their own shape. Fits a `box` x `box` picture. */
-export function turnShape(path: LatLng[], metres: number, box = 40): { d: string; head: { x: number; y: number; deg: number } } | null {
+export function turnShape(path: LatLng[], metres: number, box = 40, after = 80, before = 40, fixed = false): { d: string; head: { x: number; y: number; deg: number }; ring: { cx: number; cy: number; r: number } | null } | null {
   const data = pathData(path);
   if (!data) return null;
-  const from = Math.max(0, metres - 40), to = Math.min(data.total, metres + 80);
+  const from = Math.max(0, metres - before), to = Math.min(data.total, metres + after);
   if (to - from < 30) return null;
   const points: LatLng[] = [];
   for (let at = from; at < to; at += 4) points.push(atDistance(path, data.cumulative, at));
@@ -234,5 +234,29 @@ export function turnShape(path: LatLng[], metres: number, box = 40): { d: string
   const end = drawn[drawn.length - 1];
   const back = [...drawn].reverse().find(p => Math.hypot(p[0] - end[0], p[1] - end[1]) > 4) ?? drawn[0];
   const deg = Math.atan2(end[0] - back[0], -(end[1] - back[1])) / RAD;
-  return { d: drawn.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(''), head: { x: end[0], y: end[1], deg } };
+  // A roundabout shows itself as a long, steady curve of one radius: that circle is drawn faintly, whole.
+  const turn = (i: number) => longitudeDelta((Math.atan2(drawn[i + 1][0] - drawn[i][0], -(drawn[i + 1][1] - drawn[i][1])) - Math.atan2(drawn[i][0] - drawn[i - 1][0], -(drawn[i][1] - drawn[i - 1][1]))) / RAD);
+  let ring: { cx: number; cy: number; r: number } | null = null, runFrom = 0, runTo = 0;
+  for (let i = 1; i < drawn.length - 1 && !ring; i++) {
+    const sign = Math.sign(turn(i));
+    let j = i, sum = 0;
+    while (j < drawn.length - 1 && Math.sign(turn(j)) === sign && Math.abs(turn(j)) >= 3 && Math.abs(turn(j)) <= 28) sum += Math.abs(turn(j++));
+    if (j - i >= 6 && sum >= 70) {
+      const [a, b, c] = [drawn[i], drawn[(i + j) >> 1], drawn[j]];
+      const k = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+      if (Math.abs(k) > 1e-6) {
+        const cx = ((a[0] ** 2 + a[1] ** 2) * (b[1] - c[1]) + (b[0] ** 2 + b[1] ** 2) * (c[1] - a[1]) + (c[0] ** 2 + c[1] ** 2) * (a[1] - b[1])) / k;
+        const cy = ((a[0] ** 2 + a[1] ** 2) * (c[0] - b[0]) + (b[0] ** 2 + b[1] ** 2) * (a[0] - c[0]) + (c[0] ** 2 + c[1] ** 2) * (b[0] - a[0])) / k;
+        const r = Math.hypot(a[0] - cx, a[1] - cy), metres = r / scale;
+        if (metres >= 14 && metres <= 45) { ring = { cx, cy, r }; runFrom = i; runTo = j; }
+      }
+    }
+    i = Math.max(i, j);
+  }
+  // Still going round when the stretch ends: look further ahead so the arrow stands at the real exit.
+  const last = drawn.length - 2;
+  if (ring && after < 200 && to < data.total && [last, last - 1, last - 2].every(i => i > 0 && Math.abs(turn(i)) >= 3)) return turnShape(path, metres, box, after + 50);
+  // Only a short lead-in and lead-out around the circle, so the circle itself gets the room.
+  if (ring && !fixed) return turnShape(path, metres, box, Math.max(15, from + 4 * runTo + 20 - metres), Math.max(10, metres - (from + 4 * Math.max(0, runFrom - 5))), true);
+  return { d: drawn.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(''), head: { x: end[0], y: end[1], deg }, ring };
 }
