@@ -642,13 +642,15 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const copyText=async(text:string,done:string)=>{try{await navigator.clipboard.writeText(text);setNotice(done)}catch{setNotice(text)}};
  // A town or a village is addressed from the country down; what more is known about it follows.
  const roadShieldOfCard=selected.tags['atlas:type']==='route'&&selected.tags.ref?shieldOf({ref:selected.tags.ref,cls:refClass(selected.tags.ref)}):null;
- const town=settlement?selected.tags.name:house?selected.tags['addr:city']:undefined;
+ // A town that carries its Latin or Tajik name on the map is still the town of the list, found by where it stands.
+ const known=settlement?(cityByName(selected.tags.name)?selected.tags.name:(()=>{const hit=nearestCity(selected.lat,selected.lon);return hit&&hit.km<8?hit.city.name:selected.tags.name})()):undefined;
+ const town=settlement?known:house?selected.tags['addr:city']:undefined;
  const facts=town?townFacts(town,selected.lat,selected.lon):undefined;
  const about=settlement&&town?townData(town,selected.lat,selected.lon):undefined;
  const fullAddress=kindFold?['Таджикистан',selected.tags['atlas:region']||nearestCity(selected.lat,selected.lon)?.city.region,facts?.district,house?town:'',name(selected)].filter(Boolean).join(', '):'';
  const copyRow=(icon:React.ReactNode,text:string,sub:string,done:string)=><button type="button" className="cv-line-item" onClick={()=>void copyText(text,done)}><span className="ci">{icon}</span><span className="tx">{text}<small>{sub} · нажмите, чтобы скопировать</small></span></button>;
  const tabs=[['info','Обзор'],['near','Рядом'],...(rateKey?[['reviews','Отзывы']]:[]),...(selectedBusiness?[['about','Меню']]:[])] as ['info'|'near'|'reviews'|'about',string][];
- const photo=settlement?CITY_PHOTOS[selected.tags.name]:undefined;
+ const photo=settlement?CITY_PHOTOS[known!]:undefined;
  const commons=photo&&<PhotoSlider key={photo.file} alt={name(selected)} photos={[{id:photo.file,src:siteUrl('/city-photos/'+photo.file),credit:<a href={photo.page} target="_blank" rel="noreferrer">Фото: {photo.author} · {photo.license}</a>}]}/>;
  // Added photographs stand in place of the one from Wikipedia, in the order they were added. A town's full
  // card carries them at the top, where the map would be; a building keeps the map and has them below.
