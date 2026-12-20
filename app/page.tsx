@@ -655,7 +655,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const own=uploaded.length?<PhotoSlider key={'photos-'+selected.id} alt={name(selected)} photos={uploaded.map(p=>({id:p.id,src:p.data}))}/>:null;
  const cover=settlement&&!mini?(own||commons||null):null,picture=cover?null:mini?(own||commons):own;
  // A road with an official number shows its sign, large, where the map would be.
- const bigSign=!immersive&&roadShieldOfCard&&isSignKind(roadShieldOfCard.kind)?<RoadSign kind={roadShieldOfCard.kind} text={roadShieldOfCard.text} size={200}/>:null;
+ const bigSign=!immersive&&!mini&&roadShieldOfCard&&isSignKind(roadShieldOfCard.kind)?<RoadSign kind={roadShieldOfCard.kind} text={roadShieldOfCard.text} size={200}/>:null;
  const row=(icon:React.ReactNode,title:string,sub:string,href?:string)=>{const inner=<><span className="ci">{icon}</span><span className="tx">{title}<small>{sub}</small></span></>;return href?<a className="cv-line-item" href={href}>{inner}</a>:<div className="cv-line-item">{inner}</div>};
  return <>
  <div className="cv-hero" style={{['--hero' as string]:hue}}>
