@@ -489,7 +489,9 @@ const placeOpen=!!selected&&searchTab;
 const immersive=placeOpen&&immersiveId===selected!.id;
 const settlement=placeOpen&&isSettlement(selected!),house=placeOpen&&selected!.tags['atlas:type']==='house';
 // Towns and houses open as a small card first; it pulls up into the full one.
-const folds=settlement||house,mini=folds&&fullId!==selected!.id;
+const kindFold=settlement||house,folds=placeOpen;
+// Every place opens as the small card first on a phone; towns and houses do so on any screen.
+const mini=folds&&fullId!==selected!.id&&(kindFold||(typeof window!=='undefined'&&window.innerWidth<=700));
 // A town's small card rises into the full one and sinks back, instead of changing at once (phone only).
 const smallHeight=useRef(290),folding=useRef(false);
 const slide=(card:HTMLElement,from:number,to:number,ms:number,hold=false)=>card.animate([{transform:`translateY(${from}px)`},{transform:`translateY(${to}px)`}],{duration:ms,easing:'cubic-bezier(.22,.8,.24,1)',fill:hold?'forwards':'none'});
@@ -505,7 +507,7 @@ function collapse(pulled=0){const card=document.querySelector<HTMLElement>('.cv-
  down.onfinish=done;setTimeout(done,450)}
 // Photographs the administrator added. One that arrives for a town without its own picture makes the small card taller.
 const uploaded=usePlacePhotos(placeOpen?photoKey(selected!):'');
-useEffect(()=>{if(mini&&uploaded.length&&selected&&!CITY_PHOTOS[selected.tags.name])fitTown(selected.tags.name,true)},[uploaded.length]);
+useEffect(()=>{if(mini&&settlement&&uploaded.length&&selected&&!CITY_PHOTOS[selected.tags.name])fitTown(selected.tags.name,true)},[uploaded.length]);
 // On a phone the top of the card is the map itself: the chosen point is kept in that window, above the card.
 function framePlace(p:Place){const map=atlas.current?.map;if(!map||window.innerWidth>700||isSettlement(p))return;const zoom=focusZoom(p.tags);if(zoom<15)return;
  map.easeTo({center:[p.lon,p.lat],zoom:Math.max(zoom,map.getZoom()),pitch:0,offset:[0,130-map.getCanvas().clientHeight/2],duration:400})}
@@ -615,12 +617,18 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
    <div className="cv-list">{recents.filter((r):r is Extract<Recent,{k:'p'}>=>r.k==='p').slice(0,4).map(r=><button className="cv-row" key={r.id} onClick={()=>open(r.place)}><span className="ic"><Icon name="clock" size={20}/></span><span className="tx"><b>{r.name}</b><small>{placeKind(r.place)}</small></span>{here&&<span className="end">{distanceLabel(metersBetween(here,r.place))}</span>}</button>)}</div></>}
   <div className="cv-sec-h"><h3>{onlySaved?'Избранные места':query.trim()?'Результаты поиска':'Места рядом'}</h3>{onlySaved?<button onClick={()=>setOnlySaved(false)}>Все места</button>:<span>{results.length.toLocaleString('ru-RU')} {plural(results.length,'место','места','мест')}</span>}</div>
   {streetOnly.length>0&&<p className="cv-hint">Дом с таким номером на карте не отмечен — показываем улицу.</p>}
-  {(()=>{ // Nothing of the kind close by is said aloud, so a place 60 km off is not taken for the shop next door.
+  {(()=>{ // Nothing of the kind in this town is said aloud, so a place in another town is not taken for the shop next door.
    if(onlySaved||(!query.trim()&&cat==='all')||!results.length||results[0].tags['atlas:type']==='label'||results[0].tags['atlas:type']==='city')return null;
-   const from=here??{lat:centre[1],lon:centre[0]},nearest=Math.min(...results.slice(0,40).map(p=>metersBetween(from,p)));
-   return nearest>15000?<p className="cv-hint">Поблизости такого на карте нет. Ближайшее — {distanceLabel(nearest)}.</p>:null})()}
+   const from=here??{lat:centre[1],lon:centre[0]},top=results.slice(0,40);
+   const near=top.reduce((best,p)=>metersBetween(from,p)<metersBetween(from,best)?p:best,top[0]),nearest=metersBetween(from,near);
+   const nearCity=cityAt(near.lat,near.lon)?.name??nearestCity(near.lat,near.lon)?.city.name;
+   const inTown=viewCity===COUNTRY_NAME||top.some(p=>cityAt(p.lat,p.lon)?.name===viewCity);
+   if(!inTown)return <p className="cv-hint cv-away">В городе «{viewCity}» такого нет. Ближайшее — {nearCity?`в городе ${nearCity}, `:''}{distanceLabel(nearest)}.</p>;
+   return nearest>15000?<p className="cv-hint cv-away">Поблизости такого на карте нет. Ближайшее — {nearCity?`в городе ${nearCity}, `:''}{distanceLabel(nearest)}.</p>:null})()}
   {!places.length&&!error?<p className="cv-hint">Загружаем места…</p>:results.length===0?<div className="cv-empty"><div className="big"><Icon name="search" size={28}/></div><b>{onlySaved&&!query.trim()&&cat==='all'?'В избранном пока пусто':'Ничего не найдено'}</b>{onlySaved&&!query.trim()&&cat==='all'?<p>Откройте место на карте и нажмите «Сохранить».</p>:<p>Проверьте написание: поиск понимает «Рудаки» и «rudaki». Ищите по виду места — «аптека», «заправка», дорогу по номеру — «R-303», точку по координатам — «40.2824, 69.6227».</p>}<div className="cv-btn-row">{cat!=='all'&&<button className="cv-btn soft" onClick={()=>setCat('all')}>Все категории</button>}<button className="cv-btn primary" onClick={()=>{setQuery('');setCat('all');setOnlySaved(false)}}>Показать все места</button></div></div>
-  :<div className="cv-list">{results.slice(0,limit).map(p=>{const c=cats.find(c=>c[0]===category(p))!;const CatIcon=c[2];return <button className="cv-row" key={p.id} onClick={()=>open(p)}><span className="ic" style={{color:CHIP_COLORS[c[0]]}}><CatIcon size={20}/></span><span className="tx"><b>{name(p)}</b><small>{placeKind(p)} · {placeAddress(p)}</small></span>{here&&<span className="end">{distanceLabel(metersBetween(here,p))}</span>}</button>})}</div>}
+  :<div className="cv-list">{results.slice(0,limit).map(p=>{const c=cats.find(c=>c[0]===category(p))!;const CatIcon=c[2];
+   const addr=placeAddress(p),town=cityAt(p.lat,p.lon)?.name??nearestCity(p.lat,p.lon)?.city.name,away=viewCity!==COUNTRY_NAME&&!!town&&town!==viewCity,from=here??{lat:centre[1],lon:centre[0]};
+   return <button className={'cv-row'+(away?' away':'')} key={p.id} onClick={()=>open(p)}><span className="ic" style={{color:CHIP_COLORS[c[0]]}}><CatIcon size={20}/></span><span className="tx"><b>{name(p)}</b><small>{placeKind(p)} · {addr}{town&&!addr.includes(town)?` · ${town}`:''}</small></span><span className="end">{distanceLabel(metersBetween(from,p))}</span></button>})}</div>}
   {results.length>limit&&<button className="cv-btn soft cv-more" onClick={()=>setLimit(limit+60)}>Показать ещё</button>}
   {live.ready&&!live.connected&&<div className="cv-foot"><span title={live.error||''}>○ Без связи — показаны сохранённые данные</span></div>}
  </div>
@@ -637,7 +645,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
  const town=settlement?selected.tags.name:house?selected.tags['addr:city']:undefined;
  const facts=town?townFacts(town,selected.lat,selected.lon):undefined;
  const about=settlement&&town?townData(town,selected.lat,selected.lon):undefined;
- const fullAddress=folds?['Таджикистан',selected.tags['atlas:region']||nearestCity(selected.lat,selected.lon)?.city.region,facts?.district,house?town:'',name(selected)].filter(Boolean).join(', '):'';
+ const fullAddress=kindFold?['Таджикистан',selected.tags['atlas:region']||nearestCity(selected.lat,selected.lon)?.city.region,facts?.district,house?town:'',name(selected)].filter(Boolean).join(', '):'';
  const copyRow=(icon:React.ReactNode,text:string,sub:string,done:string)=><button type="button" className="cv-line-item" onClick={()=>void copyText(text,done)}><span className="ci">{icon}</span><span className="tx">{text}<small>{sub} · нажмите, чтобы скопировать</small></span></button>;
  const tabs=[['info','Обзор'],['near','Рядом'],...(rateKey?[['reviews','Отзывы']]:[]),...(selectedBusiness?[['about','Меню']]:[])] as ['info'|'near'|'reviews'|'about',string][];
  const photo=settlement?CITY_PHOTOS[selected.tags.name]:undefined;
@@ -673,7 +681,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   <div className="cv-stats">
    {rateKey?<button className="cv-stat" onClick={()=>setCardView({id:selected.id,tab:'reviews'})}>{rating?<><b>{rating.toFixed(1)} <span className="cv-stars" aria-label={`${rating.toFixed(1)} из 5`}>{'★'.repeat(Math.round(rating))}{'☆'.repeat(5-Math.round(rating))}</span></b><small>{stars.length} {plural(stars.length,'оценка','оценки','оценок')}</small></>:<><b><span className="cv-stars none">☆☆☆☆☆</span></b><small>Оценить первым</small></>}</button>
    :roadLike&&!here?null:here?<div className="cv-stat"><b>{distanceLabel(metersBetween(here,selected))}</b><small>от вас</small></div>:<button type="button" className="cv-stat" onClick={locate}><b>—</b><small>Включить геолокацию</small></button>}
-   {!roadLike&&!folds&&!selected.id.startsWith('point:')&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):(selected.tags.opening_hours?hoursText(selected.tags.opening_hours):'Не указаны')}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
+   {!roadLike&&!kindFold&&!selected.id.startsWith('point:')&&<div className="cv-stat"><b className={hours?(hours.open?'open':'closed'):'dim'}>{hours?(hours.open?'Открыто':'Закрыто'):(selected.tags.opening_hours?hoursText(selected.tags.opening_hours):'Не указаны')}</b><small>{hours?hours.note:'Часы работы'}</small></div>}
   </div>
   {category(selected)==='health'&&selected.tags.amenity!=='pharmacy'&&<a className="cv-ambulance" href="tel:103"><Icon name="phone" size={18}/>Вызвать скорую — 103</a>}
   <div className="cv-round-acts">
@@ -686,7 +694,7 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
   <nav className="cv-tabs" role="tablist">{tabs.map(([id,label])=><button key={id} role="tab" aria-selected={cardTab===id} className={cardTab===id?'on':''} onClick={()=>setCardView({id:selected.id,tab:id})}>{label}</button>)}</nav>
   {cardTab==='info'&&<div className="cv-block">
    <b className="cv-block-h">Информация</b>
-   {folds?copyRow(<Icon name="pin" size={18}/>,fullAddress,'Адрес','Адрес скопирован'):row(<Icon name="pin" size={18}/>,placeAddress(selected),selected.tags['atlas:type']==='route'?'Страна и длина':'Адрес')}
+   {kindFold?copyRow(<Icon name="pin" size={18}/>,fullAddress,'Адрес','Адрес скопирован'):row(<Icon name="pin" size={18}/>,placeAddress(selected),selected.tags['atlas:type']==='route'?'Страна и длина':'Адрес')}
    {roadShieldOfCard&&roadFacts(roadShieldOfCard.text)&&row(<Icon name="route" size={18}/>,roadFacts(roadShieldOfCard.text)!.course,`Куда ведёт · по перечню дорог ${roadFacts(roadShieldOfCard.text)!.km} км`)}
    {facts&&copyRow(<b aria-hidden="true">ZIP</b>,facts.zip,'Почтовый индекс','Индекс скопирован')}
    {settlement&&facts&&row(<Icon name="pin" size={18}/>,`Основан в ${facts.founded} году`,facts.status[0].toUpperCase()+facts.status.slice(1))}

@@ -122,6 +122,8 @@ button.cv-row:active,a.cv-row:active{background:color-mix(in srgb,var(--cv-text)
 .cv-muted{color:var(--cv-muted);font-size:13px}
 p.cv-row.cv-muted{display:block;min-height:0;margin:0}
 .cv-hint{font-size:13px;color:var(--cv-muted);margin:10px 4px 0;line-height:1.45}
+.cv-hint.cv-away{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff3e0;color:#8a4b00;font-weight:500}
+.cv-row.away .tx small{color:#b35c00}
 .cv-more{width:100%;margin-top:10px}
 .cv-foot{text-align:center;color:var(--cv-faint);font-size:12px;margin-top:18px}
 .cv-foot button{font-size:12px;color:var(--cv-muted)!important;text-decoration:underline}
