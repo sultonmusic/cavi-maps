@@ -16,7 +16,7 @@ import {MODES,MODE_LABELS,type Mode} from '@/lib/travel.mjs';
 import {readPrefs,writePrefs,readTurnBoards,readVoice,writeTurnBoards,writeVoice,readBuildingDetail,writeBuildingDetail,readMode,writeMode,recentPlaces,recentRoutes,clearHistory,homePlace,setHomePlace,onProfileChange,type HomeSlot,type Prefs,type RecentPlace,type RecentRoute,type StoredPlace} from '@/lib/profile-store';
 import {offlineSupported,offlineStatus,planArea,planGraph,saveUrls,clearSavedMaps,savedAreas,rememberArea,forgetAreas,buildInfo,type OfflineStatus,type SavedArea} from '@/lib/offline-maps';
 import {cityArea,viewArea,formatBytes,type OfflineArea} from '@/lib/offline-areas.mjs';
-import {siteUrl,SITE_ROOT} from '@/lib/site-url';
+import {siteUrl} from '@/lib/site-url';
 import SupportChat from '@/components/support-chat';
 import type {Update} from '@/lib/update';
 import {useBackLayer} from '@/lib/back';
@@ -111,10 +111,12 @@ function SwitchRow({icon,title,hint,on,disabled,onToggle}:{icon:string;title:str
   <span className="ic"><Icon name={icon} size={18}/></span><span className="tx"><b>{title}</b><small>{hint}</small></span><i className={'cv-tgl'+(on?' on':'')} aria-hidden="true"/>
  </button>;
 }
-type Sub='login'|'help'|'chat'|'map'|'navi'|'look'|'lang'|'offline'|'about'|'account';
+/** The app's Google Play page: «Поделиться картой» sends this link. */
+const PLAY_URL='https://play.google.com/store/apps/details?id=cavi.go';
+type Sub='doc'|'login'|'help'|'chat'|'map'|'navi'|'look'|'lang'|'offline'|'about'|'account';
 
 /** Sign-in: Google first; «Продолжить с почтой» opens e-mail and password (or a new account). On a dark, slowly moving background. */
-function AuthView({online,checking,onBack}:{online:boolean;checking:boolean;onBack():void}){
+function AuthView({online,checking,onBack,onDoc}:{online:boolean;checking:boolean;onBack():void;onDoc(title:string,path:string):void}){
  // Firebase can take long to say whether anyone is signed in (slow network, VPN): the card appears after a moment regardless.
  const [late,setLate]=useState(false);
  useEffect(()=>{const t=setTimeout(()=>setLate(true),700);return()=>clearTimeout(t)},[]);
@@ -174,7 +176,7 @@ function AuthView({online,checking,onBack}:{online:boolean;checking:boolean;onBa
    {note&&<p className="cv-auth-note" role="status">{note}</p>}
    {error&&<p className="cv-auth-err" role="alert">{error}</p>}
   </div>}
-  <p className="cv-terms">Продолжая, вы принимаете <a href={siteUrl('/terms.html')} target="_blank" rel="noreferrer">условия использования</a> и <a href={siteUrl('/privacy.html')} target="_blank" rel="noreferrer">политику конфиденциальности</a></p>
+  <p className="cv-terms">Продолжая, вы принимаете <a href={siteUrl('/terms.html')} onClick={e=>{e.preventDefault();onDoc('Условия использования','/terms.html')}}>условия использования</a> и <a href={siteUrl('/privacy.html')} onClick={e=>{e.preventDefault();onDoc('Политика конфиденциальности','/privacy.html')}}>политику конфиденциальности</a></p>
  </div>;
 }
 
@@ -336,7 +338,7 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
   setAppNote(/iPhone|iPad|iPod/.test(navigator.userAgent)?'В Safari нажмите «Поделиться», затем «На экран „Домой“».':'В меню браузера выберите «Установить приложение» или «Добавить на главный экран».');
  }
  async function share(){
-  const url=location.origin+SITE_ROOT;
+  const url=PLAY_URL;
   try{if(navigator.share){await navigator.share({title:APP_NAME,text:`Карта Таджикистана — ${APP_NAME} ${APP_BYLINE}`,url});return}}
   catch(error){if((error as Error)?.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);setAppNote('Ссылка скопирована')}catch{setAppNote(`Ссылка: ${url}`)}
@@ -360,6 +362,9 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
  useEffect(()=>{if(loginAsk)setSubs(['login'])},[loginAsk]);
  // Back where the reader was before the page reloaded.
  useEffect(()=>{if(!open)return;try{const to=sessionStorage.getItem('cavi:back-to');if(!to)return;sessionStorage.removeItem('cavi:back-to');if(to==='lang')setSubs(['lang']);if(to==='chat')setSubs(['help','chat'])}catch{}},[open]);
+ // The text pages (privacy, terms, GPS help) open inside the app over everything, so «Назад» closes them instead of leaving the app.
+ const [doc,setDoc]=useState<{title:string;path:string}|null>(null);
+ const openDoc=(title:string,path:string)=>{setDoc({title,path});openSub('doc')};
  const openSub=(id:Sub)=>setSubs(list=>[...list.filter(x=>x!==id),id]);
  const back=()=>setSubs(list=>list.slice(0,-1));
  const [scrolled,setScrolled]=useState(false);
@@ -377,7 +382,7 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
  return <>
   <section className={'cv-page'+(open?' on':'')+((me?!me.displayName:!pending)?' cv-page-auth':'')} aria-hidden={!open} aria-label="Профиль" onScroll={e=>setScrolled(e.currentTarget.scrollTop>4)}>
    {/* Signed out, the Profile tab is the sign-in screen itself: settings and the rest are for an account. */}
-   {!me&&!pending?<AuthView online={online} checking={user===undefined} onBack={onClose}/>:me&&!me.displayName?<NameStep onDone={refresh}/>:<>
+   {!me&&!pending?<AuthView online={online} checking={user===undefined} onBack={onClose} onDoc={openDoc}/>:me&&!me.displayName?<NameStep onDone={refresh}/>:<>
    <div className={'cv-pf-head'+(scrolled?' sh':'')}><h1>Профиль</h1></div>
    <div className="cv-page-in">
     {update.failed&&<p className="cv-hint" role="alert">{update.failed}</p>}
@@ -409,7 +414,12 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
   {sub('account','Аккаунт',me?<AccountBody user={me} onSaved={refresh}/>:null)}
 
   <section className={'cv-page cv-sub cv-page-auth'+(subs.includes('login')?' on':'')} style={{zIndex:61}} aria-hidden={!subs.includes('login')} aria-label="Вход">
-   {subs.includes('login')&&!me&&<AuthView online={online} checking={user===undefined} onBack={back}/>}
+   {subs.includes('login')&&!me&&<AuthView online={online} checking={user===undefined} onBack={back} onDoc={openDoc}/>}
+  </section>
+
+  <section className={'cv-page cv-sub cv-page-doc'+(subs.includes('doc')?' on':'')} style={{zIndex:70}} aria-hidden={!subs.includes('doc')} aria-label={doc?.title||'Документ'}>
+   {head(doc?.title||'')}
+   {subs.includes('doc')&&doc&&<iframe className="cv-doc" title={doc.title} src={siteUrl(doc.path)} onLoad={e=>{try{/* the page's own «К карте» link would load the map inside the frame: the app has its own back button */e.currentTarget.contentDocument?.querySelectorAll('a').forEach(l=>{if(/^\s*←/.test(l.textContent||''))l.style.display='none'})}catch{}}}/>}
   </section>
 
   {sub('chat','Чат с оператором',<SupportChat open={open&&subs.includes('chat')} name={me?.displayName||''} contact={me?signInLabel(me):''}/>)}
@@ -488,10 +498,10 @@ export default function ProfilePage({open,onClose,reset,loginAsk,viewCity,mapCen
     <button type="button" className="cv-row" disabled={update.checking||update.installing} onClick={()=>void(update.available?update.install():update.check())}><span className="ic"><Icon name="refresh" size={18}/></span><span className="tx"><b>{update.available?'Обновить сейчас':'Проверить обновление'}</b><small>{update.installing?'Скачиваем…':update.checking?'Проверяем…':update.available?'Новая версия установится сама':'Установлена последняя версия'}</small></span></button>
     {!standalone&&!embedded&&!('CaviNative' in window)&&<button type="button" className="cv-row" onClick={()=>void install()}><span className="ic"><Icon name="phoneApp" size={18}/></span><span className="tx"><b>Установить на телефон</b><small>{APP_NAME} на главном экране, как обычное приложение</small></span></button>}
     <button type="button" className="cv-row" onClick={()=>void share()}><span className="ic"><Icon name="share" size={18}/></span><span className="tx"><b>Поделиться картой</b><small>Отправить ссылку на {APP_NAME}</small></span></button>
-    <a className="cv-row" href={siteUrl('/gps-help.html')} target="_blank" rel="noreferrer"><span className="ic"><Icon name="gps" size={18}/></span><span className="tx"><b>Как включить GPS</b><small>Если навигатор не видит местоположение</small></span><Icon name="chev" size={16} className="chev"/></a>
+    <button type="button" className="cv-row" onClick={()=>openDoc('Как включить GPS','/gps-help.html')}><span className="ic"><Icon name="gps" size={18}/></span><span className="tx"><b>Как включить GPS</b><small>Если навигатор не видит местоположение</small></span><Icon name="chev" size={16} className="chev"/></button>
     <button type="button" className="cv-row" onClick={onAbout}><span className="ic"><Icon name="info" size={18}/></span><span className="tx"><b>О карте и данных</b><small>Источники, лицензии, точность</small></span><Icon name="chev" size={16} className="chev"/></button>
-    <a className="cv-row" href={siteUrl('/privacy.html')} target="_blank" rel="noreferrer"><span className="ic"><Icon name="shield" size={18}/></span><span className="tx"><b>Политика конфиденциальности</b></span><Icon name="chev" size={16} className="chev"/></a>
-    <a className="cv-row" href={siteUrl('/terms.html')} target="_blank" rel="noreferrer"><span className="ic"><Icon name="info" size={18}/></span><span className="tx"><b>Условия использования</b></span><Icon name="chev" size={16} className="chev"/></a>
+    <button type="button" className="cv-row" onClick={()=>openDoc('Политика конфиденциальности','/privacy.html')}><span className="ic"><Icon name="shield" size={18}/></span><span className="tx"><b>Политика конфиденциальности</b></span><Icon name="chev" size={16} className="chev"/></button>
+    <button type="button" className="cv-row" onClick={()=>openDoc('Условия использования','/terms.html')}><span className="ic"><Icon name="info" size={18}/></span><span className="tx"><b>Условия использования</b></span><Icon name="chev" size={16} className="chev"/></button>
    </div>
    {appNote&&<p className="cv-hint" role="status">{appNote}</p>}
    <Foot/>

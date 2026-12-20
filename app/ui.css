@@ -751,3 +751,5 @@ button.cv-rank{border:0;cursor:pointer}
 
 .cv-app .route-planner .steps-toggle{display:flex;align-items:center;gap:6px;margin:8px 0;padding:8px 14px;border-radius:999px;background:var(--cv-card2)!important;color:var(--cv-text)!important;border:0!important;font-size:13px;font-weight:600}
 .cv-app .route-planner .rc-wait{display:grid;place-items:center;min-height:86px;flex:1 0 100%}
+.cv-page.cv-page-doc{bottom:0;background:var(--cv-bg);display:flex;flex-direction:column}
+.cv-page-doc .cv-doc{flex:1;width:100%;min-height:0;border:0;background:#fff}
