@@ -62,6 +62,8 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   const atlas=atlasRef.current;
   if(atlas&&current.current.nav!=='idle'){atlas.setDrivingView(false);atlas.map.keyboard.enable();atlas.map.easeTo({pitch:0,bearing:0,duration:500})}
   setNav('idle');setStatus('');setError('');setFollowing(true);clearProgress()},[stopWatch,clearProgress,atlasRef]);
+ // While another way of travel is being built the result layout stays, with a spinner in place of the card: nothing closes and reopens.
+ const [switching,setSwitching]=useState<{meters:number}|null>(null);
  const invalidateRoutes=useCallback(()=>{cacheEpoch.current++;request.current++;setBusy(false);setRoutes([]);setActive(0);setStepsOpen(false);setStatus('');setError('');setCacheStatus('');stopNavigation()},[stopNavigation]);
  const selectOrigin=useCallback((p:RoutePoint)=>{invalidateRoutes();setOrigin(p);setOriginText(pointName(p));setEditing(false);setPicking(false);setSavedOnly(false)},[invalidateRoutes]);
 
@@ -299,7 +301,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  function chooseMode(value:Mode){
   try{localStorage.setItem('atlas-mode',value)}catch{}
   const changed=value!==mode;setMode(value);current.current={...current.current,mode:value};
-  if(changed&&routes.length)invalidateRoutes();
+  if(changed&&routes.length){setSwitching({meters:(routes[active]||routes[0]).meters});invalidateRoutes()}
  }
  function toggleVoice(){
   const next=!voiceOn;setVoiceOn(next);current.current={...current.current,voiceOn:next};
@@ -330,6 +332,7 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
  // With nothing typed it offers the places nearest to point B.
  const searchIndex=useMemo(()=>indexPlaces(places),[places]);
  const choices=useMemo(()=>{const q=originText.trim();const named=searchPlaces(searchIndex,{query:q,chip:'all',savedOnly:savedOnly?saved:null,city:null,centre:destination?{lat:destination.lat,lon:destination.lon}:{lat:38.9,lon:71}}).filter(p=>!p.id.startsWith('coord:'));const houses=savedOnly||q.length<2?[]:findHouses(originText,8);return [...named.slice(0,houses.length?5:8),...houses].slice(0,8)},[searchIndex,originText,savedOnly,saved,findHouses,destination?.lat,destination?.lon]);
+ useEffect(()=>{if(routes.length||error||editing||picking||!open)setSwitching(null)},[routes.length,error,editing,picking,open]);
  if(!open||!destination)return null;
  const loadingRoads=graphProgress!==null&&graphProgress<1,roadsPercent=Math.round((graphProgress??0)*100);
  const atDestination=!!fix&&distance(fix.point,[destination.lat,destination.lon])<=50;
@@ -369,7 +372,8 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
   </section>
  </>;
  // No separate «Как добираться?» step: the route is built with the last mode, and the tabs under it switch.
- const resultView=!!routes.length&&!editing&&!picking;
+ const waiting=!!switching&&!routes.length&&!error;
+ const resultView=(!!routes.length||waiting)&&!editing&&!picking;
  return <section className={'route-planner '+(editing?'editing-origin':'')+(picking?' picking-origin':'')} aria-label="Маршрут">
   <div className="sheet-handle"/>{!resultView&&<div className="planner-title"><h2>Маршрут</h2><button aria-label="Закрыть маршрут" onClick={close}><X size={21}/></button></div>}
   {picking?<div className="pick-origin-message"><MapPin size={24}/><strong>Нажмите на карту: точка А</strong><button onClick={()=>{setPicking(false);setEditing(true)}}>Ввести адрес</button></div>:<>
@@ -379,10 +383,11 @@ export default function RoutePlanner({atlasRef,ready,places,saved,destination,op
    {!!routes.length&&editing&&<button className="build-route" onClick={()=>setEditing(false)}>Готово</button>}
    </>}
   </>}
-  {(busy||(loadingRoads&&!routes.length))&&<div className="route-progress" role="status"><span className="mini-spinner"/><span>{loadingRoads?`Загружаем дороги · ${roadsPercent}%`:'Строим маршрут…'}</span>{loadingRoads&&<i><b style={{width:`${roadsPercent}%`}}/></i>}</div>}
+  {!waiting&&(busy||(loadingRoads&&!routes.length))&&<div className="route-progress" role="status"><span className="mini-spinner"/><span>{loadingRoads?`Загружаем дороги · ${roadsPercent}%`:'Строим маршрут…'}</span>{loadingRoads&&<i><b style={{width:`${roadsPercent}%`}}/></i>}</div>}
   {error&&<div className="planner-error" role="alert">{error}{error.includes('GPS')&&<a href={siteUrl('/gps-help.html')} target="_blank" rel="noreferrer">Как включить GPS ↗</a>}{origin&&!busy&&<button onClick={()=>setError('')}>Повторить</button>}</div>}
-  {status&&!busy&&!routes.length&&<p className="planner-status" role="status">{status}</p>}
+  {waiting&&<div className="route-variants rc-variants"><div className="route-option rc-option selected rc-wait" role="status" aria-label="Строим маршрут"><span className="mini-spinner"/></div></div>}
+  {status&&!busy&&!routes.length&&!waiting&&<p className="planner-status" role="status">{status}</p>}
   {!!routes.length&&!editing&&!picking&&<><div className="route-variants rc-variants" role="group" aria-label="Варианты маршрута">{routes.map((r,i)=><div key={i} role="button" tabIndex={0} className={'route-option rc-option '+(active===i?'selected':'')} aria-pressed={active===i} onClick={()=>chooseRoute(i)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseRoute(i)}}}><span className="rc-top"><strong>{minutes(r.seconds)>=60?<>{Math.floor(minutes(r.seconds)/60)} <small>ч</small>{minutes(r.seconds)%60?<> {minutes(r.seconds)%60} <small>мин</small></>:null}</>:<>{minutes(r.seconds)} <small>мин</small></>}</strong><span className="rc-eta">→ {new Date(now+r.seconds*1000).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</span>{active===i&&<button className="demo-navigation" disabled={busy} onClick={e=>{e.stopPropagation();startDemo()}}>Демо</button>}{active===i&&<button className="start-navigation" disabled={busy} onClick={e=>{e.stopPropagation();startNavigation()}}>В путь</button>}</span><span className="rc-sub">{metersText(r.meters)} · {i===0?'Лучший маршрут':`Вариант ${i+1}${minutes(r.seconds)>minutes(routes[0].seconds)?` · +${minutes(r.seconds)-minutes(routes[0].seconds)} мин`:''}`}</span></div>)}</div>{mode==='bus'&&<p className="estimate-note">Это не маршрут автобуса: номеров и расписания на карте нет, время оценено по дорогам.</p>}{mode==='foot'&&route&&route.meters>20000&&<p className="estimate-note">Пешком это очень далеко. Выберите машину или такси.</p>}{stepsOpen&&<ol className="turn-list">{maneuvers.map((m,i)=><li key={i}><span>{m.instruction}</span><small>{metersText(m.metersFromStart)}</small></li>)}</ol>}</>}
-  {resultView&&route&&<div className="mode-tabs" role="radiogroup" aria-label="Способ передвижения">{CHIP_ORDER.map(value=>{const secs=value===mode?route.seconds:route.meters/1000/MODE_SPEEDS[value]*3600,t=minutes(secs);return <button key={value} role="radio" aria-checked={mode===value} aria-label={MODE_LABELS[value]} className={mode===value?'chosen':''} onClick={()=>chooseMode(value)}>{modeIcon(value,22)}<span>{value===mode?'':'~'}{t>=60?`${Math.floor(t/60)} ч${t%60?` ${t%60}`:''}`:`${t} мин`}</span></button>})}</div>}
+  {resultView&&(route||waiting)&&<div className="mode-tabs" role="radiogroup" aria-label="Способ передвижения">{CHIP_ORDER.map(value=>{const meters=route?route.meters:switching?.meters||0,isNow=waiting&&value===mode,secs=value===mode&&route?route.seconds:meters/1000/MODE_SPEEDS[value]*3600,t=minutes(secs);return <button key={value} role="radio" aria-checked={mode===value} aria-label={MODE_LABELS[value]} className={mode===value?'chosen':''} onClick={()=>chooseMode(value)}>{modeIcon(value,22)}{isNow?<span className="mini-spinner"/>:<span>{value===mode?'':'~'}{t>=60?`${Math.floor(t/60)} ч${t%60?` ${t%60}`:''}`:`${t} мин`}</span>}</button>})}</div>}
  </section>;
 }
