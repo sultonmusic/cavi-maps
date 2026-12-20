@@ -3,7 +3,7 @@
 export type TownFacts={lat:number;lon:number;district:string;zip:string;founded:number;status:string;questions:[string,string][];checked:string;sources:[string,string][]};
 
 const FACTS:Record<string,TownFacts>={
- 'Шайдон':{lat:40.66,lon:70.36,district:'Аштский район',zip:'735610',founded:1924,status:'посёлок городского типа с 1967 года',
+ 'Шайдон':{lat:40.66,lon:70.36,district:'Аштский район',zip:'735790',founded:1924,status:'посёлок городского типа с 1967 года',
   questions:[
    ['Кто руководит городом?','Шайдон — центр Аштского района. Председатель хукумата района — Шухрат Мухаммадзода.'],
    ['Где находится хукумат?','Хукумат Аштского района находится в Шайдоне. Точный адрес здания пока не подтверждён.'],
