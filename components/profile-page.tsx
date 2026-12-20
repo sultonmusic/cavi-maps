@@ -113,16 +113,16 @@ function SwitchRow({icon,title,hint,on,disabled,onToggle}:{icon:string;title:str
 }
 type Sub='login'|'help'|'chat'|'map'|'navi'|'look'|'lang'|'offline'|'about'|'account';
 
-/** Sign-in: e-mail and password (or a new account), or Google. On a dark, slowly moving background. */
+/** Sign-in: Google first; «Продолжить с почтой» opens e-mail and password (or a new account). On a dark, slowly moving background. */
 function AuthView({online,checking,onBack}:{online:boolean;checking:boolean;onBack():void}){
- const [mode,setMode]=useState<'in'|'up'|'reset'>('in');
+ const [mode,setMode]=useState<'start'|'in'|'up'|'reset'>('start');
  const [name,setNameText]=useState('');
  const [email,setEmail]=useState('');
  const [password,setPassword]=useState('');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [note,setNote]=useState('');
- const go=(next:'in'|'up'|'reset')=>{setMode(next);setError('');setNote('')};
+ const go=(next:'start'|'in'|'up'|'reset')=>{setMode(next);setError('');setNote('')};
  const ready=online&&!busy&&/\S+@\S+\.\S+/.test(email.trim())&&(mode==='reset'||password.length>=6)&&(mode!=='up'||!!name.trim());
 
  async function submit(){
@@ -139,28 +139,33 @@ function AuthView({online,checking,onBack}:{online:boolean;checking:boolean;onBa
   try{await signInWithGoogle()}catch(e){setError(authError(e))}finally{setBusy(false)}
  }
  const enter=(e:{key:string})=>{if(e.key==='Enter')void submit()};
+ const up=mode==='in'?'start':'in';
 
  return <div className="cv-auth">
   <div className="cv-aurora" aria-hidden="true"><i/><i/><i/></div>
   <div className="cv-auth-bar"><button type="button" className="cv-round" aria-label="Назад" onClick={onBack}><Icon name="back" size={18}/></button></div>
   <div className="cv-auth-top"><div className="cv-auth-logo">CAVI MAPS</div><div className="cv-auth-sub">{APP_BYLINE}</div></div>
   {!checking&&<div className="cv-auth-card">
-   <div className="cv-step" key={mode}>
-    {mode!=='in'&&<BackLayer close={()=>go('in')}/>}
-    {mode!=='in'&&<button type="button" className="cv-link-back" onClick={()=>go('in')}><Icon name="back" size={16}/>Ко входу</button>}
-    <h2>{mode==='in'?'Вход':mode==='up'?'Регистрация':'Новый пароль'}</h2>
-    <p>{mode==='in'?'Почта и пароль или Google':mode==='up'?'Имя, почта и пароль — не меньше 6 символов':'Пришлём ссылку для нового пароля'}</p>
+   {mode==='start'?<div className="cv-step" key="start">
+    <h2>Вход</h2>
+    <p>Имя, оценки и отзывы — в одном аккаунте</p>
+    <button type="button" className="cv-btn primary cv-w cv-google" disabled={busy||!online} onClick={()=>void google()}><b className="g">G</b>{busy?'Подождите…':'Войти через Google'}</button>
+    <div className="cv-or"><span>или</span></div>
+    <button type="button" className="cv-btn soft cv-w cv-google" onClick={()=>go('in')}><Icon name="mail" size={18}/>Продолжить с почтой</button>
+   </div>:<div className="cv-step" key={mode}>
+    <BackLayer close={()=>go(up)}/>
+    <button type="button" className="cv-link-back" onClick={()=>go(up)}><Icon name="back" size={16}/>{mode==='in'?'Назад':'Ко входу'}</button>
+    <h2>{mode==='in'?'Вход по почте':mode==='up'?'Регистрация':'Новый пароль'}</h2>
+    <p>{mode==='in'?'Почта и пароль':mode==='up'?'Имя, почта и пароль — не меньше 6 символов':'Пришлём ссылку для нового пароля'}</p>
     {mode==='up'&&<label className="cv-phone"><input placeholder="Имя" maxLength={30} autoComplete="given-name" value={name} onChange={e=>{setNameText(e.target.value);setError('')}} onKeyDown={enter} aria-label="Имя"/></label>}
-    <label className="cv-phone"><input type="email" inputMode="email" autoComplete="email" placeholder="Почта" value={email} onChange={e=>{setEmail(e.target.value);setError('')}} onKeyDown={enter} aria-label="Почта"/></label>
+    <label className="cv-phone"><input type="email" inputMode="email" autoComplete="email" autoFocus={mode==='in'} placeholder="Почта" value={email} onChange={e=>{setEmail(e.target.value);setError('')}} onKeyDown={enter} aria-label="Почта"/></label>
     {mode!=='reset'&&<label className="cv-phone"><input type="password" autoComplete={mode==='up'?'new-password':'current-password'} placeholder="Пароль" value={password} onChange={e=>{setPassword(e.target.value);setError('')}} onKeyDown={enter} aria-label="Пароль"/></label>}
     <button type="button" className="cv-btn primary cv-w" disabled={!ready} onClick={()=>void submit()}>{busy?'Подождите…':mode==='in'?'Войти':mode==='up'?'Зарегистрироваться':'Отправить ссылку'}</button>
     {mode==='in'&&<div className="cv-auth-links">
      <button type="button" onClick={()=>go('up')}>Регистрация</button>
      <button type="button" onClick={()=>go('reset')}>Забыли пароль?</button>
     </div>}
-    {mode!=='reset'&&<><div className="cv-or"><span>или</span></div>
-    <button type="button" className="cv-btn soft cv-w cv-google" disabled={busy||!online} onClick={()=>void google()}><b className="g">G</b>Google</button></>}
-   </div>
+   </div>}
    {!online&&<p className="cv-auth-err">Для входа нужен интернет.</p>}
    {note&&<p className="cv-auth-note" role="status">{note}</p>}
    {error&&<p className="cv-auth-err" role="alert">{error}</p>}
