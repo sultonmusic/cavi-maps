@@ -700,12 +700,12 @@ return <main className={"cv-app tab-"+tab+" sheet-"+sheet+(EMBED?" embed":"")+(p
    {settlement&&facts&&row(<Icon name="pin" size={18}/>,`Основан в ${facts.founded} году`,facts.status[0].toUpperCase()+facts.status.slice(1))}
    {about&&<>
     {row(<Icon name="city" size={18}/>,about.region,'Регион')}
-    {about.population&&row(<Icon name="user" size={18}/>,`${about.population.toLocaleString('ru-RU')} человек`,about.populationYear?`Население · ${about.populationYear} год`:'Население')}
-    {!facts&&about.founded&&row(<Icon name="clock" size={18}/>,`${about.founded} год`,'Год основания')}
-    {about.area&&row(<Icon name="map2" size={18}/>,`${about.area.toLocaleString('ru-RU')} км²`,'Площадь')}
-    {about.height&&row(<Icon name="navi" size={18}/>,`${about.height.toLocaleString('ru-RU')} м`,'Высота над уровнем моря')}
-    {!facts&&about.zip&&copyRow(<b aria-hidden="true">ZIP</b>,about.zip,'Почтовый индекс','Индекс скопирован')}
-    {about.phone&&row(<Icon name="phone" size={18}/>,about.phone,'Телефонный код')}
+    {about.population?row(<Icon name="user" size={18}/>,`${about.population.toLocaleString('ru-RU')} человек`,about.populationYear?`Население · ${about.populationYear} год`:'Население'):row(<Icon name="user" size={18}/>,'Нет данных','Население')}
+    {!facts&&(about.founded?row(<Icon name="clock" size={18}/>,`${about.founded} год`,'Год основания'):row(<Icon name="clock" size={18}/>,'Нет данных','Год основания'))}
+    {about.area?row(<Icon name="map2" size={18}/>,`${about.area.toLocaleString('ru-RU')} км²`,'Площадь'):row(<Icon name="map2" size={18}/>,'Нет данных','Площадь')}
+    {about.height?row(<Icon name="navi" size={18}/>,`${about.height.toLocaleString('ru-RU')} м`,'Высота над уровнем моря'):row(<Icon name="navi" size={18}/>,'Нет данных','Высота над уровнем моря')}
+    {!facts&&(about.zip?copyRow(<b aria-hidden="true">ZIP</b>,about.zip,'Почтовый индекс','Индекс скопирован'):row(<b aria-hidden="true">ZIP</b>,'Нет данных','Почтовый индекс'))}
+    {about.phone?row(<Icon name="phone" size={18}/>,about.phone,'Телефонный код'):row(<Icon name="phone" size={18}/>,'Нет данных','Телефонный код')}
     <b className="cv-block-h cv-faq-h">О городе</b>
     <p>{about.about}</p>
     {(cityAreas.current[town!] as {approximate?:boolean}|undefined)?.approximate&&<p className="cv-hint">Граница на карте приблизительная — обведена по застройке.</p>}
