@@ -27,13 +27,18 @@ const dushanbe=[38.575,68.79];
 const WORDS=['Рудаки','аптека','Худжанд','Исмоили Сомони','кафе','больница','Vahdat','R-303','Шайдон рынок','школа','Бохтар','Kulob','заправка','Фирдавси','отель','банк','Гиссар','Сино','Хорог','такси'];
 const geoQuery=()=>({geo:true,url:'/api/v1/'+(Math.random()<.5?'geocode':'autocomplete')+'?q='+encodeURIComponent(WORDS[Math.random()*WORDS.length|0]+(Math.random()<.5?' '+(Math.random()*999|0):''))+'&lat='+(38.5+Math.random()*.1).toFixed(4)+'&lon='+(68.7+Math.random()*.2).toFixed(4)+'&limit=8'});
 const revQuery=()=>({geo:true,url:'/api/v1/reverse?lat='+(38.5+Math.random()*.15).toFixed(5)+'&lon='+(68.7+Math.random()*.2).toFixed(5)});
+const stepsPair=()=>({path:'/api/v1/routes',body:{...shortPair(),steps:true,alternatives:2}});
+const drivers=n=>Array.from({length:n},(_,i)=>({id:'d'+i,point:near(...dushanbe,0.05)}));
+const nearestReq=()=>({path:'/api/v1/nearest',body:{target:near(...dushanbe,0.03),candidates:drivers(40),top:3}});
+const matrixReq=()=>({path:'/api/v1/matrix',body:{sources:Array.from({length:5},()=>near(...dushanbe,0.04)),destinations:Array.from({length:5},()=>near(...dushanbe,0.04))}});
+const estimateReq=()=>({path:'/api/v1/matrix',body:{method:'estimate',sources:Array.from({length:50},()=>near(...dushanbe,0.1)),destinations:Array.from({length:50},()=>near(...dushanbe,0.1))}});
 const shortPair=()=>({start:near(...dushanbe,0.04),end:near(...dushanbe,0.04),mode:'car'});          // по городу (~5 км)
 const midPair=()=>({start:near(...dushanbe,0.03),end:near(40.28,69.62,0.03),mode:'car'});           // Душанбе–Худжанд-ish (~200 км)
 const cities=CITIES.map(c=>[c.lat??c[2],c.lon??c[3]]).filter(p=>Number.isFinite(p[0]));
 const longPair=()=>{const a=cities[Math.random()*cities.length|0],b=cities[Math.random()*cities.length|0];return {start:near(...a,0.01),end:near(...b,0.01),mode:'car'}};
 
 let keyIdx=0;
-async function one(make){const t=performance.now(),body=make(),auth={Authorization:'Bearer '+secrets[keyIdx++%secrets.length]},res=body.geo?await fetch(base+body.url,{headers:auth}):await post('/api/v1/routes',body,auth);const json=await res.json().catch(()=>({}));return {status:res.status,ms:performance.now()-t,bytes:JSON.stringify(json).length}}
+async function one(make){const t=performance.now(),body=make(),auth={Authorization:'Bearer '+secrets[keyIdx++%secrets.length]},res=body.geo?await fetch(base+body.url,{headers:auth}):await post(body.path||'/api/v1/routes',body.path?body.body:body,auth);const json=await res.json().catch(()=>({}));return {status:res.status,ms:performance.now()-t,bytes:JSON.stringify(json).length}}
 const pct=(arr,p)=>arr.length?arr.slice().sort((a,b)=>a-b)[Math.min(arr.length-1,Math.floor(arr.length*p))]:NaN;
 const fmt=n=>Number.isFinite(n)?n.toFixed(0):'-';
 
@@ -61,4 +66,9 @@ try{
  await burst('Нагрузка, geocoding',geoQuery,20,10);
  await burst('Нагрузка, geocoding',geoQuery,100,10);
  await burst('Нагрузка, reverse',revQuery,50,10);
+ await sequential('Routing: steps + 2 варианта (по городу)',stepsPair,20);
+ await sequential('Nearest: 40 водителей, top 3',nearestReq,10);
+ await sequential('Matrix 5×5 exact (25 маршрутов)',matrixReq,5);
+ await sequential('Matrix 50×50 estimate',estimateReq,20);
+ await burst('Нагрузка, nearest',nearestReq,10,10);
 }finally{api.close();server.closeAllConnections();await new Promise(r=>server.close(r));await rm(keyFile,{force:true})}
