@@ -62,6 +62,24 @@ const map = new CaviMap(document.getElementById('taxi-map'), {
 
 Для GitHub Pages пути SDK и mapUrl должны включать `/cavi-maps/`. SDK проверяет окно и origin сообщений; карта принимает линии только от указанного родительского origin, проверяет координаты и рисует маршрут. SDK принимает готовую геометрию, не выполняет адресный поиск. Если такси принимает адреса текстом, его backend должен сначала определить координаты; это отдельная интеграция.
 
+## Поиск адресов (Geocoding API)
+
+Тот же ключ и те же ограничения доменов, что у маршрутов. Поиск работает по данным самой карты (места, улицы, номера дорог, города и сёла) и понимает кириллицу, латиницу и таджикские буквы: `rudaki`, `хуҷанд`, `R-303`, `аптека`. Вычисления идут в отдельном потоке; для запросов поиска у ключа отдельный лимит: в 5 раз больше лимита маршрутов (не более 3000 в минуту).
+
+```
+GET /api/v1/geocode?q=аптека&lat=38.575&lon=68.79&limit=5
+GET /api/v1/autocomplete?q=khuj&limit=8
+GET /api/v1/reverse?lat=38.5736&lon=68.7864&radius=150&limit=5
+```
+
+`geocode` и `autocomplete` — параметры: `q` (обязательно, до 200 символов), `lat` и `lon` (только вместе: ближайшие результаты выше, в ответе `distanceMeters`), `city` (название города, чтобы искать только в нём), `types` (через запятую: `place`, `street`, `settlement`, `road`, `district`, `coordinate`), `limit` (до 50 и 10 соответственно). Строка с координатами `38.575, 68.79` возвращает точку.
+
+Ответ: `{query, coordinatesOrder:'lat,lon', results:[{id, name, type, kind, lat, lon, address, city, region, zoom, postcode?, phone?, openingHours?, distanceMeters?}]}`.
+
+`reverse` возвращает ближайшую улицу, город и места рядом: `{result:{address, street, streetDistanceMeters, city, cityDistanceKm, region, inTown, nearbyPlaces[]}}`. `radius` — 10–1000 м (по умолчанию 150). Номера домов есть только там, где они есть в данных карты; уличный адрес «ул. Х, 12» для всех зданий API не придумывает.
+
+Ошибки: 400 неверные параметры, 401/403 ключ или домен, 405 метод, 429 лимит, 503 сервис занят. Нагрузка (локальный компьютер): поиск около 50 запросов в секунду, reverse — тысячи; `node scripts/load-test-partner-api.mjs`. Для запуска API нужен Node 22.18+ или 24 (сервер загружает `lib/place-search.ts` напрямую).
+
 ## Нагрузка и границы
 
 Расчёт выполняется в отдельном Worker Thread с переиспользованием графа; основной HTTP поток не блокируется. Очередь ограничена 24 ожидающими запросами, один расчёт одновременно, таймаут 60 секунд; кэш до 200 маршрутов на 60 секунд с ограничением памяти. Frontend получает хешированные assets с immutable-кешированием на Firebase. Это защита от перегрузки одного backend, а не измеренная гарантия числа пользователей. Для нескольких реплик нужны общая база ключей, распределённый rate limit и резервирование; файловый backend рассчитан на один процесс с постоянным диском. Перед большой рекламной кампанией выполните нагрузочное тестирование на реальном сервере.
@@ -76,7 +94,7 @@ const map = new CaviMap(document.getElementById('taxi-map'), {
 
 ## Проверка
 
-`npm run check`, `npm run build`, `node scripts/check-routing.mjs --real`, `node --test tests/partner-api.test.mjs`.
+`npm run check`, `npm run build`, `node scripts/check-routing.mjs --real`, `node --test tests/partner-api.test.mjs tests/geocoding-api.test.mjs`.
 
 ## GitHub Pages после переноса в Capline-group/Maps
 
